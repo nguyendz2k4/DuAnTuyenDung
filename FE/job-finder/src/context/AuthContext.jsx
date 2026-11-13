@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import authService from "../services/authService";
 
 const AuthContext = createContext(null);
 
@@ -22,7 +23,18 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
     try {
       const stored = localStorage.getItem("user");
-      return stored ? JSON.parse(stored) : null;
+      if (!stored) return null;
+      const parsed = JSON.parse(stored);
+      return {
+        ...parsed,
+        id: parsed?.id || parsed?.userId || parsed?.user_id || parsed?.Id,
+        full_name: parsed?.full_name || parsed?.fullName || parsed?.FullName || parsed?.name,
+        email: parsed?.email || parsed?.Email || "",
+        avatar: parsed?.avatar || parsed?.Avatar || null,
+        role: parsed?.role || parsed?.accountType || parsed?.account_type || parsed?.Role,
+        employerApprovalStatus: parsed?.employerApprovalStatus || parsed?.EmployerApprovalStatus || null,
+        isProfileCompleted: parsed?.isProfileCompleted ?? parsed?.IsProfileCompleted ?? null,
+      };
     } catch {
       return null;
     }
@@ -31,6 +43,39 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => localStorage.getItem("token") || null);
 
   const isAuthenticated = Boolean(token && user);
+
+  // Đồng bộ giữa các tab trình duyệt khi đăng nhập hoặc nâng cấp role ở tab khác
+  useEffect(() => {
+    const handleStorageChange = (event) => {
+      if (event.key === "token") {
+        setToken(event.newValue || null);
+      } else if (event.key === "user") {
+        try {
+          if (!event.newValue) {
+            setUser(null);
+          } else {
+            const parsed = JSON.parse(event.newValue);
+            setUser({
+              ...parsed,
+              id: parsed?.id || parsed?.userId || parsed?.user_id || parsed?.Id,
+              full_name: parsed?.full_name || parsed?.fullName || parsed?.FullName || parsed?.name,
+              email: parsed?.email || parsed?.Email || "",
+              avatar: parsed?.avatar || parsed?.Avatar || null,
+              role: parsed?.role || parsed?.accountType || parsed?.account_type || parsed?.Role,
+            });
+          }
+        } catch {
+          // ignore parse errors
+        }
+      }
+    };
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("storage", handleStorageChange);
+      return () => window.removeEventListener("storage", handleStorageChange);
+    }
+    return undefined;
+  }, []);
 
   // Đồng bộ state → localStorage
   useEffect(() => {
@@ -57,13 +102,60 @@ export const AuthProvider = ({ children }) => {
   const login = useCallback((newToken, userData) => {
     const normalizedUser = {
       ...userData,
-      id: userData?.id || userData?.userId || userData?.user_id,
-      full_name: userData?.full_name || userData?.fullName || userData?.name,
-      role: userData?.role || userData?.accountType || userData?.account_type,
+      id: userData?.id || userData?.userId || userData?.user_id || userData?.Id,
+      full_name: userData?.full_name || userData?.fullName || userData?.FullName || userData?.name,
+      email: userData?.email || userData?.Email || "",
+      avatar: userData?.avatar || userData?.Avatar || null,
+      role: userData?.role || userData?.accountType || userData?.account_type || userData?.Role,
+      employerApprovalStatus: userData?.employerApprovalStatus || userData?.EmployerApprovalStatus || null,
+      isProfileCompleted: userData?.isProfileCompleted ?? userData?.IsProfileCompleted ?? null,
     };
     setToken(newToken);
     setUser(normalizedUser);
   }, []);
+
+  // Tự động kiểm tra trạng thái duyệt Nhà tuyển dụng khi user đang ở trạng thái "pending"
+  useEffect(() => {
+    if (!token || !user || user.employerApprovalStatus !== "pending") return;
+    let cancelled = false;
+    const syncEmployerStatus = () => {
+      authService
+        .getEmployerStatus?.()
+        ?.then((res) => {
+          if (cancelled) return;
+          const data = res?.data ?? res;
+          if (
+            data?.approvalStatus &&
+            (data.approvalStatus !== user.employerApprovalStatus ||
+              (data.role && data.role !== user.role))
+          ) {
+            if (data.token) {
+              setToken(data.token);
+            }
+            setUser((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    role: data.role || prev.role,
+                    employerApprovalStatus: data.approvalStatus,
+                    isProfileCompleted: data.isProfileCompleted ?? prev.isProfileCompleted,
+                  }
+                : prev
+            );
+          }
+        })
+        .catch(() => {});
+    };
+
+    syncEmployerStatus();
+    const intervalId = window.setInterval(syncEmployerStatus, 8000);
+    window.addEventListener("focus", syncEmployerStatus);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", syncEmployerStatus);
+    };
+  }, [token, user?.employerApprovalStatus, user?.role]);
 
   /**
    * Đăng xuất - Xóa toàn bộ auth state
@@ -80,14 +172,14 @@ export const AuthProvider = ({ children }) => {
     setUser((prev) => (prev ? { ...prev, ...updatedData } : null));
   }, []);
 
-  const value = {
+  const value = useMemo(() => ({
     user,
     token,
     isAuthenticated,
     login,
     logout,
     updateUser,
-  };
+  }), [user, token, isAuthenticated, login, logout, updateUser]);
 
   return (
     <AuthContext.Provider value={value}>

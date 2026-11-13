@@ -1,3 +1,5 @@
+import { API_BASE_URL } from "../../services/apiConfig";
+
 type UserInfor = {
   fullName: string | null;
   avatar: string | null;
@@ -33,7 +35,15 @@ export default function UserMetaCard({ user }: Props) {
     return status === 1 ? "Đang hoạt động" : "Vô hiệu hóa";
   };
 
-  const avatarSrc = user.avatar || user.logo || null;
+  const rawAvatar = user.avatar || user.logo || null;
+  const avatarSrc = rawAvatar
+    ? rawAvatar.startsWith("http://") ||
+      rawAvatar.startsWith("https://") ||
+      rawAvatar.startsWith("data:") ||
+      rawAvatar.startsWith("blob:")
+      ? rawAvatar
+      : `${API_BASE_URL}${rawAvatar.startsWith("/") ? "" : "/"}${rawAvatar}`
+    : null;
   const displayName = user.fullName ?? "Người dùng";
 
   return (
@@ -44,6 +54,7 @@ export default function UserMetaCard({ user }: Props) {
           <img
             src={avatarSrc}
             alt={displayName}
+            referrerPolicy="no-referrer"
             className="h-20 w-20 rounded-full object-cover"
           />
         ) : (

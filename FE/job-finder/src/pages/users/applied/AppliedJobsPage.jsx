@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useAuth } from "../../../context/AuthContext";
 import applicationService from "../../../services/applicationService";
 import { getImageUrl, logo_default } from "../../../utils/imageUtils";
 import { APPLICATION_FILTERS, APPLIED_JOBS_PAGE_SIZE } from "../../../utils/constants";
 import { getStatusLabel } from "../../../utils/formatters";
 import "./style.scss";
+import { Link } from "react-router-dom";
+import ApplicationChat from "../../../components/common/ApplicationChat";
 import {
     FaSearch,
     FaMapMarkerAlt,
@@ -20,6 +22,7 @@ export default function AppliedJobsPage() {
     const currentSeekerId = user?.seeker_id || user?.id || user?.user_id || null;
 
     const [items, setItems] = useState([]);
+    const [chat, setChat] = useState(null);
     const [status, setStatus] = useState("all");
     const [q, setQ] = useState("");
     const [page, setPage] = useState(1);
@@ -96,6 +99,7 @@ export default function AppliedJobsPage() {
 
                 {/* RIGHT LIST */}
                 <main className="applied-right">
+                    {chat && <ApplicationChat applicationId={chat.application_id} receiverId={chat.employer_user_id} onClose={() => setChat(null)} />}
                     <div className="list-head">
                         <div>Kết quả: <b>{pagination.total}</b></div>
                         <div>Trang <b>{pagination.page}</b>/<b>{pagination.totalPages}</b></div>
@@ -149,8 +153,8 @@ export default function AppliedJobsPage() {
                                     </div>
 
                                     <div className="job-actions">
-                                        <button type="button" className="btn-outline">Xem tin</button>
-                                        <button type="button" className="btn-primary">Liên hệ</button>
+                                        <Link className="btn-outline" to={`/job/${it.job_id}`}>Xem tin</Link>
+                                        <button type="button" className="btn-primary" onClick={() => setChat(it)}>Liên hệ</button>
                                     </div>
                                 </div>
                             ))}

@@ -1,623 +1,570 @@
 @import "../../../style/page/theme";
 
 .detail-job {
-  padding: 40px 24px;
-  background: $bg-main;
-  max-width: 1200px;
+  max-width: 1240px;
+  box-sizing: border-box;
   margin: 0 auto;
-
-  // --- HEADER SECTION ---
-  &__header {
+  padding: 28px 24px 64px;
+  color: $text-main;
+  text-align: left;
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+  :is(button, a):focus-visible {
+    outline: 3px solid rgba($primary, 0.45);
+    outline-offset: 4px;
+  }
+  &__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    margin-bottom: 20px;
+    border: 0;
+    background: none;
+    color: $text-muted;
+    font-size: 14px !important;
+    &:hover {
+      color: $primary-hover;
+    }
+  }
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 350px;
+    gap: 26px;
+    align-items: start;
+  }
+  &__content,
+  .job-side-card {
+    border: 1px solid $border-color;
+    border-radius: 16px;
+    background: $bg-card;
+    box-shadow: $shadow-md;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  &__content {
+    overflow: hidden;
+  }
+  &__intro {
+    padding: 30px 32px;
+    border-bottom: 1px solid $border-color;
+    background: linear-gradient(150deg, #f8f9ff 0%, #fff 60%);
+    h1 {
+      margin: 16px 0 10px;
+      font-size: clamp(25px, 3vw, 32px);
+      line-height: 1.4;
+      letter-spacing: -0.7px;
+    }
+  }
+  &__eyebrow {
     display: flex;
     justify-content: space-between;
-    background: $bg-card;
-    border: 1px solid $border-color;
-    border-radius: $radius-lg;
-    padding: 32px;
-    box-shadow: $shadow-md;
+    align-items: center;
+    gap: 12px;
+    color: $primary-hover;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  &__company-name {
+    color: $text-muted;
+    margin: 0 0 26px;
+    line-height: 1.5;
+    font-size: 15px;
+  }
+  &__sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .job-highlights {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
     margin-bottom: 24px;
-    gap: 32px;
-
-    .header-left {
-      flex: 1;
-
-      .back-link-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: transparent;
-        border: none;
-        color: $primary;
-        font-weight: 700;
-        font-size: 13px;
-        cursor: pointer;
-        margin-bottom: 18px;
-        transition: $transition-fast;
-
-        &:hover {
-          color: $primary-hover;
-          transform: translateX(-3px);
-        }
-      }
-
-      .job-title {
-        font-size: 26px;
-        font-weight: 800;
-        letter-spacing: -0.5px;
-        color: $text-main;
-        margin-bottom: 16px;
-        line-height: 1.3;
-      }
-
-      .job-meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 18px;
-
-        .meta-item {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          font-size: 13px;
-          font-weight: 600;
-          color: $text-muted;
-          background: $border-light;
-          padding: 6px 14px;
-          border-radius: $radius-full;
-          border: 1px solid rgba($border-color, 0.4);
-
-          .icon-wrapper {
-            color: $primary;
-            display: flex;
-            align-items: center;
-          }
-        }
-      }
-
-      .job-deadline {
-        font-size: 13px;
-        font-weight: 600;
-        color: $text-muted;
-        margin-bottom: 24px;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-
-        .clock-icon {
-          color: $primary;
-        }
-      }
-
-      .job-actions {
-        display: flex;
-        gap: 12px;
-
-        .btn-apply {
-          background: linear-gradient(135deg, $primary 0%, $secondary 100%);
-          color: #ffffff;
-          padding: 12px 28px;
-          border: none;
-          font-weight: 700;
-          font-size: 14px;
-          border-radius: $radius-full;
-          cursor: pointer;
-          box-shadow: 0 4px 12px rgba($primary, 0.25);
-          transition: $transition-smooth;
-
-          &:hover {
-            box-shadow: 0 6px 18px rgba($primary, 0.35);
-            transform: translateY(-1px);
-            opacity: 0.95;
-          }
-
-          &:active {
-            transform: translateY(0);
-          }
-        }
-
-        .btn-save {
-          border: 1.5px solid $border-color;
-          color: $text-muted;
-          padding: 12px 24px;
-          border-radius: $radius-full;
-          cursor: pointer;
-          background: transparent;
-          font-weight: 700;
-          font-size: 14px;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          transition: $transition-fast;
-
-          &:hover {
-            border-color: rgba($primary, 0.3);
-            color: $primary;
-            background: $primary-light;
-          }
-
-          &.is-saved {
-            background: #fff5f5;
-            border-color: #fca5a5;
-            color: #ef4444;
-            svg {
-              fill: #ef4444;
-            }
-          }
-        }
-      }
-    }
-
-    .header-right {
-      width: 300px;
-      flex-shrink: 0;
-
-      .company-card {
-        background: $border-light;
-        border: 1px solid rgba($border-color, 0.5);
-        border-radius: $radius-md;
-        padding: 24px 20px;
-        text-align: center;
-        box-shadow: inset 0 1px 2px rgba(0,0,0,0.01);
-
-        .company-logo-frame {
-          width: 80px;
-          height: 80px;
-          border-radius: $radius-md;
-          border: 1px solid $border-color;
-          background: #ffffff;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 0 auto 16px auto;
-          overflow: hidden;
-          padding: 6px;
-
-          .company-logo {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            border-radius: 4px;
-          }
-        }
-
-        .company-name {
-          font-size: 16px;
-          font-weight: 700;
-          color: $text-main;
-          margin-bottom: 16px;
-          line-height: 1.4;
-        }
-
-        .company-info {
-          list-style: none;
-          padding: 0;
-          margin: 0 0 18px;
-          font-size: 13px;
-          color: $text-muted;
-          text-align: left;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-
-          li {
-            display: flex;
-            align-items: flex-start;
-            gap: 8px;
-            line-height: 1.4;
-
-            .icon {
-              color: $primary;
-              font-size: 15px;
-              margin-top: 2px;
-              flex-shrink: 0;
-            }
-          }
-        }
-
-        .view-company {
-          display: inline-block;
-          color: $primary;
-          font-size: 13px;
-          text-decoration: none;
-          font-weight: 700;
-          transition: $transition-fast;
-
-          &:hover {
-            color: $primary-hover;
-            text-decoration: underline;
-          }
-        }
-      }
-    }
-  }
-
-  // --- MAIN LAYOUT ---
-  &__main {
-    display: flex;
-    gap: 24px;
-
-    .detail-job__content {
-      flex: 1;
-      background: $bg-card;
-      border: 1px solid $border-color;
-      border-radius: $radius-lg;
-      padding: 32px;
-      box-shadow: $shadow-md;
-
-      .section {
-        h2 {
-          font-size: 18px;
-          font-weight: 800;
-          color: $text-main;
-          margin-bottom: 18px;
-          letter-spacing: -0.3px;
-          position: relative;
-          padding-left: 12px;
-
-          &::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 4px;
-            bottom: 4px;
-            width: 4px;
-            background: linear-gradient(180deg, $primary 0%, $secondary 100%);
-            border-radius: 2px;
-          }
-        }
-
-        .tags {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin-bottom: 24px;
-
-          .tag {
-            background: $primary-light;
-            color: $primary;
-            border-radius: $radius-full;
-            padding: 4px 12px;
-            font-size: 12px;
-            font-weight: 600;
-          }
-        }
-
-        .section-subtitle {
-          font-size: 15px;
-          font-weight: 700;
-          color: $text-main;
-          margin: 24px 0 10px;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        ul {
-          color: $text-muted;
-
-          &.list-disc {
-            list-style: none;
-            padding-left: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-
-            li {
-              position: relative;
-              padding-left: 16px;
-              line-height: 1.7;
-              font-size: 14px;
-
-              &::before {
-                content: "•";
-                color: $primary;
-                font-weight: bold;
-                position: absolute;
-                left: 0;
-                top: 0;
-              }
-            }
-          }
-        }
-
-        /* OFFICE IMAGE GALLERY */
-        .job-images {
-          margin-top: 32px;
-          border-top: 1px solid $border-light;
-          padding-top: 24px;
-
-          .image-gallery {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-            gap: 12px;
-            margin-top: 12px;
-
-            .gallery-item {
-              position: relative;
-              cursor: pointer;
-              overflow: hidden;
-              border-radius: $radius-md;
-              border: 1px solid $border-color;
-              transition: $transition-smooth;
-
-              &:hover {
-                transform: scale(1.02);
-                border-color: rgba($primary, 0.5);
-                box-shadow: $shadow-md;
-              }
-
-              img {
-                width: 100%;
-                height: 120px;
-                object-fit: cover;
-                display: block;
-              }
-            }
-          }
-        }
-      }
-    }
-
-    .detail-job__sidebar {
-      width: 300px;
-      flex-shrink: 0;
+    > div {
       display: flex;
-      flex-direction: column;
-      gap: 20px;
-
-      .sidebar-box {
-        background: $bg-card;
-        border: 1px solid $border-color;
-        border-radius: $radius-lg;
-        padding: 24px;
-        box-shadow: $shadow-md;
-
-        h3 {
-          font-size: 15px;
-          font-weight: 800;
-          color: $text-main;
-          margin-bottom: 16px;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        ul {
-          list-style: none;
-          padding: 0;
-          margin: 0;
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-
-          li {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 13.5px;
-            color: $text-muted;
-
-            .icon {
-              color: $primary;
-              font-size: 16px;
-              flex-shrink: 0;
-            }
-
-            strong {
-              color: $text-main;
-              font-weight: 600;
-            }
-          }
-        }
-
-        p {
-          font-size: 13.5px;
-          color: $text-muted;
-          line-height: 1.6;
-          margin-bottom: 16px;
-        }
-
-        .sidebar-address {
-          display: flex;
-          align-items: flex-start;
-          gap: 6px;
-          line-height: 1.5;
-
-          .pin-icon {
-            color: $primary;
-            font-size: 16px;
-            margin-top: 2px;
-            flex-shrink: 0;
-          }
-        }
-
-        .btn-apply-sidebar {
-          width: 100%;
-          background: linear-gradient(135deg, $primary 0%, $secondary 100%);
-          color: #ffffff;
-          padding: 12px;
-          border: none;
-          font-weight: 700;
-          font-size: 14px;
-          border-radius: $radius-full;
-          cursor: pointer;
-          box-shadow: 0 4px 12px rgba($primary, 0.2);
-          transition: $transition-smooth;
-
-          &:hover {
-            box-shadow: 0 6px 18px rgba($primary, 0.3);
-            opacity: 0.95;
-            transform: translateY(-1px);
-          }
-        }
-
-        .deadline-note {
-          font-size: 12px;
-          font-weight: 600;
-          color: $text-light;
-          text-align: center;
-          margin-top: 10px;
-          margin-bottom: 0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 4px;
-        }
-
-        &.banner-box {
-          background: linear-gradient(180deg, $primary-light 0%, $bg-card 100%);
-          border-color: rgba($primary, 0.25);
-        }
+      gap: 9px;
+      align-items: flex-start;
+      > svg {
+        flex-shrink: 0;
+        color: $primary;
+        background: $primary-light;
+        padding: 9px;
+        box-sizing: content-box;
+        border-radius: 10px;
+        width: 17px;
+        height: 17px;
       }
     }
+    span {
+      color: $text-muted;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    strong {
+      display: block;
+      font-size: 14px;
+      color: $text-main;
+      margin-top: 4px;
+      font-weight: 600;
+    }
   }
-
-  // --- IMAGE PREVIEW MODAL ---
-  .image-modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba($bg-dark, 0.85);
-    backdrop-filter: blur(8px);
+  .job-tags {
     display: flex;
-    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 22px;
+    &:empty {
+      display: none;
+    }
+    span {
+      padding: 5px 10px;
+      background: #f1f5f9;
+      border: 1px solid $border-color;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #475569;
+    }
+    .job-tags__category {
+      background: $primary-light;
+      color: $primary-hover;
+      border-color: #dfe3ff;
+    }
+  }
+  .job-deadline {
+    display: flex;
     align-items: center;
-    z-index: 9999;
-    animation: fadeIn 0.25s ease;
-
-    .modal-content {
+    flex-wrap: wrap;
+    gap: 6px;
+    color: $text-muted;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 0 0 18px;
+    svg {
+      color: $primary;
+    }
+    strong {
+      color: #334155;
+      font-weight: 600;
+    }
+  }
+  .job-actions {
+    display: flex;
+    gap: 12px;
+    .job-apply {
+      flex: 1;
+    }
+  }
+  .job-apply {
+    background: $primary-hover;
+    color: white;
+    padding: 13px 25px;
+    min-height: 48px;
+    border: 1px solid $primary-hover;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 14px;
+    transition: background 0.15s ease;
+    &:hover:not(:disabled) {
+      background: #4338ca;
+    }
+    &:disabled {
+      background: #e2e8f0;
+      color: #64748b;
+      border-color: #e2e8f0;
+      cursor: not-allowed;
+    }
+  }
+  .job-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 48px;
+    border: 1px solid #cbd5e1;
+    background: white;
+    color: #475569;
+    padding: 12px 18px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    &.is-saved {
+      color: #be185d;
+      border-color: #f9a8d4;
+      background: #fdf2f8;
+    }
+  }
+  .job-published {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 20px;
+    font-size: 12px;
+    color: $text-muted;
+    span {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+  }
+  .job-closed {
+    letter-spacing: 0;
+    color: #b45309;
+    background: #fffbeb;
+    padding: 5px 9px;
+    border-radius: 6px;
+  }
+  .job-section {
+    padding: 28px 32px;
+    border-bottom: 1px solid #edf0f5;
+    &:last-child {
+      border-bottom: 0;
+    }
+    h2 {
+      font-size: 20px;
+      line-height: 1.4;
+      margin: 0 0 18px;
       position: relative;
-      max-width: 85%;
-      max-height: 85%;
-      animation: zoomIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-
-      .close-btn {
+      padding-left: 13px;
+      &::before {
+        content: "";
         position: absolute;
-        top: -44px;
-        right: 0;
-        color: #ffffff;
-        font-size: 36px;
-        font-weight: 300;
-        cursor: pointer;
-        transition: $transition-fast;
-
-        &:hover {
-          color: $primary;
-          transform: rotate(90deg);
-        }
-      }
-
-      img {
-        max-width: 100%;
-        max-height: 80vh;
-        border-radius: $radius-lg;
-        box-shadow: $shadow-lg;
-        border: 1px solid rgba(255,255,255,0.1);
+        left: 0;
+        top: 3px;
+        bottom: 3px;
+        width: 3px;
+        border-radius: 3px;
+        background: $primary;
       }
     }
-  }
-
-  // --- LOADING PLACEHOLDER ---
-  .detail-job__loading {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 480px;
-    text-align: center;
-
-    .spinner {
-      width: 44px;
-      height: 44px;
-      border: 3px solid $border-color;
-      border-top: 3px solid $primary;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin-bottom: 18px;
-    }
-
-    p {
-      color: $text-muted;
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 15px;
-      font-weight: 600;
+      margin: 22px 0 12px;
+      svg {
+        color: $primary;
+        flex-shrink: 0;
+      }
+    }
+    > p {
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    &--apply {
+      background: #fafbff;
     }
   }
-
-  // --- ERROR/NOTFOUND STATE ---
-  .detail-job__notfound {
+  .job-bullets {
+    padding-left: 21px;
+    margin: 0;
+    color: #334155;
+    li {
+      list-style: disc outside;
+      padding-left: 4px;
+      font-size: 14px;
+      line-height: 1.85;
+      margin-bottom: 9px;
+      &:last-child {
+        margin-bottom: 0;
+      }
+      &::marker {
+        color: $primary;
+        font-size: 13px;
+      }
+    }
+  }
+  .job-empty {
+    color: $text-muted;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .job-summary {
+    background: #f8faff;
+    border: 1px solid #e5eaf6;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-top: 14px;
+    h4 {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 10px;
+      font-size: 14px;
+      svg {
+        color: $primary;
+        flex-shrink: 0;
+      }
+    }
+    .job-bullets li {
+      font-size: 13px;
+    }
+  }
+  .job-summaries {
+    margin-top: 20px;
+    &:empty {
+      display: none;
+    }
+  }
+  .job-side-card {
+    padding: 24px;
+    h2 {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 17px;
+      line-height: 1.5;
+      margin: 0 0 20px;
+      svg {
+        color: $primary;
+        flex-shrink: 0;
+        margin-top: 4px;
+      }
+    }
+    dl {
+      margin: 0;
+      display: grid;
+      gap: 18px;
+    }
+  }
+  .job-fact {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 400px;
-    text-align: center;
-
-    p {
-      font-size: 16px;
-      font-weight: 600;
+    gap: 12px;
+    align-items: flex-start;
+    &__icon {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      background: $primary-light;
+      color: $primary;
+      border-radius: 9px;
+      flex-shrink: 0;
+    }
+    dt {
       color: $text-muted;
+      font-size: 12px;
+      margin-bottom: 4px;
+      line-height: 1.5;
+    }
+    dd {
+      color: #334155;
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.65;
+    }
+  }
+  .job-company {
+    &__identity {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 24px;
+      img,
+      .job-company__placeholder {
+        width: 60px;
+        height: 60px;
+        border: 1px solid $border-color;
+        border-radius: 10px;
+        object-fit: contain;
+        flex-shrink: 0;
+        background: white;
+        padding: 6px;
+        box-sizing: border-box;
+      }
+      h3 {
+        font-size: 15px;
+        line-height: 1.6;
+        margin: 0;
+      }
+    }
+    &__placeholder {
+      display: grid;
+      place-items: center;
+      color: $primary;
+      font-size: 26px;
+    }
+    > a {
+      display: inline-block;
+      margin-top: 22px;
+      color: $primary-hover;
+      font-weight: 600;
+      font-size: 13px;
+      text-decoration: none;
+    }
+  }
+  .job-careers {
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    list-style: none;
+    li {
+      background: #f1f5f9;
+      border: 1px solid $border-color;
+      padding: 7px 11px;
+      font-size: 12px;
+      line-height: 1.5;
+      border-radius: 7px;
+      color: #475569;
+    }
+  }
+  .job-safety {
+    background: linear-gradient(145deg, #f0fdfa, #fff);
+    border-color: #cce9e1;
+    &__icon {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      color: #0f766e;
+      background: #dff5ee;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 21px;
+    }
+    h2 {
+      color: #115e59;
+      margin-bottom: 10px;
+    }
+    > p {
+      font-size: 13px;
+      color: #526c68;
+      line-height: 1.7;
       margin-bottom: 20px;
     }
-
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 16px;
+    }
+    li {
+      display: flex;
+      gap: 9px;
+      color: #334155;
+      font-size: 13px;
+      line-height: 1.75;
+      svg {
+        flex-shrink: 0;
+        color: #0f766e;
+        margin-top: 4px;
+      }
+    }
+  }
+  .job-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
     button {
-      display: inline-flex;
-      align-items: center;
-      padding: 10px 24px;
-      background: linear-gradient(135deg, $primary 0%, $secondary 100%);
-      color: #ffffff;
-      border: none;
-      font-weight: 700;
-      border-radius: $radius-full;
-      cursor: pointer;
-      font-size: 13.5px;
-      transition: $transition-smooth;
-
-      &:hover {
-        transform: translateY(-1px);
-        opacity: 0.95;
-      }
+      padding: 0;
+      border: 1px solid $border-color;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f8fafc;
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
     }
   }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes zoomIn {
-  from {
-    transform: scale(0.92);
-    opacity: 0;
+  .job-image-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(15, 23, 42, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    img {
+      max-width: 90vw;
+      max-height: 85vh;
+      object-fit: contain;
+    }
+    button {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 50%;
+      color: $text-main;
+      background: white;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+    }
   }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-// --- RESPONSIVE LAYOUTS ---
-@media (max-width: 992px) {
-  .detail-job {
-    padding: 24px 16px;
-
-    &__header {
-      flex-direction: column;
+  @media (max-width: 1024px) {
+    &__layout {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 20px;
+    }
+    &__intro,
+    .job-section {
       padding: 24px;
-
-      .header-right {
-        width: 100%;
-        margin-top: 8px;
-      }
     }
-
-    &__main {
-      flex-direction: column;
-
-      .detail-job__sidebar {
-        width: 100%;
-      }
+    .job-highlights {
+      grid-template-columns: 1fr;
+      gap: 16px;
     }
+    .job-side-card {
+      padding: 20px;
+    }
+  }
+  @media (max-width: 780px) {
+    padding: 20px 16px 40px;
+    &__layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    &__intro,
+    .job-section {
+      padding: 24px 20px;
+    }
+    .job-actions {
+      flex-wrap: wrap;
+    }
+    .job-actions .job-apply {
+      flex-basis: 100%;
+    }
+    .job-save {
+      width: 100%;
+    }
+    .job-side-card {
+      padding: 22px;
+    }
+  }
+}
+.detail-job__status {
+  min-height: 45vh;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-content: center;
+  justify-content: center;
+  padding: 30px;
+  color: #475569;
+  p {
+    width: 100%;
+    text-align: center;
+  }
+  button {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: white;
+    color: #4f46e5;
+    padding: 12px 18px;
+    cursor: pointer;
   }
 }

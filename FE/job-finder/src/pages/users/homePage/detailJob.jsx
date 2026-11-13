@@ -1,370 +1,485 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { 
-  FiDollarSign, 
-  FiMapPin, 
-  FiBriefcase, 
-  FiEye, 
-  FiClock, 
-  FiUsers, 
-  FiGrid, 
-  FiArrowLeft, 
-  FiHeart, 
-  FiAward, 
-  FiCalendar, 
-  FiBookOpen, 
-  FiCompass 
+import {
+  FiDollarSign,
+  FiMapPin,
+  FiBriefcase,
+  FiEye,
+  FiClock,
+  FiUsers,
+  FiGrid,
+  FiArrowLeft,
+  FiHeart,
+  FiAward,
+  FiCalendar,
+  FiBookOpen,
+  FiCompass,
+  FiTool,
+  FiStar,
+  FiGift,
+  FiShield,
+  FiMonitor,
+  FiCheckCircle,
+  FiX,
 } from "react-icons/fi";
 import { useAuth } from "../../../context/AuthContext";
+import { useFavorite } from "../../../context/FavoriteContext";
 import jobService from "../../../services/jobService";
-import { resolveImageUrl } from "../../../utils/imageUtils";
-import { formatDate, parseText } from "../../../utils/formatters";
+import { getImageUrl, resolveImageUrl, logo_default } from "../../../utils/imageUtils";
+import {
+  jobList,
+  jobTags,
+  jobDate,
+  isJobExpired,
+} from "../../../utils/jobPostOptions";
 import { ROUTES } from "../../../utils/router";
 import ApplyModal from "../../../components/common/ApplyModal";
 import "./detailJob.scss";
 
-/**
- * Chuyển đổi dữ liệu API thành format hiển thị
- * Tách riêng ra khỏi component để dễ test và maintain
- */
-const transformJobData = (apiJob) => {
-    // 1. Xử lý ngày tháng
-    const createdDate = apiJob.createdAt ? new Date(apiJob.createdAt) : new Date();
-    const deadlineDate = new Date(createdDate);
-    deadlineDate.setDate(createdDate.getDate() + 30);
+export const transformJobData = (apiJob) => ({
+  ...apiJob,
+  salary: apiJob.salaryRange || "Thỏa thuận",
+  location: apiJob.province || apiJob.location || "Chưa cập nhật",
+  workLocations: apiJob.location,
+  company: apiJob.companyName || "Chưa cập nhật tên công ty",
+  logo: getImageUrl(apiJob.logo || apiJob.companyLogo || apiJob.images),
+  companySize: apiJob.companySize || "Chưa cập nhật",
+  industry: apiJob.nameIndustry || "Chưa cập nhật",
+  address: apiJob.address || "Chưa cập nhật",
+  companyWebsite: /^https?:\/\//i.test(apiJob.companyWebsite || "")
+    ? apiJob.companyWebsite
+    : null,
+  deadlineLabel: jobDate(apiJob.deadline),
+  createdAtLabel: jobDate(apiJob.createdAt),
+  expired: isJobExpired(apiJob.deadline),
+  level: apiJob.level || "Chưa cập nhật",
+  education: apiJob.education || "Chưa cập nhật",
+  quantity: apiJob.quantity ? `${apiJob.quantity} người` : "Chưa cập nhật",
+  workFormLabel:
+    apiJob.workForm || "Chưa cập nhật",
+  jobTypeLabel: apiJob.jobType || "Chưa cập nhật",
+  tags: jobTags(apiJob.tags),
+  relatedCategories: apiJob.relatedCategories?.length
+    ? apiJob.relatedCategories
+    : apiJob.categoryName
+      ? [{ categoryId: apiJob.categoryId, name: apiJob.categoryName }]
+      : [],
+  images: (Array.isArray(apiJob.images)
+    ? apiJob.images
+    : (apiJob.images || "").split(",")
+  )
+    .filter(Boolean)
+    .map(resolveImageUrl),
+});
 
-    // 2. Xử lý danh sách ảnh
-    let rawImages = [];
-    if (apiJob.images) {
-        rawImages = apiJob.images.includes(',')
-            ? apiJob.images.split(',')
-            : [apiJob.images];
-    }
-    const fullImages = rawImages.map(img => resolveImageUrl(img));
+function ContentList({
+  value,
+  fallback = "Nhà tuyển dụng chưa cập nhật thông tin này.",
+}) {
+  const items = jobList(value);
+  return items.length ? (
+    <ul className="job-bullets">
+      {items.map((item, index) => (
+        <li key={index}>{item}</li>
+      ))}
+    </ul>
+  ) : (
+    <p className="job-empty">{fallback}</p>
+  );
+}
+function Summary({ icon: Icon, title, value }) {
+  if (!jobList(value).length) return null;
+  return (
+    <div className="job-summary">
+      <h4>
+        <Icon aria-hidden="true" />
+        {title}
+      </h4>
+      <ContentList value={value} />
+    </div>
+  );
+}
+function Fact({ icon: Icon, label, value }) {
+  return (
+    <div className="job-fact">
+      <span className="job-fact__icon">
+        <Icon aria-hidden="true" />
+      </span>
+      <div>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    </div>
+  );
+}
 
-    // 3. Xử lý Logo
-    const fullLogo = resolveImageUrl(apiJob.logo || apiJob.images);
+export default function DetailJob() {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const { isAuthenticated } = useAuth();
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [openApply, setOpenApply] = useState(false);
+  const { isFavorite, toggleFavorite } = useFavorite();
+  const isSaved = isFavorite(Number(id));
+  const [job, setJob] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [retry, setRetry] = useState(0);
 
-    // 4. Tạo object hoàn chỉnh
-    return {
-        ...apiJob,
-        title: apiJob.title,
-        salary: apiJob.salaryRange || "Thỏa thuận",
-        location: apiJob.location || "Toàn quốc",
-
-        // Company Info
-        company: apiJob.companyName || "Công ty ẩn danh",
-        logo: fullLogo,
-        companySize: apiJob.companySize || "Chưa cập nhật",
-        industry: apiJob.nameIndustry || "Đa ngành",
-        address: apiJob.address || apiJob.location,
-        companyWebsite: apiJob.companyWebsite || "#",
-
-        // Time
-        deadline: formatDate(deadlineDate),
-        createdAt: formatDate(createdDate),
-
-        // Stats
-        experience: apiJob.level || "Không yêu cầu",
-        level: apiJob.level || "Nhân viên",
-        education: apiJob.education || "Không yêu cầu",
-        quantity: apiJob.quantity ? `${apiJob.quantity} người` : "Đang tuyển",
-        viewCount: apiJob.viewCount || 0,
-
-        // Lists
-        descriptionList: parseText(apiJob.description),
-        requirementsList: parseText(apiJob.requirements),
-        benefitsList: [
-            "Môi trường làm việc chuyên nghiệp",
-            "Được đào tạo nâng cao nghiệp vụ",
-            "Chế độ bảo hiểm đầy đủ theo quy định"
-        ],
-        expertiseList: parseText(apiJob.requirements).slice(0, 4),
-
-        // Tags
-        tags: [
-            apiJob.categoryName,
-            apiJob.jobType,
-            apiJob.level
-        ].filter(Boolean),
-
-        // Gallery Images
-        images: fullImages,
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setOpenApply(false);
+    setSelectedImage(null);
+    jobService
+      .getJobDetail(id)
+      .then((data) => {
+        if (!active) return;
+        if (data) setJob(transformJobData(data));
+        else setError("Không tìm thấy tin tuyển dụng.");
+      })
+      .catch(() => {
+        if (active) setError("Không thể tải tin tuyển dụng. Vui lòng thử lại.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
     };
-};
+  }, [id, retry]);
 
-const DetailJob = () => {
-    const navigate = useNavigate();
-    const { id } = useParams();
-    const { isAuthenticated } = useAuth();
-
-    // State UI
-    const [selectedImage, setSelectedImage] = useState(null);
-    const [openApply, setOpenApply] = useState(false);
-    const [isSaved, setIsSaved] = useState(false);
-
-    // State Data
-    const [job, setJob] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-
-    useEffect(() => {
-        const fetchJobDetail = async () => {
-            if (!id) return;
-
-            try {
-                setLoading(true);
-                setError(null);
-                
-                const apiJob = await jobService.getJobDetail(id);
-
-                if (apiJob) {
-                    setJob(transformJobData(apiJob));
-                } else {
-                    setError("Không tìm thấy dữ liệu công việc.");
-                }
-            } catch (err) {
-                console.error("Lỗi tải chi tiết job:", err);
-                setError("Có lỗi xảy ra khi tải dữ liệu.");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchJobDetail();
-    }, [id]);
-
-    // Kiểm tra auth trước khi mở form ứng tuyển
-    const handleApplyClick = () => {
-        if (!isAuthenticated) {
-            navigate(ROUTES.USER.LOGIN, { state: { redirectTo: `/job/${id}` } });
-            return;
-        }
-        setOpenApply(true);
+  useEffect(() => {
+    if (!selectedImage) return;
+    const close = (event) => {
+      if (event.key === "Escape") setSelectedImage(null);
     };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [selectedImage]);
 
-    // Render Loading
-    if (loading) {
-        return (
-            <div className="detail-job__loading">
-                <div className="spinner"></div>
-                <p>Đang tải thông tin việc làm...</p>
-            </div>
-        );
+  const handleApply = () => {
+    if (!job || job.expired) return;
+    if (!isAuthenticated) {
+      navigate(ROUTES.USER.LOGIN, { state: { redirectTo: `/job/${id}` } });
+      return;
     }
-
-    // Render Error
-    if (error || !job) {
-        return (
-            <div className="detail-job__notfound">
-                <p>{error || "Không tìm thấy công việc."}</p>
-                <button onClick={() => navigate(-1)}>
-                    <FiArrowLeft style={{ marginRight: "6px" }} /> Quay lại
-                </button>
-            </div>
-        );
-    }
-
-    // Render Main Content
+    setOpenApply(true);
+  };
+  if (loading)
     return (
-        <div className="detail-job">
-            {/* ===== HEADER ===== */}
-            <header className="detail-job__header">
-                <div className="header-left">
-                    <button className="back-link-btn" onClick={() => navigate(-1)}>
-                        <FiArrowLeft /> <span>Quay lại trang danh sách</span>
-                    </button>
-                    
-                    <h1 className="job-title">{job.title}</h1>
-                    
-                    <div className="job-meta">
-                        <div className="meta-item">
-                            <span className="icon-wrapper"><FiDollarSign /></span>
-                            <span>{job.salary}</span>
-                        </div>
-                        <div className="meta-item">
-                            <span className="icon-wrapper"><FiMapPin /></span>
-                            <span>{job.location}</span>
-                        </div>
-                        <div className="meta-item">
-                            <span className="icon-wrapper"><FiBriefcase /></span>
-                            <span>{job.experience}</span>
-                        </div>
-                        <div className="meta-item">
-                            <span className="icon-wrapper"><FiEye /></span>
-                            <span>{job.viewCount} lượt xem</span>
-                        </div>
-                    </div>
-
-                    <div className="job-deadline">
-                        <FiClock className="clock-icon" /> <span>Hạn nộp hồ sơ: {job.deadline}</span>
-                    </div>
-
-                    <div className="job-actions">
-                        <button className="btn-apply" onClick={handleApplyClick}>
-                            Ứng tuyển ngay
-                        </button>
-                        <button 
-                            className={`btn-save ${isSaved ? "is-saved" : ""}`}
-                            onClick={() => setIsSaved(!isSaved)}
-                        >
-                            <FiHeart /> <span>{isSaved ? "Đã lưu" : "Lưu tin tuyển dụng"}</span>
-                        </button>
-                    </div>
-
-                    <ApplyModal
-                        open={openApply}
-                        onClose={() => setOpenApply(false)}
-                        job={job}
-                    />
-                </div>
-
-                <div className="header-right">
-                    <div className="company-card">
-                        <div className="company-logo-frame">
-                            <img 
-                                src={job.logo} 
-                                alt={job.company} 
-                                className="company-logo"
-                                onError={(e) => e.target.style.display = 'none'} 
-                            />
-                        </div>
-                        <h3 className="company-name">{job.company}</h3>
-
-                        <ul className="company-info">
-                            <li><FiUsers className="icon" /> <span>Quy mô: {job.companySize}</span></li>
-                            <li><FiCompass className="icon" /> <span>Lĩnh vực: {job.industry}</span></li>
-                            <li><FiMapPin className="icon" /> <span>Địa điểm: {job.address}</span></li>
-                        </ul>
-
-                        {job.companyWebsite !== "#" && (
-                            <a
-                                href={job.companyWebsite}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="view-company"
-                            >
-                                Ghé thăm website →
-                            </a>
-                        )}
-                    </div>
-                </div>
-            </header>
-
-            {/* ===== MAIN ===== */}
-            <main className="detail-job__main">
-                <section className="detail-job__content">
-                    <div className="section">
-                        <h2>Chi tiết tuyển dụng</h2>
-
-                        {job.tags && job.tags.length > 0 && (
-                            <div className="tags">
-                                {job.tags.map((tag, index) => (
-                                    <span key={index} className="tag">{tag}</span>
-                                ))}
-                            </div>
-                        )}
-
-                        <h3 className="section-subtitle">Mô tả công việc</h3>
-                        <ul className="list-disc">
-                            {job.descriptionList.map((item, index) => (
-                                <li key={index}>{item}</li>
-                            ))}
-                        </ul>
-
-                        <h3 className="section-subtitle">Yêu cầu ứng viên</h3>
-                        <ul className="list-disc">
-                            {job.requirementsList.map((item, index) => (
-                                <li key={index}>{item}</li>
-                            ))}
-                        </ul>
-
-                        {job.expertiseList && job.expertiseList.length > 0 && (
-                            <>
-                                <h3 className="section-subtitle">Chuyên môn yêu cầu</h3>
-                                <ul className="list-disc">
-                                    {job.expertiseList.map((item, index) => (
-                                        <li key={index}>{item}</li>
-                                    ))}
-                                </ul>
-                            </>
-                        )}
-
-                        <h3 className="section-subtitle">Quyền lợi và Đãi ngộ</h3>
-                        <ul className="list-disc">
-                            {job.benefitsList.map((item, index) => (
-                                <li key={index}>{item}</li>
-                            ))}
-                        </ul>
-
-                        {/* Gallery ảnh */}
-                        {job.images && job.images.some(img => img) && (
-                            <div className="job-images">
-                                <h3 className="section-subtitle">Hình ảnh văn phòng làm việc</h3>
-                                <div className="image-gallery">
-                                    {job.images.map((image, index) => {
-                                        if (!image || image === job.logo) return null;
-                                        return (
-                                            <div
-                                                key={index}
-                                                className="gallery-item"
-                                                onClick={() => setSelectedImage(image)}
-                                            >
-                                                <img
-                                                    src={image}
-                                                    alt={`Ảnh văn phòng ${index + 1}`}
-                                                    onError={(e) => e.target.style.display = 'none'}
-                                                />
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </section>
-
-                <aside className="detail-job__sidebar">
-                    <div className="sidebar-box">
-                        <h3>Thông tin chung</h3>
-                        <ul>
-                            <li><FiAward className="icon" /> <span><strong>Cấp bậc:</strong> {job.level}</span></li>
-                            <li><FiBookOpen className="icon" /> <span><strong>Học vấn:</strong> {job.education}</span></li>
-                            <li><FiUsers className="icon" /> <span><strong>Số lượng tuyển:</strong> {job.quantity}</span></li>
-                            <li><FiCalendar className="icon" /> <span><strong>Ngày đăng:</strong> {job.createdAt}</span></li>
-                        </ul>
-                    </div>
-
-                    <div className="sidebar-box">
-                        <h3>Địa điểm làm việc</h3>
-                        <p className="sidebar-address"><FiMapPin className="pin-icon" /> {job.address}</p>
-                    </div>
-
-                    <div className="sidebar-box banner-box">
-                        <h3>Cách thức ứng tuyển</h3>
-                        <p>Ứng viên nộp hồ sơ trực tuyến nhanh chóng bằng cách bấm vào nút dưới đây.</p>
-                        <button
-                            className="btn-apply-sidebar"
-                            onClick={handleApplyClick}
-                        >
-                            Ứng tuyển ngay
-                        </button>
-                        <p className="deadline-note"><FiClock /> Hạn ứng tuyển: {job.deadline}</p>
-                    </div>
-                </aside>
-            </main>
-
-            {/* Modal xem ảnh */}
-            {selectedImage && (
-                <div className="image-modal" onClick={() => setSelectedImage(null)}>
-                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                        <span className="close-btn" onClick={() => setSelectedImage(null)}>&times;</span>
-                        <img src={selectedImage} alt="Văn phòng làm việc phóng to" />
-                    </div>
-                </div>
-            )}
-        </div>
+      <div className="detail-job__status" role="status">
+        Đang tải thông tin việc làm...
+      </div>
     );
-};
+  if (error || !job)
+    return (
+      <div className="detail-job__status" role="alert">
+        <p>{error || "Không tìm thấy tin tuyển dụng."}</p>
+        <button onClick={() => setRetry((value) => value + 1)}>Thử lại</button>
+        <button onClick={() => navigate(-1)}>Quay lại</button>
+      </div>
+    );
 
-export default DetailJob;
+  return (
+    <div className="detail-job">
+      <button className="detail-job__back" onClick={() => navigate(-1)}>
+        <FiArrowLeft /> Quay lại danh sách việc làm
+      </button>
+      <div className="detail-job__layout">
+        <main className="detail-job__content">
+          <header className="detail-job__intro">
+            <div className="detail-job__eyebrow">
+              <span>THÔNG TIN TUYỂN DỤNG</span>
+              {job.expired && <span className="job-closed">Đã hết hạn</span>}
+            </div>
+            <h1>{job.title}</h1>
+            <p className="detail-job__company-name">{job.company}</p>
+            <div className="job-highlights">
+              <div>
+                <FiDollarSign />
+                <span>
+                  Mức lương<strong>{job.salary}</strong>
+                </span>
+              </div>
+              <div>
+                <FiMapPin />
+                <span>
+                  Khu vực<strong>{job.location}</strong>
+                </span>
+              </div>
+              <div>
+                <FiBriefcase />
+                <span>
+                  Loại hình<strong>{job.jobTypeLabel}</strong>
+                </span>
+              </div>
+            </div>
+            <div className="job-tags">
+              {job.categoryName && (
+                <span className="job-tags__category">{job.categoryName}</span>
+              )}
+              {job.tags.map((tag) => (
+                <span key={tag}>{tag}</span>
+              ))}
+            </div>
+            <p className="job-deadline">
+              <FiClock /> Hạn ứng tuyển: <strong>{job.deadlineLabel}</strong>
+            </p>
+            <div className="job-actions">
+              <button
+                className="job-apply"
+                disabled={job.expired}
+                onClick={handleApply}
+              >
+                {job.expired ? "Đã hết hạn ứng tuyển" : "Ứng tuyển ngay"}
+              </button>
+              <button
+                className={`job-save ${isSaved ? "is-saved" : ""}`}
+                aria-pressed={isSaved}
+                onClick={() => toggleFavorite(Number(id))}
+              >
+                <FiHeart />
+                {isSaved ? "Đã lưu tin" : "Lưu tin"}
+              </button>
+            </div>
+            <div className="job-published">
+              <span>
+                <FiCalendar /> Ngày đăng: {job.createdAtLabel}
+              </span>
+              {job.viewCount != null && (
+                <span>
+                  <FiEye /> {job.viewCount} lượt xem
+                </span>
+              )}
+            </div>
+          </header>
+          <section className="job-section">
+            <h2>Mô tả công việc</h2>
+            <ContentList value={job.description} />
+          </section>
+          <section className="job-section">
+            <h2>Yêu cầu ứng viên</h2>
+            <ContentList value={job.requirements} />
+            <div className="job-summaries">
+              <Summary
+                icon={FiBookOpen}
+                title="Kiến thức cần có"
+                value={job.requiredKnowledge}
+              />
+              <Summary
+                icon={FiTool}
+                title="Kỹ năng cần có"
+                value={job.requiredSkills}
+              />
+              <Summary
+                icon={FiStar}
+                title="Kỹ năng nên có"
+                value={job.preferredSkills}
+              />
+            </div>
+          </section>
+          <section className="job-section">
+            <h2>Quyền lợi ứng viên</h2>
+            <ContentList value={job.benefits} />
+            <Summary
+              icon={FiGift}
+              title="Quyền lợi bổ sung"
+              value={job.extraBenefits}
+            />
+          </section>
+          <section className="job-section">
+            <h2>Địa điểm & thời gian làm việc</h2>
+            <h3>
+              <FiMapPin /> Địa điểm làm việc
+            </h3>
+            <ContentList value={job.workLocations || job.location} />
+            <h3>
+              <FiClock /> Thời gian làm việc
+            </h3>
+            <ContentList value={job.workingTime} />
+          </section>
+          {!!job.images.length && (
+            <section className="job-section">
+              <h2>Hình ảnh nơi làm việc</h2>
+              <div className="job-gallery">
+                {job.images.map((src, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setSelectedImage(src)}
+                    aria-label={`Xem ảnh nơi làm việc ${index + 1}`}
+                  >
+                    <img
+                      src={src}
+                      alt={`Nơi làm việc ${index + 1}`}
+                      loading="lazy"
+                    />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          <section className="job-section job-section--apply">
+            <h2>Cách thức ứng tuyển</h2>
+            <p>Gửi hồ sơ trực tuyến bằng nút ứng tuyển bên dưới.</p>
+            <p className="job-deadline">
+              <FiClock /> Hạn ứng tuyển: <strong>{job.deadlineLabel}</strong>
+            </p>
+            <button
+              className="job-apply"
+              disabled={job.expired}
+              onClick={handleApply}
+            >
+              {job.expired ? "Đã hết hạn ứng tuyển" : "Ứng tuyển ngay"}
+            </button>
+          </section>
+        </main>
+        <aside className="detail-job__sidebar" aria-label="Thông tin bổ sung">
+          <section className="job-side-card job-company">
+            <h2>Thông tin công ty</h2>
+            <div className="job-company__identity">
+              {job.logo ? (
+                <img
+                  src={job.logo}
+                  alt={`Logo ${job.company}`}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = logo_default;
+                  }}
+                />
+              ) : (
+                <span className="job-company__placeholder">
+                  <FiBriefcase />
+                </span>
+              )}
+              <h3>{job.company}</h3>
+            </div>
+            <dl>
+              <Fact icon={FiUsers} label="Quy mô" value={job.companySize} />
+              <Fact icon={FiCompass} label="Lĩnh vực" value={job.industry} />
+              <Fact
+                icon={FiMapPin}
+                label="Địa chỉ công ty"
+                value={job.address}
+              />
+            </dl>
+            {job.companyWebsite && (
+              <a
+                href={job.companyWebsite}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Ghé thăm website công ty ↗
+              </a>
+            )}
+          </section>
+          <section className="job-side-card">
+            <h2>Thông tin chung</h2>
+            <dl>
+              <Fact icon={FiAward} label="Cấp bậc" value={job.level} />
+              <Fact icon={FiBookOpen} label="Học vấn" value={job.education} />
+              <Fact
+                icon={FiUsers}
+                label="Số lượng tuyển"
+                value={job.quantity}
+              />
+              <Fact
+                icon={FiMonitor}
+                label="Hình thức làm việc"
+                value={job.workFormLabel}
+              />
+              <Fact
+                icon={FiBriefcase}
+                label="Loại hình làm việc"
+                value={job.jobTypeLabel}
+              />
+              <Fact icon={FiMapPin} label="Khu vực" value={job.location} />
+              <Fact
+                icon={FiCalendar}
+                label="Hạn ứng tuyển"
+                value={job.deadlineLabel}
+              />
+            </dl>
+          </section>
+          <section className="job-side-card">
+            <h2>
+              <FiGrid /> Danh mục nghề nghiệp liên quan
+            </h2>
+            {job.relatedCategories.length ? (
+              <ul className="job-careers">
+                {job.relatedCategories.map((category, index) => (
+                  <li key={category.categoryId ?? index}>{category.name}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="job-empty">Chưa cập nhật danh mục nghề nghiệp.</p>
+            )}
+          </section>
+          <section className="job-side-card job-safety">
+            <span className="job-safety__icon">
+              <FiShield />
+            </span>
+            <h2>Bí kíp làm việc an toàn</h2>
+            <p>Chủ động bảo vệ bản thân trong quá trình tìm việc.</p>
+            <ul>
+              <li>
+                <FiCheckCircle />
+                <span>
+                  Kiểm tra thông tin công ty và người tuyển dụng trước khi gửi
+                  hồ sơ.
+                </span>
+              </li>
+              <li>
+                <FiCheckCircle />
+                <span>
+                  Không chuyển tiền đặt cọc hoặc phí để được nhận việc.
+                </span>
+              </li>
+              <li>
+                <FiCheckCircle />
+                <span>
+                  Không chia sẻ mật khẩu, mã OTP hay thông tin tài khoản ngân
+                  hàng.
+                </span>
+              </li>
+              <li>
+                <FiCheckCircle />
+                <span>
+                  Làm rõ công việc, lương và lịch làm việc trước khi nhận lời.
+                </span>
+              </li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+      <ApplyModal
+        open={openApply}
+        onClose={() => setOpenApply(false)}
+        job={job}
+      />
+      {selectedImage && (
+        <div
+          className="job-image-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ảnh nơi làm việc"
+          onClick={() => setSelectedImage(null)}
+        >
+          <button
+            autoFocus
+            aria-label="Đóng ảnh"
+            onClick={() => setSelectedImage(null)}
+          >
+            <FiX />
+          </button>
+          <img
+            onClick={(e) => e.stopPropagation()}
+            src={selectedImage}
+            alt="Nơi làm việc phóng to"
+          />
+        </div>
+      )}
+    </div>
+  );
+}

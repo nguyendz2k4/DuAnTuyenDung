@@ -1,12 +1,6 @@
 import api from './api';
 
 const authService = {
-  /**
-   * Đăng nhập
-   * @param {string} userName
-   * @param {string} password
-   * @returns {Promise<{token: string, user: object}>}
-   */
   login: (userName, password) => {
     return api.post('/auth/login', {
       userName,
@@ -15,11 +9,6 @@ const authService = {
     });
   },
 
-  /**
-   * Đăng ký tài khoản
-   * @param {object} data - { fullName, email, userName, password, accountType }
-   * @returns {Promise}
-   */
   register: (data) => {
     return api.post('/auth/register', {
       fullName: data.fullName,
@@ -30,20 +19,44 @@ const authService = {
     });
   },
 
-  /**
-   * Lấy URL đăng nhập Google OAuth
-   * @returns {string} URL redirect
-   */
+  registerEmployer: (data) => {
+    return api.post('/auth/register-employer', {
+      email: data.email,
+      password: data.password,
+      confirmPassword: data.confirmPassword,
+      fullName: data.fullName,
+      gender: data.gender,
+      phone: data.phone,
+      companyName: data.companyName,
+      workLocation: data.workLocation,
+      ward: data.ward,
+      agreeTerms: Boolean(data.agreeTerms),
+      agreeMarketing: Boolean(data.agreeMarketing),
+      agreeAccuracy: Boolean(data.agreeAccuracy),
+    });
+  },
+
+  submitEmployerInquiry: (data) => {
+    return api.post('/employer/inquiries', {
+      fullName: data.fullName,
+      email: data.email,
+      phone: data.phone,
+      province: data.province,
+      inquiryType: data.inquiryType,
+      note: data.note || '',
+    });
+  },
+
   getGoogleLoginUrl: () => {
     return `${api.defaults.baseURL}/auth/google-login`;
   },
 
-  /**
-   * Lấy URL đăng nhập Facebook OAuth
-   * @returns {string} URL redirect
-   */
   getFacebookLoginUrl: () => {
     return `${api.defaults.baseURL}/auth/facebook-login`;
+  },
+
+  getEmployerStatus: () => {
+    return api.get('/employer/my-status');
   },
 };
 

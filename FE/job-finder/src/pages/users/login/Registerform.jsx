@@ -3,9 +3,17 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import "./Registerform.scss";
 import authService from "../../../services/authService";
+import { useAuth } from "../../../context/AuthContext";
 import { ROUTES } from "../../../utils/router";
 
 export default function RegisterForm() {
+    let auth = {};
+    try {
+        auth = useAuth() || {};
+    } catch {
+        auth = {};
+    }
+    const { login: authLogin } = auth;
     const [formData, setFormData] = useState({
         fullName: "",
         email: "",
@@ -49,7 +57,7 @@ export default function RegisterForm() {
         setLoading(true);
 
         try {
-            await authService.register({
+            const res = await authService.register({
                 fullName: formData.fullName,
                 email: formData.email,
                 userName: formData.userName,
@@ -57,8 +65,25 @@ export default function RegisterForm() {
                 accountType: "JobSeeker",
             });
 
-            setSuccess("Đăng ký thành công! Đang chuyển đến trang đăng nhập...");
-            setTimeout(() => navigate(ROUTES.USER.LOGIN), 2000);
+            const token = res?.token || res?.Token;
+            const userObj = res?.user || res?.User;
+            if (authLogin && token) {
+                authLogin(
+                    token,
+                    userObj || {
+                        id: res?.userId || res?.UserId || 1,
+                        full_name: formData.fullName.trim(),
+                        email: formData.email.trim(),
+                        userName: formData.userName.trim(),
+                        role: "JobSeeker",
+                    }
+                );
+                setSuccess("Đăng ký và đăng nhập thành công! Bạn có thể sử dụng ngay hoặc đăng ký làm Nhà tuyển dụng.");
+                setTimeout(() => navigate(ROUTES.USER.HOME), 1500);
+            } else {
+                setSuccess("Đăng ký thành công! Đang chuyển đến trang đăng nhập...");
+                setTimeout(() => navigate(ROUTES.USER.LOGIN), 2000);
+            }
             
         } catch (err) {
             if (err.response && err.response.data) {
@@ -281,6 +306,17 @@ export default function RegisterForm() {
                 <div className="login-link">
                     <span>Đã có tài khoản?</span>
                     <Link to={ROUTES.USER.LOGIN}>Đăng nhập ngay</Link>
+                </div>
+
+                <div className="login-link" style={{ marginTop: "8px" }}>
+                    <span>Bạn là Nhà tuyển dụng?</span>
+                    <Link
+                        to={ROUTES.EMPLOYER_PORTAL.SOLUTIONS}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Đăng ký Nhà tuyển dụng »
+                    </Link>
                 </div>
             </div>
         </div>

@@ -1,470 +1,144 @@
-"""
-CV AI Service - Python Flask
-Tích hợp: Google Gemini API
-Chức năng:
-  - POST /api/process-cv    → Phân tích CV + gợi ý nội dung + gợi ý kỹ năng còn thiếu
-  - POST /api/generate-pdf  → Tạo file PDF CV từ dữ liệu người dùng gửi lên
-  - GET  /health            → Kiểm tra service
-
-Cài đặt:
-    pip install flask google-generativeai reportlab
-
-Biến môi trường cần set:
-    GEMINI_API_KEY=AIza...
-"""
+"""CV AI API. Run: python app_cv.py (see README.md for configuration)."""
 
 import os
-import io
-import re
-import json
-import base64
-from flask import Flask, request, jsonify
+from pathlib import Path
 
-import google.generativeai as genai
+from dotenv import load_dotenv
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+from pydantic import ValidationError
+from werkzeug.exceptions import HTTPException
 
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import mm
-from reportlab.lib import colors
-from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer,
-    HRFlowable, Table, TableStyle
-)
-from reportlab.lib.enums import TA_LEFT, TA_CENTER
+from ai_service import GeminiService, ServiceError
+from schemas import (CVData, RewriteRequest, GenerateSkillQuizRequest,
+                     SkillQuizEvaluationRequest, CareerChatRequest)
 
-# ── Khởi tạo ──────────────────────────────────────────────────────────────────
-app = Flask(__name__)
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
-else:
-    print("[CẢNH BÁO] Chưa set GEMINI_API_KEY!")
+def create_app(config=None):
+    load_dotenv(Path(__file__).with_name(".env"), override=False)
+    app = Flask(__name__)
+    app.json.ensure_ascii = False
+    app.config.from_mapping(
+        GEMINI_API_KEY=os.getenv("GEMINI_API_KEY", "").strip(),
+        GEMINI_MODEL=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
+        GEMINI_TIMEOUT_MS=int(os.getenv("GEMINI_TIMEOUT_MS", "45000")),
+        CV_ALLOWED_ORIGINS=os.getenv(
+            "CV_ALLOWED_ORIGINS",
+            "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:5173,http://127.0.0.1:5173",
+        ),
+        MAX_CONTENT_LENGTH=2 * 1024 * 1024,
+        PORT=int(os.getenv("PORT", "5000")),
+    )
+    if config:
+        app.config.update(config)
+    if not app.config["GEMINI_MODEL"] or app.config["GEMINI_TIMEOUT_MS"] <= 0:
+        raise ValueError("GEMINI_MODEL phải có giá trị và GEMINI_TIMEOUT_MS phải lớn hơn 0.")
+    if not 1 <= app.config["PORT"] <= 65535:
+        raise ValueError("PORT phải nằm trong khoảng 1–65535.")
 
-# ── Helper: Gọi Gemini ─────────────────────────────────────────────────────────
-def call_gemini(prompt: str, max_tokens: int = 2048) -> str:
-    """Gọi Gemini và trả về text thuần."""
-    model = genai.GenerativeModel(
-        model_name="gemini-2.0-flash",
-        generation_config=genai.types.GenerationConfig(
-            max_output_tokens=max_tokens,
-            temperature=0.4,
+    CORS(app, resources={r"/(?:api/.*|health)": {
+        "origins": [origin.strip() for origin in app.config["CV_ALLOWED_ORIGINS"].split(",") if origin.strip()],
+        "methods": ["GET", "POST", "OPTIONS"],
+        "allow_headers": ["Content-Type", "Authorization"],
+    }})
+    app.extensions["cv_ai"] = GeminiService(
+        app.config["GEMINI_API_KEY"], app.config["GEMINI_MODEL"], app.config["GEMINI_TIMEOUT_MS"],
+    )
+
+    def parse_body(schema):
+        if not request.is_json:
+            raise ServiceError("unsupported_media_type", "Gửi dữ liệu dưới dạng application/json.", 415)
+        body = request.get_json()
+        if not isinstance(body, dict):
+            raise ServiceError("invalid_request", "Dữ liệu phải là một JSON object.", 400)
+        try:
+            return schema.model_validate(body)
+        except ValidationError as error:
+            # Locations help the editor identify invalid fields, without echoing PII.
+            fields = sorted({".".join(map(str, item["loc"])) or "body" for item in error.errors()})
+            raise ServiceError("invalid_request", "Dữ liệu không hợp lệ ở: " + ", ".join(fields), 400) from None
+
+    @app.after_request
+    def prevent_cv_caching(response):
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.errorhandler(ServiceError)
+    def service_error(error):
+        return jsonify(status="error", code=error.code, message=error.message), error.status
+
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        messages = {
+            400: ("invalid_json", "JSON không hợp lệ."),
+            413: ("request_too_large", "Dữ liệu vượt quá giới hạn 2 MB. Hãy bỏ ảnh hoặc lịch sử chỉnh sửa khỏi request."),
+            404: ("not_found", "API không tồn tại."),
+            405: ("method_not_allowed", "Phương thức HTTP không được hỗ trợ."),
+        }
+        code, message = messages.get(error.code, ("http_error", "Không thể xử lý yêu cầu."))
+        return jsonify(status="error", code=code, message=message), error.code
+
+    @app.errorhandler(Exception)
+    def unexpected_error(error):
+        # Avoid logging CV contents, provider payloads, API keys or contact data.
+        app.logger.error("CV service failure: %s", type(error).__name__)
+        return jsonify(status="error", code="internal_error", message="Service gặp lỗi khi xử lý."), 500
+
+    @app.post("/api/process-cv")
+    def process_cv():
+        cv = parse_body(CVData)
+        analysis = app.extensions["cv_ai"].analyze(cv)
+        return jsonify(
+            status="success",
+            candidate={"name": cv.fullName, "email": cv.email, "targetRole": cv.targetRole},
+            analysis=analysis.model_dump(),
         )
-    )
-    response = model.generate_content(prompt)
-    return response.text.strip()
+
+    @app.post("/api/ai/improve-text")
+    def improve_text():
+        payload = parse_body(RewriteRequest)
+        result = app.extensions["cv_ai"].improve(payload)
+        return jsonify(status="success", data={
+            "original_text": payload.text, **result.model_dump(),
+        })
+
+    @app.post("/api/ai/generate-skill-quiz")
+    def generate_skill_quiz():
+        result = app.extensions["cv_ai"].generate_skill_quiz(parse_body(GenerateSkillQuizRequest))
+        return jsonify(status="success", data=result.model_dump())
+
+    @app.post("/api/ai/evaluate-skill-quiz")
+    def evaluate_skill_quiz():
+        result = app.extensions["cv_ai"].evaluate_skill_quiz(parse_body(SkillQuizEvaluationRequest))
+        return jsonify(status="success", data=result.model_dump())
+
+    @app.post("/api/ai/career-chat")
+    def career_chat():
+        result = app.extensions["cv_ai"].career_orientation_chat(parse_body(CareerChatRequest))
+        return jsonify(status="success", data=result.model_dump())
+
+    @app.post("/api/generate-pdf")
+    def retired_pdf():
+        # The old fixed-layout ReportLab export silently rewrote user content.
+        # The planned 1:1 PDF must render the editor's approved canvas instead.
+        raise ServiceError(
+            "pdf_export_moved",
+            "Xuất PDF từ canvas CV để giữ đúng nội dung, font và bố cục. API PDF cũ đã ngừng sử dụng.",
+            410,
+        )
+
+    @app.get("/health")
+    def health():
+        return jsonify(
+            status="healthy", service="cv-ai-service", ai_provider="Google Gemini",
+            gemini_key_set=bool(app.config["GEMINI_API_KEY"]),
+            model=app.config["GEMINI_MODEL"],
+        )
+
+    return app
 
 
-def extract_json(raw: str) -> dict:
-    """Loại bỏ markdown fence rồi parse JSON."""
-    raw = re.sub(r"^```(?:json)?\s*", "", raw)
-    raw = re.sub(r"\s*```$", "", raw)
-    return json.loads(raw)
+app = create_app()
 
-
-# ── Helper: Tạo PDF CV ─────────────────────────────────────────────────────────
-def build_cv_pdf(cv_data: dict, ai_suggestions: dict) -> bytes:
-    """
-    Tạo file PDF CV chuyên nghiệp từ cv_data và gợi ý AI.
-    Trả về bytes của file PDF.
-    """
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(
-        buffer,
-        pagesize=A4,
-        leftMargin=18 * mm,
-        rightMargin=18 * mm,
-        topMargin=16 * mm,
-        bottomMargin=16 * mm,
-    )
-
-    # ── Màu sắc chủ đạo ──
-    PRIMARY    = colors.HexColor("#1a3c5e")   # xanh đậm
-    ACCENT     = colors.HexColor("#2e86c1")   # xanh nhạt
-    LIGHT_GRAY = colors.HexColor("#f2f4f6")
-    TEXT_GRAY  = colors.HexColor("#555555")
-
-    # ── Style ──
-    styles = getSampleStyleSheet()
-
-    name_style = ParagraphStyle(
-        "NameStyle",
-        fontName="Helvetica-Bold",
-        fontSize=22,
-        textColor=PRIMARY,
-        alignment=TA_CENTER,
-        spaceAfter=2,
-    )
-    contact_style = ParagraphStyle(
-        "ContactStyle",
-        fontName="Helvetica",
-        fontSize=9,
-        textColor=TEXT_GRAY,
-        alignment=TA_CENTER,
-        spaceAfter=4,
-    )
-    section_title_style = ParagraphStyle(
-        "SectionTitle",
-        fontName="Helvetica-Bold",
-        fontSize=11,
-        textColor=PRIMARY,
-        spaceBefore=10,
-        spaceAfter=3,
-    )
-    body_style = ParagraphStyle(
-        "BodyStyle",
-        fontName="Helvetica",
-        fontSize=9.5,
-        textColor=colors.HexColor("#333333"),
-        leading=14,
-        spaceAfter=3,
-    )
-    bullet_style = ParagraphStyle(
-        "BulletStyle",
-        fontName="Helvetica",
-        fontSize=9.5,
-        textColor=colors.HexColor("#333333"),
-        leading=14,
-        leftIndent=12,
-        spaceAfter=2,
-        bulletIndent=4,
-    )
-    job_title_style = ParagraphStyle(
-        "JobTitle",
-        fontName="Helvetica-Bold",
-        fontSize=10,
-        textColor=PRIMARY,
-        spaceAfter=1,
-    )
-    company_style = ParagraphStyle(
-        "CompanyStyle",
-        fontName="Helvetica-Oblique",
-        fontSize=9,
-        textColor=ACCENT,
-        spaceAfter=2,
-    )
-
-    story = []
-
-    # ── Header: Tên + thông tin liên lạc ──
-    full_name   = cv_data.get("fullName", "")
-    email       = cv_data.get("email", "")
-    phone       = cv_data.get("phone", "")
-    address     = cv_data.get("address", "")
-    target_role = cv_data.get("targetRole", "")
-    linkedin    = cv_data.get("linkedin", "")
-
-    story.append(Paragraph(full_name.upper(), name_style))
-    if target_role:
-        story.append(Paragraph(target_role, ParagraphStyle(
-            "RoleStyle", fontName="Helvetica",
-            fontSize=11, textColor=ACCENT, alignment=TA_CENTER, spaceAfter=4
-        )))
-
-    contact_parts = [x for x in [email, phone, address, linkedin] if x]
-    if contact_parts:
-        story.append(Paragraph("  |  ".join(contact_parts), contact_style))
-
-    story.append(HRFlowable(width="100%", thickness=2, color=ACCENT, spaceAfter=8))
-
-    def section_header(title):
-        story.append(Paragraph(title.upper(), section_title_style))
-        story.append(HRFlowable(width="100%", thickness=0.5, color=ACCENT, spaceAfter=5))
-
-    # ── Tóm tắt (dùng bản cải thiện từ AI nếu có) ──
-    improved_summary = ai_suggestions.get("improved_summary", "")
-    original_summary = cv_data.get("summary", "")
-    summary_text = improved_summary or original_summary
-
-    if summary_text:
-        section_header("Giới thiệu bản thân")
-        story.append(Paragraph(summary_text, body_style))
-
-    # ── Kinh nghiệm làm việc ──
-    experience = cv_data.get("experience", [])
-    if experience:
-        section_header("Kinh nghiệm làm việc")
-        for exp in experience:
-            role    = exp.get("role", exp.get("title", ""))
-            company = exp.get("company", "")
-            period  = exp.get("period", exp.get("years", ""))
-            desc    = exp.get("description", "")
-
-            header_data = [[
-                Paragraph(role, job_title_style),
-                Paragraph(str(period), ParagraphStyle(
-                    "PeriodStyle", fontName="Helvetica",
-                    fontSize=9, textColor=TEXT_GRAY,
-                    alignment=TA_LEFT
-                ))
-            ]]
-            t = Table(header_data, colWidths=["75%", "25%"])
-            t.setStyle(TableStyle([
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-                ("TOPPADDING", (0, 0), (-1, -1), 0),
-            ]))
-            story.append(t)
-            if company:
-                story.append(Paragraph(company, company_style))
-            if desc:
-                for line in desc.split("\n"):
-                    line = line.strip()
-                    if line:
-                        story.append(Paragraph(f"• {line}", bullet_style))
-            story.append(Spacer(1, 4))
-
-    # ── Học vấn ──
-    education = cv_data.get("education", [])
-    if education:
-        section_header("Học vấn")
-        for edu in education:
-            degree  = edu.get("degree", "")
-            school  = edu.get("school", edu.get("institution", ""))
-            period  = edu.get("period", edu.get("year", ""))
-            gpa     = edu.get("gpa", "")
-
-            edu_text = f"<b>{degree}</b>"
-            if school:
-                edu_text += f" — {school}"
-            if gpa:
-                edu_text += f"  <i>(GPA: {gpa})</i>"
-
-            row_data = [[
-                Paragraph(edu_text, body_style),
-                Paragraph(str(period), ParagraphStyle(
-                    "P2", fontName="Helvetica", fontSize=9,
-                    textColor=TEXT_GRAY, alignment=TA_LEFT
-                ))
-            ]]
-            t = Table(row_data, colWidths=["75%", "25%"])
-            t.setStyle(TableStyle([
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
-                ("TOPPADDING", (0, 0), (-1, -1), 0),
-            ]))
-            story.append(t)
-
-    # ── Kỹ năng ──
-    skills = cv_data.get("skills", [])
-    if skills:
-        section_header("Kỹ năng")
-        # Chia thành 2 cột
-        half = (len(skills) + 1) // 2
-        col1 = skills[:half]
-        col2 = skills[half:]
-        max_rows = max(len(col1), len(col2))
-        skill_data = []
-        for i in range(max_rows):
-            s1 = f"• {col1[i]}" if i < len(col1) else ""
-            s2 = f"• {col2[i]}" if i < len(col2) else ""
-            skill_data.append([
-                Paragraph(s1, body_style),
-                Paragraph(s2, body_style),
-            ])
-        skill_table = Table(skill_data, colWidths=["50%", "50%"])
-        skill_table.setStyle(TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("TOPPADDING", (0, 0), (-1, -1), 1),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
-        ]))
-        story.append(skill_table)
-
-    # ── Chứng chỉ ──
-    certifications = cv_data.get("certifications", [])
-    if certifications:
-        section_header("Chứng chỉ")
-        for cert in certifications:
-            story.append(Paragraph(f"• {cert}", bullet_style))
-
-    # ── Gợi ý kỹ năng còn thiếu (phần AI bổ sung) ──
-    missing_skills = ai_suggestions.get("missing_skills", [])
-    if missing_skills:
-        section_header("Kỹ năng nên bổ sung (gợi ý AI)")
-        for item in missing_skills:
-            skill_name = item.get("skill", "")
-            importance = item.get("importance", "")
-            reason     = item.get("reason", "")
-            label_color = "#c0392b" if importance == "Cao" else "#e67e22" if importance == "Trung bình" else "#27ae60"
-            line = f'<b>{skill_name}</b> <font color="{label_color}">[{importance}]</font>'
-            if reason:
-                line += f" — {reason}"
-            story.append(Paragraph(line, bullet_style))
-
-    doc.build(story)
-    buffer.seek(0)
-    return buffer.read()
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# ROUTE 1: Phân tích CV đầy đủ bằng Gemini
-# ═══════════════════════════════════════════════════════════════════════════════
-@app.route('/api/process-cv', methods=['POST'])
-def process_cv():
-    """
-    Body JSON:
-    {
-      "fullName": "Nguyễn Văn A",
-      "email": "a@email.com",
-      "phone": "0901234567",
-      "targetRole": "Backend Developer",
-      "summary": "...",
-      "skills": ["Python", "SQL"],
-      "experience": [{"role": "Dev", "company": "FPT", "period": "2022-2024", "description": "..."}],
-      "education": [{"degree": "Kỹ sư CNTT", "school": "ĐH Bách Khoa", "period": "2018-2022"}],
-      "certifications": ["AWS Cloud Practitioner"]
-    }
-    """
-    try:
-        data = request.get_json()
-        if not data:
-            return jsonify({"status": "error", "message": "Thiếu dữ liệu!"}), 400
-
-        full_name   = data.get("fullName", "N/A")
-        target_role = data.get("targetRole", "chưa xác định")
-        skills      = data.get("skills", [])
-        experience  = data.get("experience", [])
-        education   = data.get("education", [])
-        summary     = data.get("summary", "")
-        certs       = data.get("certifications", [])
-
-        print(f"[INFO] Đang xử lý CV: {full_name} → {target_role}")
-
-        prompt = f"""
-Bạn là chuyên gia tư vấn tuyển dụng và viết CV hàng đầu tại Việt Nam.
-Phân tích CV bên dưới và trả về KẾT QUẢ JSON THUẦN TÚY (không markdown, không code fence).
-
-=== THÔNG TIN CV ===
-Họ tên: {full_name}
-Vị trí ứng tuyển: {target_role}
-Tóm tắt: {summary or "Chưa có"}
-Kỹ năng: {", ".join(skills) or "Chưa có"}
-Kinh nghiệm: {json.dumps(experience, ensure_ascii=False)}
-Học vấn: {json.dumps(education, ensure_ascii=False)}
-Chứng chỉ: {", ".join(certs) or "Chưa có"}
-
-=== TRẢ VỀ JSON với cấu trúc sau ===
-{{
-  "cv_score": <0-100>,
-  "improved_summary": "<Viết lại phần giới thiệu bản thân chuyên nghiệp hơn, 3-4 câu tiếng Việt>",
-  "content_suggestions": [
-    {{"section": "<tên phần>", "suggestion": "<gợi ý cụ thể>"}}
-  ],
-  "missing_skills": [
-    {{"skill": "<tên>", "importance": "<Cao|Trung bình|Thấp>", "reason": "<lý do>"}}
-  ],
-  "strengths": ["<điểm mạnh>"],
-  "overall_feedback": "<nhận xét tổng thể 2-3 câu>"
-}}
-"""
-        raw = call_gemini(prompt, max_tokens=2000)
-        analysis = extract_json(raw)
-
-        return jsonify({
-            "status": "success",
-            "candidate": {
-                "name": full_name,
-                "email": data.get("email", ""),
-                "targetRole": target_role,
-            },
-            "analysis": analysis
-        }), 200
-
-    except json.JSONDecodeError as e:
-        return jsonify({"status": "error", "message": f"Gemini trả về JSON lỗi: {e}"}), 500
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# ROUTE 2: Tạo PDF CV
-# ═══════════════════════════════════════════════════════════════════════════════
-@app.route('/api/generate-pdf', methods=['POST'])
-def generate_pdf():
-    """
-    Body JSON: cùng format với /api/process-cv
-    Response: { "status": "success", "pdf_base64": "<base64>", "filename": "CV_NguyenVanA.pdf" }
-    ASP.NET Core nhận base64 → decode → trả file về cho React
-    """
-    try:
-        data = request.get_json()
-        if not data:
-            return jsonify({"status": "error", "message": "Thiếu dữ liệu!"}), 400
-
-        full_name   = data.get("fullName", "Ung_Vien")
-        target_role = data.get("targetRole", "")
-
-        print(f"[INFO] Đang tạo PDF CV cho: {full_name}")
-
-        # Bước 1: Gọi Gemini lấy gợi ý nội dung + kỹ năng còn thiếu
-        skills     = data.get("skills", [])
-        experience = data.get("experience", [])
-        summary    = data.get("summary", "")
-        certs      = data.get("certifications", [])
-
-        prompt = f"""
-Viết lại phần giới thiệu bản thân và gợi ý kỹ năng còn thiếu cho CV sau.
-Trả về JSON THUẦN TÚY:
-{{
-  "improved_summary": "<3-4 câu tiếng Việt chuyên nghiệp>",
-  "missing_skills": [
-    {{"skill": "<tên>", "importance": "<Cao|Trung bình|Thấp>", "reason": "<lý do ngắn gọn>"}}
-  ]
-}}
-
-Vị trí ứng tuyển: {target_role or "chưa xác định"}
-Tóm tắt hiện tại: {summary or "Chưa có"}
-Kỹ năng: {", ".join(skills) or "Chưa có"}
-Kinh nghiệm (entries): {len(experience)} mục
-Chứng chỉ: {", ".join(certs) or "Chưa có"}
-"""
-        raw = call_gemini(prompt, max_tokens=800)
-        ai_suggestions = extract_json(raw)
-
-        # Bước 2: Tạo PDF
-        pdf_bytes = build_cv_pdf(data, ai_suggestions)
-
-        # Bước 3: Encode base64 để gửi qua HTTP
-        pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
-
-        safe_name = re.sub(r"[^\w\-]", "_", full_name)
-        filename = f"CV_{safe_name}.pdf"
-
-        return jsonify({
-            "status": "success",
-            "filename": filename,
-            "pdf_base64": pdf_b64,
-            "message": f"Đã tạo PDF CV cho {full_name} thành công!"
-        }), 200
-
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# ROUTE 3: Health check
-# ═══════════════════════════════════════════════════════════════════════════════
-@app.route('/health', methods=['GET'])
-def health():
-    return jsonify({
-        "status": "ok",
-        "service": "CV AI Service",
-        "ai_provider": "Google Gemini",
-        "gemini_key_set": bool(GEMINI_API_KEY)
-    }), 200
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-if __name__ == '__main__':
-    print("=" * 60)
-    print("  CV AI Service (Gemini) đang chạy...")
-    print("  URL: http://127.0.0.1:5000")
-    print()
-    print("  Routes:")
-    print("  POST /api/process-cv   → Phân tích CV + gợi ý")
-    print("  POST /api/generate-pdf → Tạo file PDF CV")
-    print("  GET  /health           → Health check")
-    print()
-    print("  Đảm bảo đã set: GEMINI_API_KEY=AIza...")
-    print("=" * 60)
-    app.run(host='127.0.0.1', port=5000, debug=True)
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=app.config["PORT"], debug=False)

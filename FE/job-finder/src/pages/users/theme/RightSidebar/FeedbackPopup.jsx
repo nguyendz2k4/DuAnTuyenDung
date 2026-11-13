@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FiX } from "react-icons/fi";
 import "./FeedbackPopup.scss";
+import api from "../../../../services/api";
 
 export default function FeedbackPopup({ onClose }) {
     const [selectedTopic, setSelectedTopic] = useState("");
@@ -24,14 +25,19 @@ export default function FeedbackPopup({ onClose }) {
         { value: "excellent", label: "Tuyệt vời", emoji: "😍" }
     ];
 
-    const handleSubmit = () => {
-        // Xử lý gửi phản hồi
-        console.log({
+    const [sending, setSending] = useState(false);
+    const handleSubmit = async () => {
+      setSending(true);
+      try {
+        await api.post('/feedback', {
             topic: selectedTopic,
             feedback: feedbackText,
             satisfaction: selectedSatisfaction
         });
         onClose();
+      } catch (error) {
+        alert(error.response?.data?.message || 'Không gửi được phản hồi. Vui lòng đăng nhập và thử lại.');
+      } finally { setSending(false); }
     };
 
     return (
@@ -75,6 +81,7 @@ export default function FeedbackPopup({ onClose }) {
                             value={feedbackText}
                             onChange={(e) => setFeedbackText(e.target.value)}
                             rows={6}
+                            maxLength={230}
                         />
                     </div>
 
@@ -102,7 +109,7 @@ export default function FeedbackPopup({ onClose }) {
                     <button 
                         className="submit-btn" 
                         onClick={handleSubmit}
-                        disabled={!selectedTopic || !feedbackText}
+                        disabled={sending || !selectedTopic || !feedbackText.trim()}
                     >
                         Gửi phản hồi
                     </button>

@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import "./LoginForm.scss";
 import { useAuth } from "../../../context/AuthContext";
 import authService from "../../../services/authService";
-import { ROUTES } from "../../../utils/router";
+import { ROUTES, getEmployerDashboardUrl } from "../../../utils/router";
 
 export default function LoginForm() {
     const [userName, setUserName] = useState("");
@@ -15,6 +15,8 @@ export default function LoginForm() {
     const navigate = useNavigate();
     const location = useLocation();
     const { login } = useAuth();
+    const urlError = new URLSearchParams(location.search).get("error") || "";
+    const displayError = error || urlError;
 
     // Nếu được redirect từ ProtectedRoute, lấy URL gốc để quay lại sau khi login
     const redirectTo = location.state?.redirectTo || ROUTES.USER.HOME;
@@ -30,7 +32,11 @@ export default function LoginForm() {
             // Lưu vào AuthContext (tự động sync localStorage)
             login(data.token, data.user);
             const role = String(data.user?.role || data.user?.account_type || "").toLowerCase();
-            navigate(role === "employer" ? ROUTES.EMPLOYER.HOME : redirectTo);
+            if (role === "employer") {
+                window.location.assign(getEmployerDashboardUrl("/"));
+            } else {
+                navigate(redirectTo);
+            }
             
         } catch (err) {
             if (err.response && err.response.data) {
@@ -66,14 +72,14 @@ export default function LoginForm() {
 
                 <h2 className="login-title">Đăng nhập</h2>
 
-                {error && (
+                {displayError && (
                     <div className="error-message">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <circle cx="12" cy="12" r="10"></circle>
                             <line x1="12" y1="8" x2="12" y2="12"></line>
                             <line x1="12" y1="16" x2="12.01" y2="16"></line>
                         </svg>
-                        <span>{error}</span>
+                        <span>{displayError}</span>
                     </div>
                 )}
 
@@ -174,6 +180,17 @@ export default function LoginForm() {
                 <div className="signup-link">
                     <span>Bạn chưa có tài khoản?</span>
                     <Link to={ROUTES.USER.REGISTER}>Tạo tài khoản</Link>
+                </div>
+
+                <div className="signup-link" style={{ marginTop: "8px" }}>
+                    <span>Bạn là Nhà tuyển dụng?</span>
+                    <Link
+                        to={ROUTES.EMPLOYER_PORTAL.SOLUTIONS}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Đăng ký Nhà tuyển dụng »
+                    </Link>
                 </div>
             </div>
         </div>

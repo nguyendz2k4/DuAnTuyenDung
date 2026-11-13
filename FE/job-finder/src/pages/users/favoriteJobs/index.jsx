@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useFavorite } from "../../../context/FavoriteContext";
 import { Link } from "react-router-dom";
 import JobCard from "../../../components/common/JobCard";
-import jobService from "../../../services/jobService";
+import api from "../../../services/api";
+import { mapJobCardData } from "../../../utils/jobMappers";
 import { ROUTES } from "../../../utils/router";
 import "./style.scss";
 
@@ -21,24 +22,13 @@ const FavoriteJobs = () => {
             }
 
             try {
-                const res = await jobService.getJobs({ limit: 100 });
+                const res = await api.get('/favorites');
 
                 if (res?.success) {
-                    const allJobs = res.data;
-
-                    // Map dữ liệu từ .NET sang format của React
-                    const formattedJobs = allJobs.map(job => ({
-                        id: job.jobId,
-                        title: job.title,
-                        company: job.companyName,
-                        logo: job.companyLogo,
-                        salary: job.salaryRange,
-                        location: job.location,
-                        isPro: job.isPro,
-                    }));
-
-                    // Lọc những job có ID nằm trong danh sách yêu thích
-                    const filtered = formattedJobs.filter(job => favorites.includes(job.id));
+                    const favoriteIds = new Set(favorites);
+                    const filtered = res.data
+                        .filter(job => favoriteIds.has(job.jobId))
+                        .map(mapJobCardData);
                     setFavoriteJobsList(filtered);
                 }
             } catch (err) {
@@ -80,7 +70,7 @@ const FavoriteJobs = () => {
                             job={job}
                             isLiked={true}
                             onToggleLike={toggleFavorite}
-                            style={{ animationDelay: `${index * 0.08}s` }}
+                            animationDelay={`${index * 0.08}s`}
                         />
                     ))}
                 </div>

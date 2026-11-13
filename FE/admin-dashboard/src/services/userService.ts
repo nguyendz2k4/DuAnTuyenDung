@@ -1,34 +1,36 @@
 import api from "./apiConfig";
 
 const userService = {
-  /**
-   * Lấy danh sách tất cả users
-   */
-  getUsers: () => {
-    return api.get("/api/admin/users");
+  getUsers: (includeDeleted = false) => {
+    return api.get(`/api/admin/users${includeDeleted ? "?includeDeleted=true" : ""}`);
   },
 
-  /**
-   * Lấy chi tiết 1 user
-   */
+  restoreUser: (userId: number) => {
+    return api.put(`/api/admin/users/${userId}/restore`);
+  },
+
   getUserDetail: (userId: number) => {
     return api.get(`/api/admin/users/${userId}`);
   },
 
-  /**
-   * Xóa user
-   */
   deleteUser: (userId: number) => {
     return api.delete(`/api/admin/users/${userId}`);
   },
 
-  /**
-   * Thêm tài khoản mới (FormData cho upload logo)
-   */
   addUser: (formData: FormData) => {
-    return api.post("/admin/ManagementAcc/account-manage", formData, {
+    return api.post("/api/admin/users/admins", formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
+  },
+
+  approveEmployer: (employerIdOrUserId: number, userId?: number) => {
+    const query = userId ? `?userId=${userId}` : "";
+    return api.put(`/api/admin/employers/${employerIdOrUserId}/approve${query}`);
+  },
+
+  rejectEmployer: (employerIdOrUserId: number, userId?: number) => {
+    const query = userId ? `?userId=${userId}` : "";
+    return api.put(`/api/admin/employers/${employerIdOrUserId}/reject${query}`);
   },
 };
 

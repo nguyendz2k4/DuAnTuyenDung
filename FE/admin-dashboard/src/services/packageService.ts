@@ -1,23 +1,53 @@
 import api from "./apiConfig";
 
+export interface UpsertPackagePayload {
+  name: string;
+  description?: string;
+  price: number;
+  durationDays: number;
+  features?: string | Record<string, unknown> | string[];
+}
+
 const packageService = {
-  /**
-   * Lấy danh sách gói dịch vụ TopCV Pro
-   */
   getPackages: () => {
-    return api.get("/api/admin/packages");
+    return api.get("/api/packages");
   },
 
-  /**
-   * Đăng ký gói dịch vụ
-   */
+  getMySubscription: () => {
+    return api.get("/api/packages/my-subscription");
+  },
+
+  cancelPendingSubscription: (transactionId: number) => {
+    return api.delete(`/api/packages/my-subscription/pending/${transactionId}`);
+  },
+
+  cancelActiveSubscription: () => {
+    return api.post("/api/packages/my-subscription/cancel-active");
+  },
+
   registerPackage: (data: {
     user_id: number;
     package_id: number;
     payment_method: string;
     amount: string;
   }) => {
-    return api.post("/api/admin/packages/register", data);
+    return api.post("/api/packages/register", data);
+  },
+
+  createPackage: (payload: UpsertPackagePayload) => {
+    return api.post("/api/admin/packages", payload);
+  },
+
+  updatePackage: (packageId: number, payload: UpsertPackagePayload) => {
+    return api.put(`/api/admin/packages/${packageId}`, payload);
+  },
+
+  deletePackage: (packageId: number) => {
+    return api.delete(`/api/admin/packages/${packageId}`);
+  },
+
+  standardizePackages: () => {
+    return api.post("/api/admin/packages/standardize");
   },
 };
 

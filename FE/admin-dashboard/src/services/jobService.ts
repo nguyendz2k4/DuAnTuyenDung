@@ -1,20 +1,32 @@
 import api from "./apiConfig";
 
 const jobService = {
-  /**
-   * Lấy danh sách danh mục nghề nghiệp
-   */
+  getEmployers: () => api.get("/api/admin/employers"),
+
   getCategories: () => {
     return api.get("/api/jobs/categories");
   },
 
-  /**
-   * Tạo bài đăng tuyển dụng mới (FormData cho upload ảnh)
-   */
+  getJobPosts: () => {
+    return api.get("/api/admin/job-posts");
+  },
+
   createJobPost: (formData: FormData) => {
-    return api.post("/admin/JobPosts/jobpost", formData, {
+    return api.post("/api/admin/job-posts", formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
+  },
+
+  removeViolatingPost: (jobId: number, reason: string) => {
+    return api.put(`/api/admin/job-posts/${jobId}/remove`, { reason });
+  },
+
+  remindEmployer: (jobId: number, reason: string) => {
+    return api.post(`/api/admin/job-posts/${jobId}/remind`, { reason });
+  },
+
+  restoreJobPost: (jobId: number) => {
+    return api.put(`/api/admin/job-posts/${jobId}/restore`);
   },
 };
 

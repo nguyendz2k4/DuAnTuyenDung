@@ -2,11 +2,13 @@ import React, { memo } from "react";
 import { Link } from "react-router-dom";
 import { FaRegHeart, FaHeart } from "react-icons/fa";
 import { getImageUrl, logo_default } from "../../utils/imageUtils";
+import { jobTags } from "../../utils/jobPostOptions";
 import "./JobCard.scss";
 
-const JobCard = ({ job, isLiked, onToggleLike, style = {} }) => {
+const JobCard = ({ job, isLiked, onToggleLike, style, animationDelay }) => {
+  const cardStyle = animationDelay === undefined ? style : { ...style, animationDelay };
   return (
-    <div className={`job-card-premium ${job.isPro ? "is-pro-tier" : ""}`} style={style}>
+    <div className={`job-card-premium ${job.isPro ? "is-pro-tier" : ""}`} style={cardStyle}>
       {/* Premium Gradient bar for PRO tiers */}
       {job.isPro && <div className="card-pro-stripe"></div>}
 
@@ -36,6 +38,7 @@ const JobCard = ({ job, isLiked, onToggleLike, style = {} }) => {
           <div className="job-tags-row">
             <span className="tag-pill salary-pill">{job.salary}</span>
             <span className="tag-pill location-pill">{job.location}</span>
+            {jobTags(job.tags).slice(0, 3).map(tag => <span key={tag} className="tag-pill career-pill">{tag}</span>)}
           </div>
         </div>
 

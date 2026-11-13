@@ -70,10 +70,12 @@ export default function AllNotificationsPage() {
             markAsRead(notification.notification_id);
         }
 
-        if (notification.type === 'new_application') {
+        if (notification.type === 'new_application' || notification.type === 'new_message') {
             window.location.href = '/application';
-        } else if (notification.type === 'new_message') {
-            window.location.href = '/application';
+        } else if (notification.type === 'emp_register' || notification.type === 'employer_registration') {
+            window.location.href = '/UserManagement';
+        } else if (notification.type === 'job_violation' || notification.type === 'job_warning' || notification.type === 'job_restored') {
+            window.location.href = '/';
         }
     };
 

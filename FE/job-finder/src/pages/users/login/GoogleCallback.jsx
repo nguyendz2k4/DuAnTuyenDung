@@ -14,13 +14,23 @@ export default function GoogleCallback() {
 
     if (token && userStr) {
       try {
-        const parsed = JSON.parse(decodeURIComponent(userStr));
+        let raw = userStr;
+        try {
+          if (raw.startsWith("%7B") || raw.startsWith("%7b")) {
+            raw = decodeURIComponent(raw);
+          }
+        } catch {
+          // URLSearchParams.get() đã tự giải mã sẵn
+        }
+        const parsed = JSON.parse(raw);
         const normalized = {
           id: parsed.Id || parsed.id,
           full_name: parsed.FullName || parsed.full_name,
           email: parsed.Email || parsed.email,
-          avatar: parsed.Avatar || parsed.avatar,
+          avatar: parsed.Avatar || parsed.avatar || null,
           role: parsed.Role || parsed.role,
+          employerApprovalStatus: parsed.EmployerApprovalStatus || parsed.employerApprovalStatus || null,
+          isProfileCompleted: parsed.IsProfileCompleted ?? parsed.isProfileCompleted ?? null,
         };
         // Dùng AuthContext thay vì ghi localStorage trực tiếp
         login(token, normalized);

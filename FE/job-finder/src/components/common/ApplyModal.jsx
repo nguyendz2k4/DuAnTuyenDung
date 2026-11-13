@@ -75,7 +75,7 @@ export default function ApplyModal({ open, onClose, job }) {
 
         } catch (error) {
             console.error("Lỗi ứng tuyển:", error);
-            alert("Có lỗi xảy ra khi kết nối server.");
+            alert(error.response?.data?.message || "Không thể nộp hồ sơ. Kiểm tra thông tin và file CV rồi thử lại.");
         } finally {
             setIsSubmitting(false);
         }

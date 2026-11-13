@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import {
   CalenderIcon,
@@ -9,6 +9,7 @@ import {
   UserCircleIcon,
 } from "../icons";
 import { useSidebar } from "../context/SidebarContext";
+import { useAuth } from "../context/AuthContext";
 import SidebarWidget from "./SidebarWidget";
 
 type NavItem = {
@@ -18,39 +19,78 @@ type NavItem = {
   subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
 };
 
-const navItems: NavItem[] = [
-  {
-    icon: <GridIcon />,
-    name: "Bảng điều khiển",
-    subItems: [
-      { name: "Thống kê", path: "/", pro: false },
-    ],
-  },
-  {
-    icon: <CalenderIcon />,
-    name: "Calendar",
-    path: "/calendar",
-  },
-  {
-    icon: <UserCircleIcon />,
-    name: "Thông tin cá nhân",
-    path: "/profile",
-  },
-  {
-    name: "Chức năng",
-    icon: <ListIcon />,
-    subItems: [
-      { name: "Quản người dùng", path: "/UserManagement", pro: false },
-      { name: "Thêm tài khoản", path: "/AddAccounts", pro: false },
-    ],
-  },
-];
-
 const othersItems: NavItem[] = [];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
+  const { user } = useAuth();
   const location = useLocation();
+  const isEmployer = (user?.role || "").toLowerCase() === "employer";
+
+  const navItems: NavItem[] = useMemo(() => {
+    if (isEmployer) {
+      return [
+        {
+          icon: <GridIcon />,
+          name: "Bảng điều khiển",
+          subItems: [{ name: "Tổng quan", path: "/", pro: false }],
+        },
+        {
+          name: "Tuyển dụng",
+          icon: <ListIcon />,
+          subItems: [
+            { name: "Tạo bài tuyển dụng", path: "/form-elements", pro: false },
+            { name: "Quản lý ứng viên", path: "/application", pro: false },
+            { name: "Bảng giá 4 Gói dịch vụ", path: "/topcvpro-registration", pro: true },
+          ],
+        },
+        {
+          icon: <CalenderIcon />,
+          name: "Calendar",
+          path: "/calendar",
+        },
+        {
+          icon: <UserCircleIcon />,
+          name: "Hồ sơ công ty & cá nhân",
+          path: "/profile",
+        },
+      ];
+    }
+
+    return [
+      {
+        icon: <GridIcon />,
+        name: "Bảng điều khiển",
+        subItems: [{ name: "Thống kê hệ thống", path: "/", pro: false }],
+      },
+      {
+        name: "Kiểm soát & Gói dịch vụ",
+        icon: <ListIcon />,
+        subItems: [
+          { name: "Kiểm soát bài tuyển dụng", path: "/admin/job-posts", new: true },
+          { name: "Quản lý 4 gói dịch vụ", path: "/admin/packages", pro: true },
+        ],
+      },
+      {
+        name: "Quản trị tài khoản",
+        icon: <UserCircleIcon />,
+        subItems: [
+          { name: "Quản lý người dùng", path: "/UserManagement", pro: false },
+          { name: "Thêm tài khoản", path: "/AddAccounts", pro: false },
+        ],
+      },
+      {
+        icon: <CalenderIcon />,
+        name: "Calendar",
+        path: "/calendar",
+      },
+      {
+        icon: <UserCircleIcon />,
+        name: "Thông tin cá nhân",
+        path: "/profile",
+      },
+    ];
+  }, [isEmployer]);
 
   const [openSubmenu, setOpenSubmenu] = useState<{
     type: "main" | "others";
@@ -89,7 +129,7 @@ const AppSidebar: React.FC = () => {
     if (!submenuMatched) {
       setOpenSubmenu(null);
     }
-  }, [location, isActive]);
+  }, [location, isActive, navItems]);
 
   useEffect(() => {
     if (openSubmenu !== null) {

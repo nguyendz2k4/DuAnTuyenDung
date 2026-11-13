@@ -1,240 +1,288 @@
-import { useState } from "react";
-import { useModal } from "../../hooks/useModal";
-import { Modal } from "../ui/modal";
-import Button from "../ui/button/Button";
-import Input from "../form/input/InputField";
-import Label from "../form/Label";
-
-type UserInfor = {
-  fullName: string | null;
-  avatar: string | null;
-  accountType: string | null;
-  status: number | null;
-  phone: string | null;
-  address: string | null;
-  companyName: string | null;
-  companyWebsite: string | null;
-  companySize: string | null;
-  nameIndustry: string | null;
-  companyAddress: string | null;
-  companyPhone: string | null;
-  logo: string | null;
-  description: string | null;
-};
+import { useState, useEffect } from "react";
+import CompanyOnboardingModal from "./CompanyOnboardingModal";
+import { API_BASE_URL } from "../../services/apiConfig";
+import {
+  buildSafeMapEmbedSrc,
+  isGoogleMapsShortLink,
+  resolveGoogleMapsUrlAsync,
+} from "../../utils/mapUrlHelper";
+import type { UserProfile, EmployerProfileData } from "../../types/api";
 
 type Props = {
-  user: UserInfor;
+  user: UserProfile;
 };
 
-export default function UserAddressCard({ user }: Props) {
-  const { isOpen, openModal, closeModal } = useModal();
-
-  const [formData, setFormData] = useState({
-    companyName: user.companyName ?? "",
-    companyWebsite: user.companyWebsite ?? "",
-    companyAddress: user.companyAddress ?? "",
-    companyPhone: user.companyPhone ?? "",
-    description: user.description ?? "",
-  });
-
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
-
-  // Không phải Employer thì không hiển thị gì
-  if (user.accountType !== "Employer") return null;
-
-  const handleSave = async () => {
-    setSaving(true);
-    setSaveError("");
+function parseList(raw?: string | null): string[] {
+  if (!raw) return [];
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith("[")) {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("https://localhost:7099/api/employer/profile", {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (res.ok) {
-        closeModal();
-        window.location.reload();
-      } else {
-        const data = await res.json();
-        setSaveError(data.Message || data.message || "Cập nhật thất bại.");
-      }
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) return parsed.map((x) => String(x).trim()).filter(Boolean);
     } catch {
-      setSaveError("Không thể kết nối đến server.");
-    } finally {
-      setSaving(false);
+      // fallback
     }
+  }
+  return trimmed
+    .split(/\r?\n|;/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+function resolveImg(url?: string | null): string {
+  if (!url) return "";
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) {
+    return url;
+  }
+  return `${API_BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
+export default function UserAddressCard({ user }: Props) {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [resolvedShortSrc, setResolvedShortSrc] = useState("");
+
+  useEffect(() => {
+    if (user.mapEmbedUrl && isGoogleMapsShortLink(user.mapEmbedUrl)) {
+      resolveGoogleMapsUrlAsync(user.mapEmbedUrl).then((res) => {
+        if (res.embedUrl) setResolvedShortSrc(res.embedUrl);
+      });
+    }
+  }, [user.mapEmbedUrl]);
+
+  // Chỉ hiển thị cho Employer
+  if ((user.accountType || "").toLowerCase() !== "employer") return null;
+
+  const benefits = parseList(user.companyBenefits);
+  const images = parseList(user.companyImages);
+
+  const mapSrc =
+    resolvedShortSrc ||
+    buildSafeMapEmbedSrc({
+      mapEmbedUrl: user.mapEmbedUrl,
+      latitude: user.latitude,
+      longitude: user.longitude,
+      address: user.companyAddress,
+    });
+
+  const initialModalData: Partial<EmployerProfileData> = {
+    companyName: user.companyName ?? "",
+    position: user.position ?? "",
+    companyWebsite: user.companyWebsite ?? "",
+    description: user.description ?? "",
+    vision: user.vision ?? "",
+    mission: user.mission ?? "",
+    foundedYear: user.foundedYear ?? null,
+    companySize: user.companySize ?? "",
+    averageAge: user.averageAge ?? "",
+    mainIndustry: user.mainIndustry || user.nameIndustry || "",
+    businessSectors: user.businessSectors ?? "",
+    address: user.companyAddress ?? "",
+    latitude: user.latitude ?? null,
+    longitude: user.longitude ?? null,
+    mapEmbedUrl: user.mapEmbedUrl ?? "",
+    companyBenefits: user.companyBenefits ?? "",
+    companyImages: user.companyImages ?? "",
+    logo: user.logo ?? "",
+    isProfileCompleted: user.isProfileCompleted ?? true,
   };
 
   return (
     <>
-      <div className="p-5 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex-1">
-            <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90 lg:mb-6">
-              Thông tin công ty
-            </h4>
-
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-7">
-              <div>
-                <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Tên công ty</p>
-                <p className="text-sm font-medium text-gray-800 dark:text-white">
-                  {user.companyName || "Chưa cập nhật"}
-                </p>
+      <div className="p-5 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6 space-y-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-gray-100 dark:border-gray-800 pb-4">
+          <div className="flex items-center gap-4">
+            {user.logo ? (
+              <img
+                src={resolveImg(user.logo)}
+                alt={user.companyName || "Logo"}
+                className="w-16 h-16 rounded-xl object-contain border border-gray-200 bg-white p-1"
+              />
+            ) : (
+              <div className="w-16 h-16 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold text-xl">
+                {(user.companyName || "C")[0]}
               </div>
-
-              <div>
-                <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Website</p>
-                <p className="text-sm font-medium text-gray-800 dark:text-white">
-                  {user.companyWebsite ? (
-                    <a
-                      href={user.companyWebsite}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-500 hover:underline"
-                    >
-                      {user.companyWebsite}
-                    </a>
-                  ) : "Chưa cập nhật"}
-                </p>
-              </div>
-
-              <div>
-                <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Ngành nghề</p>
-                <p className="text-sm font-medium text-gray-800 dark:text-white">
-                  {user.nameIndustry || "Chưa cập nhật"}
-                </p>
-              </div>
-
-              <div>
-                <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Quy mô</p>
-                <p className="text-sm font-medium text-gray-800 dark:text-white">
-                  {user.companySize || "Chưa cập nhật"}
-                </p>
-              </div>
-
-              <div>
-                <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Địa chỉ công ty</p>
-                <p className="text-sm font-medium text-gray-800 dark:text-white">
-                  {user.companyAddress || "Chưa cập nhật"}
-                </p>
-              </div>
-
-              <div>
-                <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Số điện thoại</p>
-                <p className="text-sm font-medium text-gray-800 dark:text-white">
-                  {user.companyPhone || "Chưa cập nhật"}
-                </p>
-              </div>
-
-              <div className="lg:col-span-2">
-                <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Mô tả công ty</p>
-                <p className="text-sm font-medium text-gray-800 dark:text-white">
-                  {user.description || "Chưa cập nhật"}
-                </p>
-              </div>
+            )}
+            <div>
+              <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90">
+                {user.companyName || "Thông tin công ty"}
+              </h4>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {user.mainIndustry || user.nameIndustry || "Chưa cập nhật ngành nghề chính"}
+              </p>
             </div>
           </div>
 
           <button
-            onClick={openModal}
-            className="flex w-full items-center justify-center gap-2 rounded-full border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] lg:inline-flex lg:w-auto"
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="flex items-center justify-center gap-2 rounded-full border border-emerald-600 bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-emerald-700 transition"
           >
-            <svg className="fill-current" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path fillRule="evenodd" clipRule="evenodd" d="M15.0911 2.78206C14.2125 1.90338 12.7878 1.90338 11.9092 2.78206L4.57524 10.116C4.26682 10.4244 4.0547 10.8158 3.96468 11.2426L3.31231 14.3352C3.25997 14.5833 3.33653 14.841 3.51583 15.0203C3.69512 15.1996 3.95286 15.2761 4.20096 15.2238L7.29355 14.5714C7.72031 14.4814 8.11172 14.2693 8.42013 13.9609L15.7541 6.62695C16.6327 5.74827 16.6327 4.32365 15.7541 3.44497L15.0911 2.78206ZM12.9698 3.84272C13.2627 3.54982 13.7376 3.54982 14.0305 3.84272L14.6934 4.50563C14.9863 4.79852 14.9863 5.2734 14.6934 5.56629L14.044 6.21573L12.3204 4.49215L12.9698 3.84272ZM11.2597 5.55281L5.6359 11.1766C5.53309 11.2794 5.46238 11.4099 5.43238 11.5522L5.01758 13.5185L6.98394 13.1037C7.1262 13.0737 7.25666 13.003 7.35947 12.9002L12.9833 7.27639L11.2597 5.55281Z" fill="" />
-            </svg>
-            Chỉnh sửa
+            ✏️ Chỉnh sửa hồ sơ công ty
           </button>
         </div>
-      </div>
 
-      <Modal isOpen={isOpen} onClose={closeModal} className="max-w-[700px] m-4">
-        <div className="relative w-full p-4 overflow-y-auto bg-white no-scrollbar rounded-3xl dark:bg-gray-900 lg:p-11">
-          <div className="px-2 pr-14">
-            <h4 className="mb-2 text-2xl font-semibold text-gray-800 dark:text-white/90">
-              Chỉnh sửa thông tin công ty
-            </h4>
-            <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
-              Cập nhật thông tin công ty của bạn.
+        {/* Thông tin chung */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <p className="mb-1 text-xs text-gray-500 dark:text-gray-400">Website liên kết</p>
+            <p className="text-sm font-medium text-gray-800 dark:text-white">
+              {user.companyWebsite ? (
+                <a
+                  href={user.companyWebsite}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-emerald-600 hover:underline break-all"
+                >
+                  {user.companyWebsite}
+                </a>
+              ) : (
+                "Chưa cập nhật"
+              )}
             </p>
           </div>
 
-          {saveError && (
-            <div className="mx-2 mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
-              {saveError}
-            </div>
-          )}
-
-          <div className="px-2">
-            <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
-              <div>
-                <Label>Tên công ty</Label>
-                <Input
-                  type="text"
-                  value={formData.companyName}
-                  onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
-                  placeholder="Nhập tên công ty"
-                />
-              </div>
-
-              <div>
-                <Label>Website</Label>
-                <Input
-                  type="url"
-                  value={formData.companyWebsite}
-                  onChange={(e) => setFormData({ ...formData, companyWebsite: e.target.value })}
-                  placeholder="https://example.com"
-                />
-              </div>
-
-              <div>
-                <Label>Số điện thoại</Label>
-                <Input
-                  type="tel"
-                  value={formData.companyPhone}
-                  onChange={(e) => setFormData({ ...formData, companyPhone: e.target.value })}
-                  placeholder="Nhập số điện thoại"
-                />
-              </div>
-
-              <div>
-                <Label>Địa chỉ</Label>
-                <Input
-                  type="text"
-                  value={formData.companyAddress}
-                  onChange={(e) => setFormData({ ...formData, companyAddress: e.target.value })}
-                  placeholder="Nhập địa chỉ công ty"
-                />
-              </div>
-
-              <div className="lg:col-span-2">
-                <Label>Mô tả công ty</Label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                  rows={4}
-                  placeholder="Viết mô tả về công ty..."
-                />
-              </div>
-            </div>
+          <div>
+            <p className="mb-1 text-xs text-gray-500 dark:text-gray-400">Năm thành lập</p>
+            <p className="text-sm font-medium text-gray-800 dark:text-white">
+              {user.foundedYear || "Chưa cập nhật"}
+            </p>
           </div>
 
-          <div className="flex items-center gap-3 px-2 mt-6 lg:justify-end">
-            <Button size="sm" variant="outline" onClick={closeModal}>
-              Đóng
-            </Button>
-            <Button size="sm" onClick={handleSave} disabled={saving}>
-              {saving ? "Đang lưu..." : "Lưu thay đổi"}
-            </Button>
+          <div>
+            <p className="mb-1 text-xs text-gray-500 dark:text-gray-400">Quy mô nhân sự</p>
+            <p className="text-sm font-medium text-gray-800 dark:text-white">
+              {user.companySize || "Chưa cập nhật"}
+            </p>
+          </div>
+
+          <div>
+            <p className="mb-1 text-xs text-gray-500 dark:text-gray-400">Độ tuổi trung bình</p>
+            <p className="text-sm font-medium text-gray-800 dark:text-white">
+              {user.averageAge || "Chưa cập nhật"}
+            </p>
+          </div>
+
+          <div>
+            <p className="mb-1 text-xs text-gray-500 dark:text-gray-400">Ngành nghề chính</p>
+            <p className="text-sm font-medium text-gray-800 dark:text-white">
+              {user.mainIndustry || user.nameIndustry || "Chưa cập nhật"}
+            </p>
+          </div>
+
+          <div>
+            <p className="mb-1 text-xs text-gray-500 dark:text-gray-400">Ngành nghề kinh doanh</p>
+            <p className="text-sm font-medium text-gray-800 dark:text-white">
+              {user.businessSectors || "Chưa cập nhật"}
+            </p>
           </div>
         </div>
-      </Modal>
+
+        {/* Giới thiệu, Tầm nhìn, Sứ mệnh */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 pt-2 border-t border-gray-100 dark:border-gray-800">
+          <div className="lg:col-span-2">
+            <p className="mb-1 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
+              Giới thiệu về công ty
+            </p>
+            <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line">
+              {user.description || "Chưa cập nhật bài viết giới thiệu về công ty."}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50">
+            <p className="mb-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              🎯 Tầm nhìn (Vision)
+            </p>
+            <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line">
+              {user.vision || "Chưa cập nhật"}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50">
+            <p className="mb-1 text-xs font-semibold text-teal-700 dark:text-teal-400">
+              🚀 Sứ mệnh (Mission)
+            </p>
+            <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line">
+              {user.mission || "Chưa cập nhật"}
+            </p>
+          </div>
+        </div>
+
+        {/* Phúc lợi */}
+        <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
+          <p className="mb-2 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
+            🎁 Phúc lợi công ty
+          </p>
+          {benefits.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {benefits.map((b, i) => (
+                <span
+                  key={i}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium border border-emerald-200 dark:border-emerald-800"
+                >
+                  ✓ {b}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-gray-500">Chưa cập nhật phúc lợi.</p>
+          )}
+        </div>
+
+        {/* Địa điểm & Map */}
+        <div className="pt-2 border-t border-gray-100 dark:border-gray-800 space-y-3">
+          <div>
+            <p className="mb-1 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
+              📍 Địa điểm công ty
+            </p>
+            <p className="text-sm font-medium text-gray-800 dark:text-white">
+              {user.companyAddress || "Chưa cập nhật địa chỉ"}
+            </p>
+          </div>
+          {mapSrc && (
+            <div className="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700">
+              <iframe
+                title="Company Location Map"
+                src={mapSrc}
+                width="100%"
+                height="240"
+                style={{ border: 0 }}
+                loading="lazy"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Hình ảnh về công ty */}
+        {images.length > 0 && (
+          <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
+            <p className="mb-3 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
+              🖼️ Hình ảnh về công ty
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {images.map((img, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl overflow-hidden border border-gray-200 aspect-video bg-gray-100"
+                >
+                  <img
+                    src={resolveImg(img)}
+                    alt={`Company ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <CompanyOnboardingModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        initialData={initialModalData}
+        onSaved={() => window.location.reload()}
+      />
     </>
   );
 }

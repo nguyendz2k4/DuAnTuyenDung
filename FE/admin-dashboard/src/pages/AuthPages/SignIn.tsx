@@ -22,8 +22,8 @@ export default function SignIn() {
       const { data } = await authService.adminLogin(email, password);
 
       const role = String(data.user?.role ?? "").toLowerCase();
-      if (role !== "admin") {
-        setError("Tài khoản này không có quyền truy cập khu vực quản trị.");
+      if (role !== "admin" && role !== "employer") {
+        setError("Tài khoản này không có quyền truy cập khu vực quản trị & nhà tuyển dụng.");
         return;
       }
 
@@ -34,6 +34,8 @@ export default function SignIn() {
         email: data.user?.email ?? "",
         role: data.user?.role ?? "",
         avatar: data.user?.avatar,
+        employerApprovalStatus: data.user?.employerApprovalStatus,
+        isProfileCompleted: data.user?.isProfileCompleted,
       });
 
       navigate("/");

@@ -1,4 +1,5 @@
-﻿using DoAnTotNghiep.Models;
+using DoAnTotNghiep.Common;
+using DoAnTotNghiep.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -19,6 +20,8 @@ namespace DoAnTotNghiep.Data
 
             var dbContext =
                 serviceProvider.GetRequiredService<AppDbContext>();
+
+            await dbContext.Database.MigrateAsync();
 
             var configuration =
                 serviceProvider.GetRequiredService<IConfiguration>();
@@ -64,7 +67,6 @@ namespace DoAnTotNghiep.Data
                         $"Không thể tạo role {roleName}");
                 }
 
-                // Bước 2: Đảm bảo tài khoản Identity tồn tại
                 var adminUser =
                     await userManager.FindByEmailAsync(adminEmail);
 
@@ -101,7 +103,6 @@ namespace DoAnTotNghiep.Data
                         "Không thể đồng bộ mật khẩu admin từ cấu hình");
                 }
 
-                // Bước 3: Đảm bảo tài khoản có role Admin
                 if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
                 {
                     var addRoleResult =
@@ -114,7 +115,6 @@ namespace DoAnTotNghiep.Data
                         "Không thể gán role Admin");
                 }
 
-                // Bước 4: Đảm bảo domain User tồn tại
                 var customUser = await dbContext.DomainUsers
                     .FirstOrDefaultAsync(
                         user => user.IdentityUserId == adminUser.Id);
@@ -141,7 +141,6 @@ namespace DoAnTotNghiep.Data
                     customUser.UpdatedAt = now;
                 }
 
-                // Bước 5: Đảm bảo UserProfile tồn tại
                 var userProfile = await dbContext.UserProfiles
                     .FirstOrDefaultAsync(
                         profile => profile.UserId == customUser.UserId);
@@ -164,6 +163,7 @@ namespace DoAnTotNghiep.Data
                     userProfile.UpdatedAt = now;
                 }
 
+                await ServicePackageDefaults.EnsureStandardPackagesAsync(dbContext);
                 await dbContext.SaveChangesAsync();
                 await transaction.CommitAsync();
             }

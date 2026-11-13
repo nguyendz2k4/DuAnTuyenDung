@@ -14,7 +14,7 @@ export default function ProtectedRoute({ children, allowedRoles }) {
         return (
             <Navigate
                 to={ROUTES.USER.LOGIN}
-                state={{ redirectTo: location.pathname }}
+                state={{ redirectTo: `${location.pathname}${location.search}` }}
                 replace
             />
         );

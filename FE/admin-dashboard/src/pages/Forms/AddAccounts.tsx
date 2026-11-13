@@ -129,7 +129,7 @@ const AddAccounts = () => {
                             >
                                 {loading ? 'Đang xử lý...' : 'Lưu tài khoản Admin'}
                             </Button>
-                            <Button variant="outline" type="button" onClick={() => window.history.back()}>Hủy bỏ</Button>
+                            <Button variant="outline" onClick={() => window.history.back()}>Hủy bỏ</Button>
                         </div>
                     </form>
                 </ComponentCard>

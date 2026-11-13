@@ -4,10 +4,10 @@ import Footer from "../pages/users/theme/footer";
 import RightSidebar from "../pages/users/theme/RightSidebar/RightSidebar";
 import "./layouts.scss";
 
-const CandidateLayout = ({ children }) => (
+const CandidateLayout = ({ children, showSidebar = true }) => (
   <div className="site-layout candidate-layout">
     <Header />
-    <RightSidebar />
+    {showSidebar && <RightSidebar />}
     <main>{children}</main>
     <Footer />
   </div>

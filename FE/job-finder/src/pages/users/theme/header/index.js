@@ -1,23 +1,47 @@
 import { memo, useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FiBell, FiMessageCircle, FiUser, FiLogOut } from "react-icons/fi";
+import { FiBell, FiMessageCircle, FiUser, FiLogOut, FiBarChart2, FiCompass } from "react-icons/fi";
 import { BsChevronDown, BsChevronUp } from "react-icons/bs";
 import { IoIosSearch, IoIosList } from "react-icons/io";
 import { useAuth } from "../../../../context/AuthContext";
-import { ROUTES } from "../../../../utils/router";
+import { ROUTES, getEmployerDashboardUrl } from "../../../../utils/router";
 import JoblistDropdown from "./JoblistDropdown";
 import BrandLogo from "../../../../components/common/BrandLogo";
+import { resolveImageUrl } from "../../../../utils/imageUtils";
 import "./style.scss";
 
 const Header = () => {
     const [openMenu, setOpenMenu] = useState(false);
     const [showCategory, setShowCategory] = useState(false);
     const [showUserMenu, setShowUserMenu] = useState(false);
+    const [showTools, setShowTools] = useState(false);
+    const [avatarError, setAvatarError] = useState(false);
+    const toolsRef = useRef(null);
 
-    const { user: currentUser, isAuthenticated, logout } = useAuth();
+    let auth = {};
+    try {
+        auth = useAuth() || {};
+    } catch {
+        auth = {};
+    }
+    const currentUser = auth.user || null;
+    const isAuthenticated = Boolean(auth.isAuthenticated);
+    const logout = auth.logout || (() => {});
+    const avatarSrc = currentUser?.avatar || currentUser?.Avatar || null;
+
+    useEffect(() => {
+        setAvatarError(false);
+    }, [avatarSrc]);
+
     const dropdownRef = useRef(null);
     const userMenuRef = useRef(null);
-    const navigate = useNavigate();
+
+    let navigate = () => {};
+    try {
+        navigate = useNavigate();
+    } catch {
+        navigate = () => {};
+    }
 
     const handleLogout = () => {
         logout();
@@ -34,6 +58,7 @@ const Header = () => {
             if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
                 setShowUserMenu(false);
             }
+            if (toolsRef.current && !toolsRef.current.contains(event.target)) setShowTools(false);
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -61,10 +86,27 @@ const Header = () => {
                     </div>
 
                     <div className="nav-item">
-                        <div className="nav-title">Hồ sơ & CV</div>
+                        <div className="nav-title">
+                            Hồ sơ & CV <BsChevronDown className="icon-down" /> <BsChevronUp className="icon-up" />
+                        </div>
+                        <div className="dropdown-menu">
+                            <Link to={ROUTES.CV?.TEMPLATES || "/cv/templates"} className="dropdown-item">
+                                Mẫu CV xin việc
+                            </Link>
+                            <Link to={ROUTES.CV?.BUILDER || "/cv/builder"} className="dropdown-item">
+                                Tạo CV online
+                            </Link>
+                            <Link to={`${ROUTES.CV?.BUILDER || "/cv/builder"}?tab=library`} className="dropdown-item">
+                                Quản lý CV đã lưu
+                            </Link>
+                        </div>
                     </div>
-                    <div className="nav-item">
-                        <div className="nav-title">Công cụ</div>
+                    <div ref={toolsRef} className={`nav-item nav-item--tools ${showTools ? 'is-open' : ''}`} onMouseEnter={() => setShowTools(true)} onMouseLeave={() => setShowTools(false)} onKeyDown={event => { if (event.key === 'Escape') { setShowTools(false); toolsRef.current?.querySelector('button')?.focus(); } }}>
+                        <button type="button" className="nav-title" aria-expanded={showTools} aria-controls="career-tools-menu" onClick={event => setShowTools(value => event.detail === 0 ? !value : true)}>Công cụ <BsChevronDown className="icon-down" /></button>
+                        <div className="dropdown-menu tools-dropdown" id="career-tools-menu">
+                            <Link to={ROUTES.TOOLS.SKILL_ASSESSMENT} className="dropdown-item" onClick={() => setShowTools(false)}><FiBarChart2 /><span>Đánh giá năng lực chuyên môn<small>Kiểm tra kỹ năng, nhận lộ trình học</small></span></Link>
+                            <Link to={ROUTES.TOOLS.CAREER_ORIENTATION} className="dropdown-item" onClick={() => setShowTools(false)}><FiCompass /><span>Định hướng nghề nghiệp AI<small>Khám phá hướng đi qua trò chuyện</small></span></Link>
+                        </div>
                     </div>
                 </nav>
 
@@ -79,8 +121,14 @@ const Header = () => {
                             {/* 1. Hiển thị Avatar & Menu User */}
                             <div className="user-account" ref={userMenuRef} onClick={() => setShowUserMenu(!showUserMenu)}>
                                 <div className="avatar-wrapper">
-                                    {currentUser.avatar ? (
-                                        <img src={currentUser.avatar} alt="Avt" className="user-avatar-tiny" />
+                                    {avatarSrc && !avatarError ? (
+                                        <img
+                                            src={avatarSrc.startsWith("http") || avatarSrc.startsWith("data:") ? avatarSrc : resolveImageUrl(avatarSrc)}
+                                            alt={currentUser.full_name || "Avt"}
+                                            className="user-avatar-tiny"
+                                            referrerPolicy="no-referrer"
+                                            onError={() => setAvatarError(true)}
+                                        />
                                     ) : (
                                         <div className="avatar-circle">
                                             {currentUser.full_name ? currentUser.full_name.charAt(0).toUpperCase() : "U"}
@@ -109,26 +157,69 @@ const Header = () => {
 
                             {/* 3. Phần Nhà Tuyển Dụng */}
                             <div className="employer-section">
-                                <span className="emp-text">{String(currentUser.role || currentUser.account_type || "").toLowerCase() === "employer" ? "Khu vực tuyển dụng" : "Bạn là nhà tuyển dụng?"}</span>
-                                <Link to={String(currentUser.role || currentUser.account_type || "").toLowerCase() === "employer" ? ROUTES.EMPLOYER.HOME : ROUTES.USER.REGISTER} className="emp-link">
-                                    {String(currentUser.role || currentUser.account_type || "").toLowerCase() === "employer" ? "Vào dashboard »" : "Đăng ký ngay »"}
-                                </Link>
+                                <span className="emp-text">
+                                    {String(currentUser.role || currentUser.account_type || "").toLowerCase() === "employer"
+                                        ? "Khu vực tuyển dụng"
+                                        : currentUser.employerApprovalStatus === "pending"
+                                        ? "Hồ sơ Nhà tuyển dụng"
+                                        : "Bạn là nhà tuyển dụng?"}
+                                </span>
+                                {String(currentUser.role || currentUser.account_type || "").toLowerCase() === "employer" ? (
+                                    <a href={getEmployerDashboardUrl("/")} className="emp-link">
+                                        Vào dashboard »
+                                    </a>
+                                ) : currentUser.employerApprovalStatus === "pending" ? (
+                                    <span className="emp-link" title="Yêu cầu Nhà tuyển dụng đang chờ Admin phê duyệt">
+                                        ⏳ Chờ Admin duyệt
+                                    </span>
+                                ) : (
+                                    <Link
+                                        to={ROUTES.EMPLOYER_PORTAL.SOLUTIONS}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="emp-link"
+                                    >
+                                        Đăng ký ngay »
+                                    </Link>
+                                )}
                             </div>
                         </>
                     ) : (
                         /* TRƯỜNG HỢP 2: CHƯA ĐĂNG NHẬP */
-                        <Link to={ROUTES.USER.LOGIN} className="login-link">
-                            <FiUser size={20} />
-                            <span>Đăng nhập</span>
-                        </Link>
+                        <>
+                            <Link to={ROUTES.USER.LOGIN} className="login-link">
+                                <FiUser size={20} />
+                                <span>Đăng nhập</span>
+                            </Link>
+                            <div className="divider-vertical"></div>
+                            <div className="employer-section">
+                                <span className="emp-text">Bạn là nhà tuyển dụng?</span>
+                                <Link
+                                    to={ROUTES.EMPLOYER_PORTAL.SOLUTIONS}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="emp-link"
+                                >
+                                    Đăng ký ngay »
+                                </Link>
+                            </div>
+                        </>
                     )}
 
                     {/* Nút Mobile Menu */}
-                    <button className="mobile-menu-btn" onClick={() => setOpenMenu(!openMenu)}>
+                    <button className="mobile-menu-btn" aria-label={openMenu ? "Đóng menu điều hướng" : "Mở menu điều hướng"} aria-expanded={openMenu} aria-controls="mobile-navigation" onClick={() => setOpenMenu(!openMenu)}>
                         <span></span><span></span><span></span>
                     </button>
                 </div>
             </div>
+
+            {openMenu && <nav className="mobile-nav" id="mobile-navigation" aria-label="Điều hướng trên điện thoại">
+                <Link to={ROUTES.USER.HOME} onClick={() => setOpenMenu(false)}>Việc làm mới nhất</Link>
+                <Link to={ROUTES.CV.TEMPLATES} onClick={() => setOpenMenu(false)}>Mẫu CV xin việc</Link>
+                <Link to={ROUTES.CV.BUILDER} onClick={() => setOpenMenu(false)}>Tạo CV online</Link>
+                <Link to={ROUTES.TOOLS.SKILL_ASSESSMENT} onClick={() => setOpenMenu(false)}><FiBarChart2 /> Đánh giá năng lực chuyên môn</Link>
+                <Link to={ROUTES.TOOLS.CAREER_ORIENTATION} onClick={() => setOpenMenu(false)}><FiCompass /> Định hướng nghề nghiệp AI</Link>
+            </nav>}
 
             {/* Search bar */}
             <div className="header-search" ref={dropdownRef}>

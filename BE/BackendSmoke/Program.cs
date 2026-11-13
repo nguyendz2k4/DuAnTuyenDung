@@ -1,0 +1,179 @@
+using System.Diagnostics;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
+using DoAnTotNghiep.Models;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Identity;
+
+var project = Path.GetFullPath("BE/DoAnTotNghiep/DoAnTotNghiep");
+var config = new ConfigurationBuilder().SetBasePath(project).AddJsonFile("appsettings.json").AddJsonFile("appsettings.Development.json", optional: true).Build();
+string databaseName = "TuyenDung_BackendSmoke_" + Guid.NewGuid().ToString("N");
+var connection = new SqlConnectionStringBuilder(config.GetConnectionString("DefaultConnection")) { InitialCatalog = databaseName, TrustServerCertificate = true };
+await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(connection.ConnectionString).Options);
+var root = Path.GetFullPath(Path.Combine("BE", "BackendSmoke", "artifacts", databaseName));
+Directory.CreateDirectory(root);
+Process? process = null;
+const string key = "backend-smoke-test-key-only-12345678901234567890";
+string Token(int id, string role) => new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
+    "Smoke", "Smoke", new[] { new Claim("UserId", id.ToString()), new Claim(ClaimTypes.Role, role) },
+    expires: DateTime.UtcNow.AddMinutes(10), signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256)));
+int passed = 0;
+using var http = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:5189"), Timeout = TimeSpan.FromSeconds(25) };
+async Task<JsonElement> Call(string label, string method, string path, string? token, HttpStatusCode expected, object? body = null, HttpContent? content = null)
+{
+    using var request = new HttpRequestMessage(new HttpMethod(method), path);
+    if (token != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    request.Content = content ?? (body == null ? null : JsonContent.Create(body));
+    using var response = await http.SendAsync(request);
+    string text = await response.Content.ReadAsStringAsync();
+    if (response.StatusCode != expected) throw new Exception($"{label}: expected {(int)expected}, got {(int)response.StatusCode}: {text[..Math.Min(text.Length, 700)]}");
+    Console.WriteLine("PASS " + label); passed++;
+    return text.StartsWith("{") || text.StartsWith("[") ? JsonDocument.Parse(text).RootElement.Clone() : default;
+}
+void Check(bool condition, string label) { if (!condition) throw new Exception(label); Console.WriteLine("PASS " + label); passed++; }
+try
+{
+    await db.Database.MigrateAsync();
+    foreach (string name in new[] { "Admin", "Employer", "JobSeeker" })
+        if (!await db.Roles.AnyAsync(r => r.NormalizedName == name.ToUpperInvariant()))
+            db.Roles.Add(new IdentityRole { Name = name, NormalizedName = name.ToUpperInvariant() });
+    await db.SaveChangesAsync();
+    var users = Enumerable.Range(1, 4).Select(i => new User { FullName = "Smoke " + i, Status = 1 }).ToArray();
+    db.DomainUsers.AddRange(users); await db.SaveChangesAsync();
+    var employer = new Employer { UserId = users[1].UserId, CompanyName = "Smoke Company" };
+    var category = new JobCategory { Name = "Smoke Category" };
+    var package = new ServicePackage { Name = "Smoke Pro", Price = 120000, DurationDays = 30, Features = "[]" };
+    db.AddRange(employer, category, package); await db.SaveChangesAsync();
+    var job = new JobPost { EmployerId = employer.EmployerId, CategoryId = category.CategoryId, Title = "Smoke Job", Status = "active", IsApproved = 1, Deadline = DateTime.Now.AddDays(10) };
+    db.JobPosts.Add(job); await db.SaveChangesAsync();
+    var start = new ProcessStartInfo("dotnet") { WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+    start.ArgumentList.Add(Path.Combine(project, "bin/Debug/net8.0/DoAnTotNghiep.dll"));
+    start.Environment["ASPNETCORE_URLS"] = http.BaseAddress.ToString();
+    start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
+    start.Environment["ConnectionStrings__DefaultConnection"] = connection.ConnectionString;
+    start.Environment["Jwt__Key"] = key; start.Environment["Jwt__Issuer"] = "Smoke"; start.Environment["Jwt__Audience"] = "Smoke";
+    start.Environment["Authentication__Google__ClientId"] = "smoke"; start.Environment["Authentication__Google__ClientSecret"] = "smoke";
+    process = Process.Start(start)!;
+    process.OutputDataReceived += (_, _) => { }; process.ErrorDataReceived += (_, _) => { };
+    process.BeginOutputReadLine(); process.BeginErrorReadLine();
+    bool ready = false;
+    for (int i = 0; i < 40; i++)
+    {
+        try { using var response = await http.GetAsync("/swagger/v1/swagger.json"); ready = response.IsSuccessStatusCode; if (ready) break; } catch (HttpRequestException) { }
+        await Task.Delay(250);
+    }
+    Check(ready, "API starts and Swagger routes are valid");
+    string seeker = Token(users[0].UserId, "JobSeeker"), owner = Token(users[1].UserId, "Employer"), other = Token(users[2].UserId, "Employer"), admin = Token(users[3].UserId, "Admin");
+    await Call("anonymous applications denied", "GET", "/api/applications", null, HttpStatusCode.Unauthorized);
+    await Call("candidate cannot access admin stats", "GET", "/api/admin/dashboard/stats", seeker, HttpStatusCode.Forbidden);
+    await Call("categories alias", "GET", "/api/jobs/categories", null, HttpStatusCode.OK);
+    MultipartFormDataContent ApplyForm(string extension = ".pdf")
+    {
+        var form = new MultipartFormDataContent();
+        foreach (var pair in new Dictionary<string, string> { ["job_id"] = job.JobId.ToString(), ["full_name"] = "Smoke Candidate", ["email"] = "smoke@example.test", ["phone"] = "0900000000", ["location"] = "Ha Noi" }) form.Add(new StringContent(pair.Value), pair.Key);
+        form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("%PDF-1.4 smoke")), "cv_file", "cv" + extension); return form;
+    }
+    await Call("unsafe CV extension rejected", "POST", "/api/applications", seeker, HttpStatusCode.BadRequest, content: ApplyForm(".html"));
+    var applied = await Call("multipart application creates CV and seeker", "POST", "/api/applications", seeker, HttpStatusCode.OK, content: ApplyForm());
+    int applicationId = applied.GetProperty("application_id").GetInt32();
+    await Call("duplicate application rejected", "POST", "/api/applications", seeker, HttpStatusCode.Conflict, content: ApplyForm());
+    var own = await Call("candidate list ignores forged seeker ID", "GET", "/api/applications?seeker_id=9999", seeker, HttpStatusCode.OK);
+    Check(own.GetProperty("data").GetArrayLength() == 1, "candidate sees own application");
+    await Call("unrelated employer cannot update", "PUT", $"/api/admin/applications/{applicationId}/status", other, HttpStatusCode.Forbidden, new { status = "approved" });
+    await Call("invalid status rejected", "PUT", $"/api/admin/applications/{applicationId}/status", owner, HttpStatusCode.BadRequest, new { status = "invalid" });
+    await Call("owner can approve", "PUT", $"/api/admin/applications/{applicationId}/status", owner, HttpStatusCode.OK, new { status = "approved" });
+    await Call("CV owner download", "GET", $"/api/applications/{applicationId}/cv", owner, HttpStatusCode.OK);
+    await Call("CV unrelated employer denied", "GET", $"/api/applications/{applicationId}/cv", other, HttpStatusCode.Forbidden);
+    await Call("send message", "POST", "/api/messages", owner, HttpStatusCode.OK, new { receiver_id = users[0].UserId, application_id = applicationId, content = "Hello" });
+    await Call("unrelated sender denied", "POST", "/api/messages", other, HttpStatusCode.Forbidden, new { receiver_id = users[0].UserId, application_id = applicationId, content = "Hello" });
+    var notices = await Call("candidate receives notifications", "GET", "/api/notifications?user_id=9999", seeker, HttpStatusCode.OK);
+    Check(notices.GetProperty("unread_count").GetInt32() == 2, "status and message create notifications");
+    await Call("mark all read", "PUT", "/api/notifications/read-all", seeker, HttpStatusCode.OK);
+    await Call("save favorite", "PUT", $"/api/favorites/{job.JobId}", seeker, HttpStatusCode.OK);
+    await Call("saving twice is idempotent", "PUT", $"/api/favorites/{job.JobId}", seeker, HttpStatusCode.OK);
+    var favorites = await Call("favorite list", "GET", "/api/favorites", seeker, HttpStatusCode.OK);
+    Check(favorites.GetProperty("data").GetArrayLength() == 1, "favorite stored once");
+    await Call("remove favorite", "DELETE", $"/api/favorites/{job.JobId}", seeker, HttpStatusCode.OK);
+    var registration = await Call("register package", "POST", "/api/packages/register", owner, HttpStatusCode.OK, new { packageId = package.PackageId, paymentMethod = "momo", amount = 1, userId = 9999 });
+    int transactionId = registration.GetProperty("transaction_id").GetInt32();
+    var payment = await db.Transactions.AsNoTracking().SingleAsync();
+    Check(payment.Amount == 120000 && payment.UserId == users[1].UserId && payment.Status == "completed", "price and buyer from server; simulated payment activates immediately");
+    await Call("legacy package payload", "POST", "/api/packages/register", owner, HttpStatusCode.OK, new { package_id = package.PackageId, payment_method = "bank", amount = "1" });
+    Check(await db.Transactions.CountAsync() == 1, "active package registration not duplicated");
+    await Call("employer cannot confirm payment", "PUT", $"/api/admin/transactions/{transactionId}/confirm", owner, HttpStatusCode.Forbidden);
+    await Call("admin confirms payment", "PUT", $"/api/admin/transactions/{transactionId}/confirm", admin, HttpStatusCode.OK);
+    await Call("confirm is idempotent", "PUT", $"/api/admin/transactions/{transactionId}/confirm", admin, HttpStatusCode.OK);
+    Check(await db.EmployerPackages.CountAsync() == 1, "package activated once");
+    await Call("dashboard SQL aggregates", "GET", "/api/admin/dashboard/monthly-sales", admin, HttpStatusCode.OK);
+    await Call("chart SQL aggregates", "GET", "/api/admin/dashboard/revenue?filter=quarterly", admin, HttpStatusCode.OK);
+    await Call("profile update", "PUT", "/api/profile", seeker, HttpStatusCode.OK, new { fullName = "Updated", phone = "0900000001", address = "Ha Noi" });
+    await Call("profile read", "GET", $"/api/profile/{users[0].UserId}", seeker, HttpStatusCode.OK);
+    await Call("profile ownership", "GET", $"/api/profile/{users[1].UserId}", seeker, HttpStatusCode.Forbidden);
+    await Call("employer profile update", "PUT", "/api/employer/profile", owner, HttpStatusCode.OK, new { companyName = "Updated company" });
+    await Call("feedback", "POST", "/api/feedback", seeker, HttpStatusCode.OK, new { topic = "Khác", feedback = "Smoke feedback", satisfaction = "good" });
+    MultipartFormDataContent BuildPostForm()
+    {
+        var pf = new MultipartFormDataContent();
+        foreach (var pair in new Dictionary<string, string> { ["employerId"] = "9999", ["title"] = "Posted from UI", ["requirements"] = "C#", ["requiredSkills"] = "C#, ASP.NET Core", ["location"] = "Hà Nội", ["description"] = "Job description", ["salaryRange"] = "Thỏa thuận", ["quantity"] = "1", ["categoryId"] = category.CategoryId.ToString(), ["workForm"] = "Full-time", ["education"] = "Đại học", ["jobType"] = "Chính thức", ["deadline"] = DateTime.Now.AddDays(7).ToString("s"), ["level"] = "Junior" }) pf.Add(new StringContent(pair.Value), pair.Key);
+        return pf;
+    }
+    await Call("admin cannot create job post", "POST", "/api/admin/job-posts", admin, HttpStatusCode.Forbidden, content: BuildPostForm());
+    var created = await Call("employer creates post with multipart DTO", "POST", "/api/admin/job-posts", owner, HttpStatusCode.OK, content: BuildPostForm());
+    int newJobId = created.GetProperty("id").GetInt32();
+    var newJob = await db.JobPosts.AsNoTracking().SingleAsync(j => j.JobId == newJobId);
+    Check(newJob.EmployerId == employer.EmployerId && newJob.IsApproved == 1, "post ownership from token, immediately active without approval");
+    await Call("new employer job immediately visible", "GET", $"/api/jobs/{newJobId}", null, HttpStatusCode.OK);
+    await Call("admin reminds employer", "POST", $"/api/admin/job-posts/{newJobId}/remind", admin, HttpStatusCode.OK, new { reason = "Cập nhật thêm mô tả chi tiết" });
+    await Call("admin removes violating job", "PUT", $"/api/admin/job-posts/{newJobId}/remove", admin, HttpStatusCode.OK, new { reason = "Tin vi phạm quy định" });
+    await Call("violated job hidden from public", "GET", $"/api/jobs/{newJobId}", null, HttpStatusCode.NotFound);
+    await Call("admin restores job", "PUT", $"/api/admin/job-posts/{newJobId}/restore", admin, HttpStatusCode.OK);
+    await Call("restored job visible again", "GET", $"/api/jobs/{newJobId}", null, HttpStatusCode.OK);
+    var eventBody = new { title = "Interview", start = "2026-10-01", end = "2026-10-02", level = "Primary" };
+    var calendar = await Call("calendar create", "POST", "/api/admin/calendar", admin, HttpStatusCode.OK, eventBody);
+    int eventId = calendar.GetProperty("id").GetInt32();
+    await Call("calendar update", "PUT", $"/api/admin/calendar/{eventId}", admin, HttpStatusCode.OK, eventBody);
+    await Call("calendar list", "GET", "/api/admin/calendar", admin, HttpStatusCode.OK);
+    await Call("calendar role protection", "GET", "/api/admin/calendar", seeker, HttpStatusCode.Forbidden);
+    await Call("calendar delete", "DELETE", $"/api/admin/calendar/{eventId}", admin, HttpStatusCode.OK);
+    await Call("admin list users", "GET", "/api/admin/users", admin, HttpStatusCode.OK);
+    await Call("admin detail user", "GET", $"/api/admin/users/{users[0].UserId}", admin, HttpStatusCode.OK);
+    await Call("cannot delete self", "DELETE", $"/api/admin/users/{users[3].UserId}", admin, HttpStatusCode.BadRequest);
+    await Call("Facebook without keys reports unavailable", "GET", "/api/auth/facebook-login", null, HttpStatusCode.ServiceUnavailable);
+    var registered = await Call("registration creates candidate", "POST", "/api/auth/register", null, HttpStatusCode.OK,
+        new { fullName = "Registered candidate", email = "registered@example.test", userName = "registered", password = "SmokePassword123", accountType = "Admin" });
+    int registeredId = registered.GetProperty("userId").GetInt32();
+    var login = await Call("password login", "POST", "/api/auth/login", null, HttpStatusCode.OK, new { userName = "registered", password = "SmokePassword123" });
+    Check(login.GetProperty("user").GetProperty("role").GetString() == "JobSeeker", "registration cannot grant admin role");
+    Check(await db.JobSeekers.AnyAsync(s => s.UserId == registeredId), "registration creates seeker profile");
+    string registeredToken = login.GetProperty("token").GetString()!;
+    await Call("new user's JWT works", "GET", "/api/applications", registeredToken, HttpStatusCode.OK);
+    await Call("admin soft deletes user", "DELETE", $"/api/admin/users/{registeredId}", admin, HttpStatusCode.OK);
+    await Call("deleted user's old JWT rejected", "GET", "/api/applications", registeredToken, HttpStatusCode.Unauthorized);
+    await Call("deleted user cannot log in again", "POST", "/api/auth/login", null, HttpStatusCode.Unauthorized, new { userName = "registered", password = "SmokePassword123" });
+    var empReg = await Call("employer registration creates pending employer", "POST", "/api/auth/register-employer", null, HttpStatusCode.OK,
+        new { email = "smoke-emp@example.test", password = "SmokePassword123", confirmPassword = "SmokePassword123", fullName = "Smoke Employer", gender = "Nam", phone = "0987654321", companyName = "Smoke Tech Co", workLocation = "Hồ Chí Minh", ward = "Quận 1", agreeTerms = true });
+    string empPendingToken = empReg.GetProperty("token").GetString()!;
+    int empUserId = empReg.GetProperty("userId").GetInt32();
+    var pendingList = await Call("admin gets pending employers", "GET", "/api/admin/employers/pending", admin, HttpStatusCode.OK);
+    int pendingEmployerId = pendingList.GetProperty("data")[0].GetProperty("employerId").GetInt32();
+    await Call("admin approves pending employer", "PUT", $"/api/admin/employers/{pendingEmployerId}/approve?userId={empUserId}", admin, HttpStatusCode.OK);
+    var myStatus = await Call("approved employer syncs status and token", "GET", "/api/employer/my-status", empPendingToken, HttpStatusCode.OK);
+    Check(myStatus.GetProperty("approvalStatus").GetString() == "approved" && myStatus.GetProperty("role").GetString() == "Employer", "employer status and role upgraded after admin approval");
+    users[2].Status = -1; await db.SaveChangesAsync();
+    await Call("deleted account token revoked", "GET", "/api/notifications", other, HttpStatusCode.Unauthorized);
+    Console.WriteLine($"{passed} checks passed.");
+}
+finally
+{
+    if (process != null && !process.HasExited) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(); }
+    if (connection.InitialCatalog == databaseName && databaseName.StartsWith("TuyenDung_BackendSmoke_")) await db.Database.EnsureDeletedAsync();
+    if (root.StartsWith(Path.GetFullPath("BE/BackendSmoke/artifacts") + Path.DirectorySeparatorChar)) Directory.Delete(root, recursive: true);
+}

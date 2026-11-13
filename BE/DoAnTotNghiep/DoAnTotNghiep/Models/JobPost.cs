@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -41,8 +41,38 @@ public partial class JobPost
     public string? JobType { get; set; }
 
     [Column("location")]
-    [StringLength(255)]
+    [StringLength(1000)]
     public string? Location { get; set; }
+
+    [Column("province")]
+    [StringLength(100)]
+    public string? Province { get; set; }
+
+    [Column("experience")]
+    [StringLength(100)]
+    public string? Experience { get; set; }
+
+    [Column("tags")]
+    [StringLength(1000)]
+    public string? Tags { get; set; }
+
+    [Column("benefits")]
+    public string? Benefits { get; set; }
+
+    [Column("extra_benefits")]
+    public string? ExtraBenefits { get; set; }
+
+    [Column("required_knowledge")]
+    public string? RequiredKnowledge { get; set; }
+
+    [Column("required_skills")]
+    public string? RequiredSkills { get; set; }
+
+    [Column("preferred_skills")]
+    public string? PreferredSkills { get; set; }
+
+    [Column("working_time")]
+    public string? WorkingTime { get; set; }
 
     [Column("status")]
     [StringLength(50)]
@@ -77,7 +107,7 @@ public partial class JobPost
     [Column("view_count")]
     public int? ViewCount { get; set; }
 
-    [Column("deadline", TypeName = "datetime")] 
+    [Column("deadline", TypeName = "datetime")]
     public DateTime? Deadline { get; set; }
 
     [Column("is_approved")]

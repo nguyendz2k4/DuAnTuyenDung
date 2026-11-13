@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import applicationService from '../../services/applicationService';
 import messagingService from '../../services/messagingService';
-import { API_BASE_URL } from '../../services/apiConfig';
+import api from '../../services/apiConfig';
 import { getStatusBadgeConfig } from '../../utils/formatters';
 
 interface ApplicationItem {
@@ -17,6 +17,7 @@ interface ApplicationItem {
   cover_letter?: string;
   cv_path?: string;
   seeker_id?: number;
+  seeker_user_id?: number;
 }
 
 interface MessageItem {
@@ -71,7 +72,8 @@ export default function EmployerApplicationsManager() {
     setSelectedApp(application);
     setShowChat(true);
 
-    const seekerId = application.seeker_id || 2;
+    const seekerId = application.seeker_user_id;
+    if (!seekerId) return;
 
     try {
       const { data } = await messagingService.getMessages(userId, seekerId);
@@ -88,7 +90,8 @@ export default function EmployerApplicationsManager() {
 
     setLoading(true);
     try {
-      const seekerId = selectedApp.seeker_id || 2;
+      const seekerId = selectedApp.seeker_user_id;
+      if (!seekerId) return;
 
       const { data } = await messagingService.sendMessage({
         sender_id: userId,
@@ -189,14 +192,21 @@ export default function EmployerApplicationsManager() {
 
               <div className="flex gap-2 flex-wrap">
                 {app.cv_path && (
-                  <a
-                    href={`${API_BASE_URL}${app.cv_path}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    onClick={async () => {
+                      try {
+                        const { data } = await api.get(app.cv_path!, { responseType: "blob" });
+                        const url = URL.createObjectURL(data);
+                        const link = document.createElement("a");
+                        link.href = url;
+                        link.download = data.type === 'application/pdf' ? 'CV.pdf' : data.type === 'application/msword' ? 'CV.doc' : 'CV.docx';
+                        link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+                      } catch { alert("Không thể tải CV."); }
+                    }}
                     className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium"
                   >
                     📄 Xem CV
-                  </a>
+                  </button>
                 )}
 
                 <button

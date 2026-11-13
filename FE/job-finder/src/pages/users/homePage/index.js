@@ -2,7 +2,7 @@ import { memo, useState, useRef, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { IoIosArrowDropleft, IoIosArrowDropright } from "react-icons/io";
 import { IoFilterSharp } from "react-icons/io5";
-import { FaRegHeart, FaHeart, FaChevronDown, FaCheck } from "react-icons/fa";
+import { FaChevronDown, FaCheck } from "react-icons/fa";
 
 import "./style.scss";
 import Pagination from "../../../components/common/Pagination";
@@ -11,6 +11,7 @@ import JobCard from "../../../components/common/JobCard";
 import { useFavorite } from "../../../context/FavoriteContext";
 import jobService from "../../../services/jobService";
 import { getImageUrl, logo_default } from "../../../utils/imageUtils";
+import { mapJobCardData } from "../../../utils/jobMappers";
 import {
   FILTER_TYPES,
   LOCATIONS,
@@ -19,6 +20,10 @@ import {
   EDUCATION_VALUES,
   DEFAULT_PAGE_SIZE,
 } from "../../../utils/constants";
+
+// Danh mục hiện chưa được nạp; giữ nguyên dữ liệu và trạng thái hiển thị.
+const categories = [];
+const loadingCats = false;
 
 const HomePage = () => {
   const { toggleFavorite, isFavorite } = useFavorite();
@@ -35,12 +40,10 @@ const HomePage = () => {
 
   // Data State
   const [jobs, setJobs] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [companies, setCompanies] = useState([]);
   
   // Loading & Pagination State
   const [loading, setLoading] = useState(false);
-  const [loadingCats, setLoadingCats] = useState(false);
   const [error, setError] = useState(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -95,11 +98,7 @@ const HomePage = () => {
       if (res?.success) {
         const mappedJobs = res.data.map(job => ({
           ...job,
-          id: job.jobId,
-          logo: job.companyLogo,
-          company: job.companyName,
-          salary: job.salaryRange,
-          isPro: job.isPro,
+          ...mapJobCardData(job),
         }));
 
         setJobs(mappedJobs);
@@ -113,7 +112,7 @@ const HomePage = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, filterType, selectedLoc, selectedSalary, selectedExp, selectedCategory, categories]);
+  }, [page, filterType, selectedLoc, selectedSalary, selectedExp, selectedCategory]);
 
   // Trigger fetchJobs khi filter thay đổi
   useEffect(() => {
@@ -230,7 +229,7 @@ const HomePage = () => {
                 job={job}
                 isLiked={isLiked}
                 onToggleLike={toggleFavorite}
-                style={{ animationDelay: `${index * 0.08}s` }}
+                animationDelay={`${index * 0.08}s`}
               />
             );
           }) : <div className="empty-container">Không tìm thấy công việc nào phù hợp.</div>}

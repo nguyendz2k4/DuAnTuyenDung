@@ -75,7 +75,7 @@
         position: absolute;
         top: 100%;
         left: -10px;
-        width: 210px;
+        width: 220px;
         background: $bg-card;
         box-shadow: $shadow-lg;
         border: 1px solid $border-light;
@@ -105,6 +105,7 @@
           font-weight: 500;
           border-radius: $radius-sm;
           transition: $transition-fast;
+          white-space: nowrap;
 
           &:hover {
             background-color: $primary-light;
@@ -413,6 +414,7 @@
 
     .search-input {
       flex: 1;
+      min-width: 0;
       border: none;
       outline: none;
       padding: 10px 20px;
@@ -486,6 +488,13 @@
         flex-shrink: 0;
       }
     }
+    @media (max-width: 600px) {
+      margin-left: 12px; margin-right: 12px; flex-wrap: wrap; gap: 6px; border-radius: 16px;
+      .category-dropdown-wrapper { flex-basis: 100%; }
+      .category-dropdown-wrapper .category-btn { padding: 8px 12px; }
+      .search-input { padding: 10px 12px; }
+      .search-btn { padding: 10px 14px; flex-shrink: 0; }
+    }
   }
 
   .mobile-nav {
@@ -525,3 +534,20 @@
     transform: translateY(0);
   }
 }
+
+.header-container .header-nav .nav-item--tools {
+  .nav-title { border: 0; background: transparent; font: inherit; cursor: pointer; min-height: 48px; }
+  .tools-dropdown { width: 350px; display: none; }
+  &.is-open .tools-dropdown { display: block; opacity: 1; visibility: visible; transform: translateY(0); }
+  .tools-dropdown .dropdown-item { display: flex; align-items: center; gap: 12px; min-height: 64px; white-space: normal; color: #334155; }
+  .tools-dropdown svg { font-size: 21px; color: #4f46e5; flex-shrink: 0; }
+  .tools-dropdown small { display: block; color: #526079; font-size: 11px; margin-top: 3px; }
+  :is(button, a):focus-visible { outline: 3px solid #6366f1; outline-offset: 3px; }
+}
+.header-container .mobile-nav a {
+  display: flex; align-items: center; gap: 8px; min-height: 48px; color: #334155;
+  text-decoration: none; font-size: 14px; border-bottom: 1px solid #e2e8f0;
+  &:hover, &:focus-visible { color: #4338ca; }
+}
+.header-container .mobile-menu-btn { min-width: 48px; min-height: 48px; align-items: center; justify-content: center; }
+@media (min-width: 993px) { .header-container .header-top { gap: 20px; } }

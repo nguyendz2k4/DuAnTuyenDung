@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -21,6 +21,9 @@ public partial class AppDbContext : IdentityDbContext<ApplicationUser>
     public virtual DbSet<User> DomainUsers { get; set; }
 
     public virtual DbSet<Application> Applications { get; set; }
+    public virtual DbSet<SavedJob> SavedJobs { get; set; }
+    public virtual DbSet<CareerResult> CareerResults { get; set; }
+    public virtual DbSet<CalendarEvent> CalendarEvents { get; set; }
     public virtual DbSet<ArticleCategory> ArticleCategories { get; set; }
     public virtual DbSet<ArticleCategoryMap> ArticleCategoryMaps { get; set; }
     public virtual DbSet<ArticleTag> ArticleTags { get; set; }
@@ -69,7 +72,6 @@ public partial class AppDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(e => e.LastLogin).HasColumnType("datetime").HasColumnName("last_login");
         });
 
-        // --- CẤU HÌNH CÁC BẢNG KHÁC (GIỮ NGUYÊN) ---
 
         modelBuilder.Entity<Application>(entity =>
         {
@@ -141,6 +143,8 @@ public partial class AppDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(e => e.IndustryId).HasDefaultValueSql("(NULL)");
             entity.Property(e => e.Logo).HasDefaultValueSql("(NULL)");
             entity.Property(e => e.Phone).HasDefaultValueSql("(NULL)");
+            entity.Property(e => e.ApprovalStatus).HasDefaultValue("approved");
+            entity.Property(e => e.IsProfileCompleted).HasDefaultValue(false);
         });
 
         modelBuilder.Entity<EmployerPackage>(entity =>

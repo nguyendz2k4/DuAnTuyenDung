@@ -4,8 +4,9 @@ import Label from "../Label";
 import Select from "../Select";
 import MultiSelect from "../MultiSelect";
 
-export default function SelectInputs({ onChange }) {
-  const [selectedData, setSelectedData] = useState({
+type Selection = { workType: string; education: string; positions: string[] };
+export default function SelectInputs({ onChange }: { onChange?: (value: Selection) => void }) {
+  const [selectedData, setSelectedData] = useState<Selection>({
     workType: "",
     education: "",
     positions: [],
@@ -31,10 +32,10 @@ export default function SelectInputs({ onChange }) {
     { value: "Nhân sự", text: "Nhân sự" },
   ];
 
-  const handleChange = (key, value) => {
+  const handleChange = (key: keyof Selection, value: string | string[]) => {
     const updated = { ...selectedData, [key]: value };
     setSelectedData(updated);
-    onChange(updated);
+    onChange?.(updated);
   };
 
   return (
@@ -61,7 +62,6 @@ export default function SelectInputs({ onChange }) {
         <div>
           <MultiSelect
             label="Cấp bậc"
-            className="position"
             options={multiOptions}
             onChange={(values) => handleChange("positions", values)}
           />

@@ -53,6 +53,13 @@ export const getNotificationIcon = (type: string): string => {
     new_application: "📄",
     new_message: "💬",
     application_status: "✅",
+    job_violation: "⛔",
+    job_warning: "⚠️",
+    job_restored: "🔄",
+    employer_registration: "🏢",
+    emp_register: "🏢",
+    employer_approved: "🎉",
+    employer_rejected: "❌",
   };
   return icons[type] || "📢";
 };

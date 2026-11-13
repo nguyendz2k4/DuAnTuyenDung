@@ -43,7 +43,7 @@ export default function UserInfoCard({ user }: Props) {
     setSaveError("");
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("https://localhost:7099/admin/ProfileUser", {
+      const res = await fetch("https://localhost:7099/api/profile", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -54,7 +54,7 @@ export default function UserInfoCard({ user }: Props) {
 
       if (res.ok) {
         closeModal();
-        window.location.reload(); // reload để lấy data mới
+        window.location.reload();
       } else {
         const data = await res.json();
         setSaveError(data.Message || data.message || "Cập nhật thất bại.");

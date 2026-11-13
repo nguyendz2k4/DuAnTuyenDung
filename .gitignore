@@ -2,3 +2,7 @@
 [Bb]in/
 [Oo]bj/
 node_modules/
+FE/job-finder/build/
+FE/admin-dashboard/dist/
+BE/BackendSmoke/artifacts/
+BE/DoAnTotNghiep/DoAnTotNghiep/App_Data/

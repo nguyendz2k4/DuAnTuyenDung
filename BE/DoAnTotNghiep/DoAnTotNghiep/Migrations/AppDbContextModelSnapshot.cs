@@ -277,6 +277,38 @@ namespace DoAnTotNghiep.Migrations
                     b.ToTable("article_tag_map", "tuyendung");
                 });
 
+            modelBuilder.Entity("DoAnTotNghiep.Models.CalendarEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("End")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("Start")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("calendar_events", "tuyendung");
+                });
+
             modelBuilder.Entity("DoAnTotNghiep.Models.CareerArticle", b =>
                 {
                     b.Property<int>("ArticleId")
@@ -337,6 +369,39 @@ namespace DoAnTotNghiep.Migrations
                         .HasFilter("[slug] IS NOT NULL");
 
                     b.ToTable("career_articles", "tuyendung");
+                });
+
+            modelBuilder.Entity("DoAnTotNghiep.Models.CareerResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ReportJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("career_results", "tuyendung");
                 });
 
             modelBuilder.Entity("DoAnTotNghiep.Models.CvUpload", b =>
@@ -402,6 +467,32 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnName("address")
                         .HasDefaultValueSql("(NULL)");
 
+                    b.Property<string>("ApprovalStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("approved")
+                        .HasColumnName("approval_status");
+
+                    b.Property<string>("AverageAge")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("average_age");
+
+                    b.Property<string>("BusinessSectors")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("business_sectors");
+
+                    b.Property<string>("CompanyBenefits")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("company_benefits");
+
+                    b.Property<string>("CompanyImages")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("company_images");
+
                     b.Property<string>("CompanyName")
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(100)
@@ -429,11 +520,25 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnName("description")
                         .HasDefaultValueSql("(NULL)");
 
+                    b.Property<int?>("FoundedYear")
+                        .HasColumnType("int")
+                        .HasColumnName("founded_year");
+
                     b.Property<int?>("IndustryId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasColumnName("industry_id")
                         .HasDefaultValueSql("(NULL)");
+
+                    b.Property<bool>("IsProfileCompleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_profile_completed");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float")
+                        .HasColumnName("latitude");
 
                     b.Property<string>("Logo")
                         .ValueGeneratedOnAdd()
@@ -441,6 +546,24 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnType("nvarchar(255)")
                         .HasColumnName("logo")
                         .HasDefaultValueSql("(NULL)");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float")
+                        .HasColumnName("longitude");
+
+                    b.Property<string>("MainIndustry")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("main_industry");
+
+                    b.Property<string>("MapEmbedUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("map_embed_url");
+
+                    b.Property<string>("Mission")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("mission");
 
                     b.Property<string>("Phone")
                         .ValueGeneratedOnAdd()
@@ -452,6 +575,10 @@ namespace DoAnTotNghiep.Migrations
                     b.Property<int>("UserId")
                         .HasColumnType("int")
                         .HasColumnName("user_id");
+
+                    b.Property<string>("Vision")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("vision");
 
                     b.HasKey("EmployerId")
                         .HasName("PK_employers_employer_id");
@@ -637,6 +764,10 @@ namespace DoAnTotNghiep.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("JobId"));
 
+                    b.Property<string>("Benefits")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("benefits");
+
                     b.Property<int?>("CategoryId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -673,6 +804,15 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnName("employer_id")
                         .HasDefaultValueSql("(NULL)");
 
+                    b.Property<string>("Experience")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("experience");
+
+                    b.Property<string>("ExtraBenefits")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("extra_benefits");
+
                     b.Property<string>("Images")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("nvarchar(max)")
@@ -701,16 +841,33 @@ namespace DoAnTotNghiep.Migrations
 
                     b.Property<string>("Location")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
                         .HasColumnName("location")
                         .HasDefaultValueSql("(NULL)");
+
+                    b.Property<string>("PreferredSkills")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("preferred_skills");
+
+                    b.Property<string>("Province")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("province");
 
                     b.Property<int?>("Quantity")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasColumnName("quantity")
                         .HasDefaultValueSql("(NULL)");
+
+                    b.Property<string>("RequiredKnowledge")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("required_knowledge");
+
+                    b.Property<string>("RequiredSkills")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("required_skills");
 
                     b.Property<string>("Requirements")
                         .ValueGeneratedOnAdd()
@@ -731,6 +888,11 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("status")
                         .HasDefaultValueSql("(NULL)");
+
+                    b.Property<string>("Tags")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("tags");
 
                     b.Property<string>("Title")
                         .ValueGeneratedOnAdd()
@@ -758,6 +920,10 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("work_form")
                         .HasDefaultValueSql("(NULL)");
+
+                    b.Property<string>("WorkingTime")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("working_time");
 
                     b.HasKey("JobId")
                         .HasName("PK_job_posts_job_id");
@@ -1100,6 +1266,22 @@ namespace DoAnTotNghiep.Migrations
                     b.ToTable("resumes", "tuyendung");
                 });
 
+            modelBuilder.Entity("DoAnTotNghiep.Models.SavedJob", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("JobId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "JobId");
+
+                    b.ToTable("saved_jobs", "tuyendung");
+                });
+
             modelBuilder.Entity("DoAnTotNghiep.Models.SeekerFeedback", b =>
                 {
                     b.Property<int>("FeedbackId")
@@ -1246,6 +1428,8 @@ namespace DoAnTotNghiep.Migrations
 
                     b.HasKey("TransactionId")
                         .HasName("PK_transactions_transaction_id");
+
+                    b.HasIndex("PackageId");
 
                     b.HasIndex(new[] { "TransactionId" }, "transactions$transaction_id")
                         .IsUnique();
@@ -1508,6 +1692,17 @@ namespace DoAnTotNghiep.Migrations
                     b.ToTable("users", "tuyendung");
                 });
 
+            modelBuilder.Entity("DoAnTotNghiep.Models.CareerResult", b =>
+                {
+                    b.HasOne("User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("DoAnTotNghiep.Models.Employer", b =>
                 {
                     b.HasOne("DoAnTotNghiep.Models.Industry", "Industry")
@@ -1530,6 +1725,15 @@ namespace DoAnTotNghiep.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Employer");
+                });
+
+            modelBuilder.Entity("DoAnTotNghiep.Models.Transaction", b =>
+                {
+                    b.HasOne("DoAnTotNghiep.Models.ServicePackage", "ServicePackage")
+                        .WithMany()
+                        .HasForeignKey("PackageId");
+
+                    b.Navigation("ServicePackage");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

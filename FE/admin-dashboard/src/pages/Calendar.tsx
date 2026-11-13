@@ -7,6 +7,7 @@ import { EventInput, DateSelectArg, EventClickArg } from "@fullcalendar/core";
 import { Modal } from "../components/ui/modal";
 import { useModal } from "../hooks/useModal";
 import PageMeta from "../components/common/PageMeta";
+import api from "../services/apiConfig";
 
 interface CalendarEvent extends EventInput {
   extendedProps: {
@@ -23,6 +24,7 @@ const Calendar: React.FC = () => {
   const [eventEndDate, setEventEndDate] = useState("");
   const [eventLevel, setEventLevel] = useState("");
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [saving, setSaving] = useState(false);
   const calendarRef = useRef<FullCalendar>(null);
   const { isOpen, openModal, closeModal } = useModal();
 
@@ -33,31 +35,11 @@ const Calendar: React.FC = () => {
     Warning: "warning",
   };
 
-  useEffect(() => {
-    // Initialize with some events
-    setEvents([
-      {
-        id: "1",
-        title: "Event Conf.",
-        start: new Date().toISOString().split("T")[0],
-        extendedProps: { calendar: "Danger" },
-      },
-      {
-        id: "2",
-        title: "Meeting",
-        start: new Date(Date.now() + 86400000).toISOString().split("T")[0],
-        extendedProps: { calendar: "Success" },
-      },
-      {
-        id: "3",
-        title: "Workshop",
-        start: new Date(Date.now() + 172800000).toISOString().split("T")[0],
-        end: new Date(Date.now() + 259200000).toISOString().split("T")[0],
-        extendedProps: { calendar: "Primary" },
-      },
-    ]);
-  }, []);
-
+  const loadEvents = async () => {
+    const { data } = await api.get('/api/admin/calendar');
+    setEvents(data);
+  };
+  useEffect(() => { loadEvents().catch(() => alert('Không thể tải lịch.')); }, []);
   const handleDateSelect = (selectInfo: DateSelectArg) => {
     resetModalFields();
     setEventStartDate(selectInfo.startStr);
@@ -69,44 +51,23 @@ const Calendar: React.FC = () => {
     const event = clickInfo.event;
     setSelectedEvent(event as unknown as CalendarEvent);
     setEventTitle(event.title);
-    setEventStartDate(event.start?.toISOString().split("T")[0] || "");
-    setEventEndDate(event.end?.toISOString().split("T")[0] || "");
+    setEventStartDate(event.startStr.split("T")[0] || "");
+    setEventEndDate(event.endStr.split("T")[0] || "");
     setEventLevel(event.extendedProps.calendar);
     openModal();
   };
 
-  const handleAddOrUpdateEvent = () => {
-    if (selectedEvent) {
-      // Update existing event
-      setEvents((prevEvents) =>
-        prevEvents.map((event) =>
-          event.id === selectedEvent.id
-            ? {
-                ...event,
-                title: eventTitle,
-                start: eventStartDate,
-                end: eventEndDate,
-                extendedProps: { calendar: eventLevel },
-              }
-            : event
-        )
-      );
-    } else {
-      // Add new event
-      const newEvent: CalendarEvent = {
-        id: Date.now().toString(),
-        title: eventTitle,
-        start: eventStartDate,
-        end: eventEndDate,
-        allDay: true,
-        extendedProps: { calendar: eventLevel },
-      };
-      setEvents((prevEvents) => [...prevEvents, newEvent]);
-    }
-    closeModal();
-    resetModalFields();
+  const handleAddOrUpdateEvent = async () => {
+    if (saving) return;
+    setSaving(true);
+    const payload = { title: eventTitle, start: eventStartDate, end: eventEndDate || null, level: eventLevel || 'Primary' };
+    try {
+      if (selectedEvent) await api.put(`/api/admin/calendar/${selectedEvent.id}`, payload);
+      else await api.post('/api/admin/calendar', payload);
+      await loadEvents(); closeModal(); resetModalFields();
+    } catch { alert('Không thể lưu. Nhập tiêu đề và ngày kết thúc sau ngày bắt đầu.'); }
+    finally { setSaving(false); }
   };
-
   const resetModalFields = () => {
     setEventTitle("");
     setEventStartDate("");
@@ -140,7 +101,7 @@ const Calendar: React.FC = () => {
             customButtons={{
               addEventButton: {
                 text: "Add Event +",
-                click: openModal,
+                click: () => { resetModalFields(); openModal(); },
               },
             }}
           />
@@ -251,6 +212,7 @@ const Calendar: React.FC = () => {
               </button>
               <button
                 onClick={handleAddOrUpdateEvent}
+                disabled={saving}
                 type="button"
                 className="btn btn-success btn-update-event flex w-full justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 sm:w-auto"
               >

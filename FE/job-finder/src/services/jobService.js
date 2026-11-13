@@ -1,59 +1,44 @@
-import api, { API_HOST } from './api';
+import api from './api';
 
 const jobService = {
-  /**
-   * Lấy danh sách việc làm với bộ lọc
-   * @param {object} params - { page, limit, location, salary, experience, education, category_id, search }
-   * @returns {Promise}
-   */
   getJobs: (params) => {
     return api.get('/jobs', { params });
   },
 
-  /**
-   * Lấy chi tiết 1 việc làm
-   * @param {string|number} id - Job ID
-   * @returns {Promise}
-   */
   getJobDetail: (id) => {
-    return api.get(`/DetailJobs/${id}`);
+    return api.get(`/jobs/${id}`);
   },
 
-  /**
-   * Lấy danh sách công ty
-   * @returns {Promise}
-   */
   getCompanies: () => {
-    return api.get('/Company');
+    return api.get('/companies');
   },
 
-  /**
-   * Lấy danh sách ngành nghề
-   * @returns {Promise}
-   */
   getCategories: () => {
-    return api.get('/categories');
+    return api.get('/jobs/categories');
   },
 
-  /**
-   * Lấy danh sách gói TopCV Pro
-   * @returns {Promise}
-   */
   getPackages: () => {
     return api.get('/packages');
   },
 
-  /**
-   * Đăng ký gói TopCV Pro
-   * @param {object} data - { userId, packageId, paymentMethod, amount }
-   * @returns {Promise}
-   */
+  getMySubscription: () => {
+    return api.get('/packages/my-subscription');
+  },
+
+  cancelPendingSubscription: (transactionId) => {
+    return api.delete(`/packages/my-subscription/pending/${transactionId}`);
+  },
+
+  cancelActiveSubscription: () => {
+    return api.post('/packages/my-subscription/cancel-active');
+  },
+
   registerPackage: (data) => {
     return api.post('/packages/register', data);
   },
 
   createJobPost: (formData) => {
-    return api.post(`${API_HOST}/admin/JobPosts/jobpost`, formData, {
+    return api.post('/employer/jobs', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },

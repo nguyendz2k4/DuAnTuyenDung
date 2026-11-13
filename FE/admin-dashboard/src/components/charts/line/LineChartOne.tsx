@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Chart from "react-apexcharts";
 import { ApexOptions } from "apexcharts";
+import api from "../../../services/apiConfig";
 
 interface RevenueData {
   categories: string[];
@@ -8,7 +9,7 @@ interface RevenueData {
 }
 
 interface LineChartProps {
-  filter: "monthly" | "quarterly" | "annually";
+  filter?: "monthly" | "quarterly" | "annually";
 }
 
 export default function LineChartOne({ filter = "monthly" }: LineChartProps) {
@@ -18,14 +19,10 @@ export default function LineChartOne({ filter = "monthly" }: LineChartProps) {
     revenue: [],
   });
 
-  // Fetch dữ liệu doanh thu từ API
   const fetchRevenueData = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch(
-        `https://localhost:7099/api/chart/revenue?filter=${filter}&year=2025`
-      );
-      const result = await response.json();
+      const { data: result } = await api.get('/api/admin/dashboard/revenue', { params: { filter, year: new Date().getFullYear() } });
 
       if (result.success) {
         setData(result.data);

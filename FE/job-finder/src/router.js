@@ -1,10 +1,11 @@
-import { Routes, Route } from "react-router-dom";
-import { ROUTES } from "./utils/router";
+import { useEffect } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { ROUTES, getEmployerDashboardUrl } from "./utils/router";
+import { useAuth } from "./context/AuthContext";
 
 // Layouts
 import PublicLayout from "./layouts/PublicLayout";
 import CandidateLayout from "./layouts/CandidateLayout";
-import EmployerLayout from "./layouts/EmployerLayout";
 
 // Pages
 import HomePage from "./pages/users/homePage";
@@ -15,13 +16,37 @@ import LoginForm from "./pages/users/login/LoginForm";
 import RegisterForm from "./pages/users/login/Registerform";
 import GoogleCallback from "./pages/users/login/GoogleCallback";
 import RegisterPro from "./pages/users/topcvPro/TopCVProRegister";
-import EmployerDashboardPage from "./pages/employer/EmployerDashboardPage";
-import EmployerPostJobPage from "./pages/employer/EmployerPostJobPage";
-import EmployerApplicationsPage from "./pages/employer/EmployerApplicationsPage";
-import EmployerProfilePage from "./pages/employer/EmployerProfilePage";
+import EmployerPortalPage from "./pages/employerPortal/EmployerPortalPage";
+import CVTemplatesPage from "./pages/users/cvTemplates";
+import CVBuilderPage from "./pages/users/cvBuilder";
+import SkillAssessmentPage from "./pages/users/skillAssessment/SkillAssessmentPage";
+import CareerOrientationPage from "./pages/users/careerOrientation/CareerOrientationPage";
 
 // Guards
 import ProtectedRoute from "./components/common/ProtectedRoute";
+
+const EmployerDashboardRedirect = () => {
+    const { user, isAuthenticated } = useAuth();
+    const isEmployer =
+        isAuthenticated &&
+        String(user?.role || user?.account_type || "").toLowerCase() === "employer";
+
+    useEffect(() => {
+        if (isEmployer) {
+            window.location.replace(getEmployerDashboardUrl("/"));
+        }
+    }, [isEmployer]);
+
+    if (!isEmployer) {
+        return <Navigate to={ROUTES.EMPLOYER_PORTAL.SOLUTIONS} replace />;
+    }
+
+    return (
+        <div style={{ padding: "80px 20px", textAlign: "center" }}>
+            Đang chuyển hướng vào Bảng điều khiển Nhà tuyển dụng...
+        </div>
+    );
+};
 
 const RouterCustom = () => {
     return (
@@ -43,6 +68,26 @@ const RouterCustom = () => {
                     <PublicLayout>
                         <DetailJob />
                     </PublicLayout>
+                }
+            />
+
+            {/* Kho mẫu CV (Công khai) */}
+            <Route
+                path={ROUTES.CV.TEMPLATES}
+                element={
+                    <PublicLayout>
+                        <CVTemplatesPage />
+                    </PublicLayout>
+                }
+            />
+
+            {/* Trình tạo CV Online (Yêu cầu đăng nhập ứng viên, standalone layout) */}
+            <Route
+                path={ROUTES.CV.BUILDER}
+                element={
+                    <ProtectedRoute allowedRoles={["jobseeker", "candidate"]}>
+                        <CVBuilderPage />
+                    </ProtectedRoute>
                 }
             />
 
@@ -70,25 +115,34 @@ const RouterCustom = () => {
                 }
             />
 
+            <Route path={ROUTES.TOOLS.SKILL_ASSESSMENT} element={<ProtectedRoute allowedRoles={["jobseeker", "candidate"]}><CandidateLayout showSidebar={false}><SkillAssessmentPage /></CandidateLayout></ProtectedRoute>} />
+            <Route path={ROUTES.TOOLS.CAREER_ORIENTATION} element={<ProtectedRoute allowedRoles={["jobseeker", "candidate"]}><CandidateLayout showSidebar={false}><CareerOrientationPage /></CandidateLayout></ProtectedRoute>} />
+
             {/* Auth pages - Không cần layout */}
             <Route path={ROUTES.USER.LOGIN} element={<LoginForm />} />
             <Route path={ROUTES.USER.REGISTER} element={<RegisterForm />} />
             <Route path={ROUTES.USER.GOOGLE_CALLBACK} element={<GoogleCallback />} />
 
+            {/* Cổng Nhà Tuyển Dụng (Employer Portal - Standalone Microsite) */}
+            <Route path={ROUTES.EMPLOYER_PORTAL.SOLUTIONS} element={<EmployerPortalPage />} />
+            <Route path={ROUTES.EMPLOYER_PORTAL.PRICING} element={<EmployerPortalPage />} />
+            <Route path={ROUTES.EMPLOYER_PORTAL.CONTACT} element={<EmployerPortalPage />} />
+            <Route path={ROUTES.EMPLOYER_PORTAL.SUPPORT} element={<EmployerPortalPage />} />
+            <Route path={ROUTES.EMPLOYER_PORTAL.LOGIN} element={<EmployerPortalPage />} />
+            <Route path={ROUTES.EMPLOYER_PORTAL.REGISTER} element={<EmployerPortalPage />} />
+
             {/* TopCV Pro (cần đăng nhập) */}
             <Route
                 path={ROUTES.USER.TOPCV_PRO}
                 element={
-                    <ProtectedRoute allowedRoles={["jobseeker", "candidate"]}>
+                    <ProtectedRoute allowedRoles={["jobseeker", "candidate", "employer"]}>
                         <CandidateLayout><RegisterPro /></CandidateLayout>
                     </ProtectedRoute>
                 }
             />
 
-            <Route path={ROUTES.EMPLOYER.HOME} element={<ProtectedRoute allowedRoles={["employer"]}><EmployerLayout><EmployerDashboardPage /></EmployerLayout></ProtectedRoute>} />
-            <Route path={ROUTES.EMPLOYER.POST_JOB} element={<ProtectedRoute allowedRoles={["employer"]}><EmployerLayout><EmployerPostJobPage /></EmployerLayout></ProtectedRoute>} />
-            <Route path={ROUTES.EMPLOYER.APPLICATIONS} element={<ProtectedRoute allowedRoles={["employer"]}><EmployerLayout><EmployerApplicationsPage /></EmployerLayout></ProtectedRoute>} />
-            <Route path={ROUTES.EMPLOYER.PROFILE} element={<ProtectedRoute allowedRoles={["employer"]}><EmployerLayout><EmployerProfilePage /></EmployerLayout></ProtectedRoute>} />
+            {/* Chuyển hướng /employer/* sang giao diện Admin-Dashboard của Nhà tuyển dụng */}
+            <Route path="/employer/*" element={<EmployerDashboardRedirect />} />
 
             {/* 404 - Not Found */}
             <Route
