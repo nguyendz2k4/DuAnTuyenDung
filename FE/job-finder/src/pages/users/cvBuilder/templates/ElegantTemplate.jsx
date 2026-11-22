@@ -1,6 +1,7 @@
 import React from "react";
 import {
     EditableField,
+    EducationDescription,
     AvatarUploader,
     RowHoverActions,
     SectionBlockWrapper,
@@ -261,6 +262,11 @@ const ElegantTemplate = ({ cvData, onChangeData, isPreviewMode }) => {
                                         />
                                     </div>
                                 )}
+                                <EducationDescription
+                                    value={edu.description}
+                                    onChange={(val) => updateItem("education", idx, "description", val)}
+                                    isEditing={isEditing}
+                                />
                                 <RowHoverActions {...getRowActionProps("education", idx)} />
                             </div>
                         ))}

@@ -232,7 +232,7 @@
         position: absolute;
         top: 130%;
         right: 0;
-        width: 250px;
+        width: 295px;
         background: #ffffff;
         border: 1px solid $border-light;
         box-shadow: $shadow-lg;
@@ -241,15 +241,113 @@
         z-index: 999;
         animation: dropdownFade 0.2s ease-out;
 
+        .user-dropdown-profile {
+          cursor: default;
+          &:hover {
+            background-color: transparent !important;
+            color: $text-main !important;
+          }
+          .tab-session-badge {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #00873c;
+            background: #e6f7ef;
+            border-radius: 999px;
+          }
+        }
+
+        .user-dropdown-switch-section {
+          border-top: 1px solid $border-light;
+          margin-top: 6px;
+          padding-top: 8px;
+          padding-bottom: 4px;
+
+          .switch-section-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            color: $text-muted;
+          }
+
+          .switch-account-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border: none;
+            background: transparent;
+            border-radius: $radius-sm;
+            cursor: pointer;
+            text-align: left;
+            transition: $transition-fast;
+
+            &:hover {
+              background-color: $primary-light;
+            }
+
+            .switch-account-avatar {
+              width: 30px;
+              height: 30px;
+              border-radius: 50%;
+              background: linear-gradient(135deg, $primary 0%, $secondary 100%);
+              color: #ffffff;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-weight: 700;
+              font-size: 13px;
+              flex-shrink: 0;
+            }
+
+            .switch-account-info {
+              display: flex;
+              flex-direction: column;
+              min-width: 0;
+              flex: 1;
+
+              .switch-account-name {
+                font-size: 13px;
+                font-weight: 600;
+                color: $text-main;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+              }
+
+              .switch-account-meta {
+                font-size: 11px;
+                color: $text-muted;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+              }
+            }
+          }
+        }
+
         .user-dropdown-item {
-          display: block;
+          display: flex;
+          align-items: center;
           padding: 10px 14px;
           color: $text-main;
           text-decoration: none;
-          font-size: 14px;
+          font-size: 13.5px;
           border-radius: $radius-sm;
           transition: $transition-fast;
           cursor: pointer;
+
+          &.user-dropdown-profile {
+            display: block;
+          }
 
           strong {
             font-weight: 600;
@@ -260,11 +358,23 @@
             background-color: $border-light;
             color: $primary;
           }
+
+          &.switch-another-login {
+            border-top: 1px solid $border-light;
+            margin-top: 4px;
+            font-weight: 500;
+            color: #0f766e;
+
+            &:hover {
+              background-color: #f0fdfa;
+              color: #0d9488;
+            }
+          }
           
           &.logout {
             border-top: 1px solid $border-light;
-            margin-top: 6px;
-            padding-top: 12px;
+            margin-top: 4px;
+            padding-top: 10px;
             color: #ef4444;
             border-radius: $radius-sm;
 
@@ -543,6 +653,44 @@
   .tools-dropdown svg { font-size: 21px; color: #4f46e5; flex-shrink: 0; }
   .tools-dropdown small { display: block; color: #526079; font-size: 11px; margin-top: 3px; }
   :is(button, a):focus-visible { outline: 3px solid #6366f1; outline-offset: 3px; }
+}
+.header-container .header-nav .nav-item--handbook {
+  .nav-title--link {
+    text-decoration: none;
+  }
+  .handbook-dropdown {
+    width: 310px;
+    padding: 10px;
+    .dropdown-item--featured {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #e6f7ef;
+      border: 1px solid rgba(0, 177, 79, 0.25);
+      color: #00873c;
+      font-weight: 700;
+      margin-bottom: 6px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      white-space: normal;
+      .item-icon {
+        font-size: 18px;
+        color: #00b14f;
+        flex-shrink: 0;
+      }
+      small {
+        display: block;
+        font-size: 11px;
+        font-weight: 500;
+        color: #00b14f;
+        margin-top: 2px;
+      }
+      &:hover {
+        background: #d3f2e3;
+        color: #006b2f;
+      }
+    }
+  }
 }
 .header-container .mobile-nav a {
   display: flex; align-items: center; gap: 8px; min-height: 48px; color: #334155;

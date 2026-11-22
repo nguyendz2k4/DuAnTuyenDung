@@ -349,7 +349,7 @@ namespace DoAnTotNghiep.Features.users.Auth
                 var adminUserIds = await (from u in _context.DomainUsers.AsNoTracking()
                                           join ur in _context.UserRoles.AsNoTracking() on u.IdentityUserId equals ur.UserId
                                           join r in _context.Roles.AsNoTracking() on ur.RoleId equals r.Id
-                                          where u.Status == 1 && r.Name == "Admin"
+                                          where u.Status == 1 && (r.Name == "Admin" || r.Name == "Support")
                                           select u.UserId).Distinct().ToListAsync();
                 if (adminUserIds.Count == 0)
                 {
@@ -481,15 +481,16 @@ namespace DoAnTotNghiep.Features.users.Auth
 
             var employer = await _context.Employers.AsNoTracking().FirstOrDefaultAsync(e => e.UserId == profile.UserId);
             bool isAdmin = await _userManager.IsInRoleAsync(adminapp, "Admin");
+            bool isSupport = await _userManager.IsInRoleAsync(adminapp, "Support");
             bool isEmployer = await _userManager.IsInRoleAsync(adminapp, "Employer");
 
-            if (!isAdmin && !isEmployer && employer != null && string.Equals(employer.ApprovalStatus, "approved", StringComparison.OrdinalIgnoreCase))
+            if (!isAdmin && !isSupport && !isEmployer && employer != null && string.Equals(employer.ApprovalStatus, "approved", StringComparison.OrdinalIgnoreCase))
             {
                 await _userManager.AddToRoleAsync(adminapp, "Employer");
                 isEmployer = true;
             }
 
-            if (!isAdmin && !isEmployer)
+            if (!isAdmin && !isSupport && !isEmployer)
             {
                 if (string.Equals(employer?.ApprovalStatus, "pending", StringComparison.OrdinalIgnoreCase))
                 {
@@ -508,7 +509,7 @@ namespace DoAnTotNghiep.Features.users.Auth
                     new { Message = "Bạn không có quyền truy cập khu vực quản trị và tuyển dụng." });
             }
 
-            if (!isAdmin && string.Equals(employer?.ApprovalStatus, "pending", StringComparison.OrdinalIgnoreCase))
+            if (!isAdmin && !isSupport && string.Equals(employer?.ApprovalStatus, "pending", StringComparison.OrdinalIgnoreCase))
             {
                 return ServiceResult<LoginResponseDTO>.Unauthorized(
                     "Yêu cầu đăng ký Nhà tuyển dụng của bạn đang chờ Admin phê duyệt.",
@@ -771,6 +772,8 @@ namespace DoAnTotNghiep.Features.users.Auth
             var roles = await _userManager.GetRolesAsync(appUser);
             if (roles.Any(r => string.Equals(r, "Admin", StringComparison.OrdinalIgnoreCase)))
                 return "Admin";
+            if (roles.Any(r => string.Equals(r, "Support", StringComparison.OrdinalIgnoreCase)))
+                return "Support";
             if (roles.Any(r => string.Equals(r, "Employer", StringComparison.OrdinalIgnoreCase)))
                 return "Employer";
             return roles.FirstOrDefault() ?? string.Empty;

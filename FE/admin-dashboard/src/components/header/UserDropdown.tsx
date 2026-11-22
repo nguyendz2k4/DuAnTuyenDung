@@ -2,15 +2,68 @@ import { useState } from "react";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { useNavigate } from "react-router";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth, type SavedAccount } from "../../context/AuthContext";
+import { API_BASE_URL } from "../../services/apiConfig";
+
+function getRoleMeta(role?: string) {
+  const r = (role || "").toLowerCase();
+  if (r === "admin") {
+    return {
+      label: "Admin",
+      badgeClass:
+        "bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/30",
+    };
+  }
+  if (r === "support") {
+    return {
+      label: "Người hỗ trợ",
+      badgeClass:
+        "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30",
+    };
+  }
+  if (r === "employer") {
+    return {
+      label: "Nhà tuyển dụng",
+      badgeClass:
+        "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30",
+    };
+  }
+  return {
+    label: role || "Khách",
+    badgeClass:
+      "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700",
+  };
+}
+
+function resolveAvatarUrl(avatar?: string): string {
+  if (!avatar) return "/images/user/owner.jpg";
+  if (
+    avatar.startsWith("http://") ||
+    avatar.startsWith("https://") ||
+    avatar.startsWith("data:") ||
+    avatar.startsWith("blob:")
+  ) {
+    return avatar;
+  }
+  return `${API_BASE_URL}${avatar.startsWith("/") ? "" : "/"}${avatar}`;
+}
 
 export default function UserDropdown() {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
-  const { user, logout: authLogout } = useAuth();
+  const {
+    user,
+    savedAccounts,
+    logout: authLogout,
+    switchAccount,
+    openAccountInNewTab,
+    removeSavedAccount,
+  } = useAuth();
 
   const userName = user?.fullName || "Guest";
   const userEmail = user?.email || "guest@example.com";
+  const currentRoleMeta = getRoleMeta(user?.role);
+  const isEmployer = (user?.role || "").toLowerCase() === "employer";
 
   function toggleDropdown() {
     setIsOpen(!isOpen);
@@ -21,24 +74,59 @@ export default function UserDropdown() {
   }
 
   function handleLogout() {
+    closeDropdown();
     authLogout();
     navigate("/signin");
+  }
+
+  function handleSwitchAccountOnThisTab(account: SavedAccount) {
+    switchAccount(account);
+    closeDropdown();
+    navigate("/");
+  }
+
+  function handleOpenInNewTab(account: SavedAccount) {
+    openAccountInNewTab(account);
+    closeDropdown();
   }
 
   return (
     <div className="relative">
       <button
         onClick={toggleDropdown}
-        className="flex items-center text-gray-700 dropdown-toggle dark:text-gray-400"
+        className="flex items-center text-gray-700 dropdown-toggle dark:text-gray-300"
       >
-        <span className="mr-3 overflow-hidden rounded-full h-11 w-11">
-          <img src="/images/user/owner.jpg" alt="User" />
+        <span className="mr-3 overflow-hidden rounded-full h-11 w-11 border border-gray-200 dark:border-gray-700 flex-shrink-0">
+          <img
+            src={resolveAvatarUrl(user?.avatar)}
+            alt={userName}
+            className="h-full w-full object-cover"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).src = "/images/user/owner.jpg";
+            }}
+          />
         </span>
 
-        <span className="block mr-1 font-medium text-theme-sm">{userName}</span>
+        <div className="flex flex-col items-start mr-2 text-left">
+          <div className="flex items-center gap-1.5">
+            <span className="block font-semibold text-theme-sm text-gray-800 dark:text-white leading-tight">
+              {userName}
+            </span>
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${currentRoleMeta.badgeClass}`}
+            >
+              {currentRoleMeta.label}
+            </span>
+          </div>
+          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+            Phiên độc lập theo Tab
+          </span>
+        </div>
+
         <svg
-          className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""
-            }`}
+          className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${
+            isOpen ? "rotate-180" : ""
+          }`}
           width="18"
           height="20"
           viewBox="0 0 18 20"
@@ -58,29 +146,41 @@ export default function UserDropdown() {
       <Dropdown
         isOpen={isOpen}
         onClose={closeDropdown}
-        className="absolute right-0 mt-[17px] flex w-[260px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark"
+        className="absolute right-0 mt-[17px] flex w-[340px] flex-col rounded-2xl border border-gray-200 bg-white p-3.5 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark z-50"
       >
-        <div>
-          <span className="block font-medium text-gray-700 text-theme-sm dark:text-gray-400">
-            {userName}
-          </span>
-          <span className="mt-0.5 block text-theme-xs text-gray-500 dark:text-gray-400">
+        {/* Thông tin tài khoản hiện tại của Tab */}
+        <div className="rounded-xl bg-gray-50 dark:bg-gray-800/70 p-3 border border-gray-100 dark:border-gray-800">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-gray-800 text-theme-sm dark:text-white truncate">
+              {userName}
+            </span>
+            <span
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border flex-shrink-0 ${currentRoleMeta.badgeClass}`}
+            >
+              {currentRoleMeta.label}
+            </span>
+          </div>
+          <span className="mt-0.5 block text-theme-xs text-gray-500 dark:text-gray-400 truncate">
             {userEmail}
           </span>
+          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block"></span>
+            Phiên đăng nhập riêng của Tab này
+          </div>
         </div>
 
-        <ul className="flex flex-col gap-1 pt-4 pb-3 border-b border-gray-200 dark:border-gray-800">
+        <ul className="flex flex-col gap-1 pt-3 pb-2.5 border-b border-gray-200 dark:border-gray-800">
           <li>
             <DropdownItem
               onItemClick={closeDropdown}
               tag="a"
               to="/profile"
-              className="flex items-center gap-3 px-3 py-2 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
+              className="flex items-center gap-3 px-3 py-2 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-200"
             >
               <svg
                 className="fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"
-                width="24"
-                height="24"
+                width="20"
+                height="20"
                 viewBox="0 0 24 24"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
@@ -99,38 +199,13 @@ export default function UserDropdown() {
             <DropdownItem
               onItemClick={closeDropdown}
               tag="a"
-              to="/profile"
-              className="flex items-center gap-3 px-3 py-2 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
+              to={isEmployer ? "/employer/support" : "/support/inbox"}
+              className="flex items-center gap-3 px-3 py-2 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-200"
             >
               <svg
                 className="fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  fillRule="evenodd"
-                  clipRule="evenodd"
-                  d="M10.4858 3.5L13.5182 3.5C13.9233 3.5 14.2518 3.82851 14.2518 4.23377C14.2518 5.9529 16.1129 7.02795 17.602 6.1682C17.9528 5.96567 18.4014 6.08586 18.6039 6.43667L20.1203 9.0631C20.3229 9.41407 20.2027 9.86286 19.8517 10.0655C18.3625 10.9253 18.3625 13.0747 19.8517 13.9345C20.2026 14.1372 20.3229 14.5859 20.1203 14.9369L18.6039 17.5634C18.4013 17.9142 17.9528 18.0344 17.602 17.8318C16.1129 16.9721 14.2518 18.0471 14.2518 19.7663C14.2518 20.1715 13.9233 20.5 13.5182 20.5H10.4858C10.0804 20.5 9.75182 20.1714 9.75182 19.766C9.75182 18.0461 7.88983 16.9717 6.40067 17.8314C6.04945 18.0342 5.60037 17.9139 5.39767 17.5628L3.88167 14.937C3.67903 14.586 3.79928 14.1372 4.15026 13.9346C5.63949 13.0748 5.63946 10.9253 4.15025 10.0655C3.79926 9.86282 3.67901 9.41401 3.88165 9.06303L5.39764 6.43725C5.60034 6.08617 6.04943 5.96581 6.40065 6.16858C7.88982 7.02836 9.75182 5.9539 9.75182 4.23399C9.75182 3.82862 10.0804 3.5 10.4858 3.5ZM13.5182 2L10.4858 2C9.25201 2 8.25182 3.00019 8.25182 4.23399C8.25182 4.79884 7.64013 5.15215 7.15065 4.86955C6.08213 4.25263 4.71559 4.61859 4.0986 5.68725L2.58261 8.31303C1.96575 9.38146 2.33183 10.7477 3.40025 11.3645C3.88948 11.647 3.88947 12.3531 3.40026 12.6355C2.33184 13.2524 1.96578 14.6186 2.58263 15.687L4.09863 18.3128C4.71562 19.3814 6.08215 19.7474 7.15067 19.1305C7.64015 18.8479 8.25182 19.2012 8.25182 19.766C8.25182 20.9998 9.25201 22 10.4858 22H13.5182C14.7519 22 15.7518 20.9998 15.7518 19.7663C15.7518 19.2015 16.3632 18.8487 16.852 19.1309C17.9202 19.7476 19.2862 19.3816 19.9029 18.3134L21.4193 15.6869C22.0361 14.6185 21.6701 13.2523 20.6017 12.6355C20.1125 12.3531 20.1125 11.647 20.6017 11.3645C21.6701 10.7477 22.0362 9.38152 21.4193 8.3131L19.903 5.68667C19.2862 4.61842 17.9202 4.25241 16.852 4.86917C16.3632 5.15138 15.7518 4.79856 15.7518 4.23377C15.7518 3.00024 14.7519 2 13.5182 2ZM9.6659 11.9999C9.6659 10.7103 10.7113 9.66493 12.0009 9.66493C13.2905 9.66493 14.3359 10.7103 14.3359 11.9999C14.3359 13.2895 13.2905 14.3349 12.0009 14.3349C10.7113 14.3349 9.6659 13.2895 9.6659 11.9999ZM12.0009 8.16493C9.88289 8.16493 8.1659 9.88191 8.1659 11.9999C8.1659 14.1179 9.88289 15.8349 12.0009 15.8349C14.1189 15.8349 15.8359 14.1179 15.8359 11.9999C15.8359 9.88191 14.1189 8.16493 12.0009 8.16493Z"
-                  fill=""
-                />
-              </svg>
-              Cài đặt tài khoản
-            </DropdownItem>
-          </li>
-          <li>
-            <DropdownItem
-              onItemClick={closeDropdown}
-              tag="a"
-              to="/profile"
-              className="flex items-center gap-3 px-3 py-2 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
-            >
-              <svg
-                className="fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400 dark:group-hover:fill-gray-300"
-                width="24"
-                height="24"
+                width="20"
+                height="20"
                 viewBox="0 0 24 24"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
@@ -142,18 +217,129 @@ export default function UserDropdown() {
                   fill=""
                 />
               </svg>
-              Hỗ trợ
+              Trung tâm Hỗ trợ
             </DropdownItem>
           </li>
         </ul>
+
+        {/* Chuyển đổi nhanh tài khoản (Đa phiên theo Tab) */}
+        <div className="pt-3 pb-2.5 border-b border-gray-200 dark:border-gray-800">
+          <div className="px-1 mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Chuyển đổi nhanh tài khoản (Theo Tab)
+            </span>
+            <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
+              {savedAccounts.length} đã lưu
+            </span>
+          </div>
+
+          {savedAccounts.length > 0 ? (
+            <div className="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
+              {savedAccounts.map((acc) => {
+                const isCurrent =
+                  String(acc.userId) === String(user?.userId) &&
+                  (acc.role || "").toLowerCase() === (user?.role || "").toLowerCase();
+                const meta = getRoleMeta(acc.role);
+
+                return (
+                  <div
+                    key={`${acc.role}-${acc.userId}-${acc.email}`}
+                    className={`flex items-center justify-between gap-2 rounded-xl p-2 border transition ${
+                      isCurrent
+                        ? "border-indigo-200 bg-indigo-50/60 dark:border-indigo-500/30 dark:bg-indigo-500/10"
+                        : "border-gray-100 bg-gray-50/60 hover:bg-gray-100 dark:border-gray-800 dark:bg-gray-800/40 dark:hover:bg-gray-800"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => !isCurrent && handleSwitchAccountOnThisTab(acc)}
+                      className={`flex items-center gap-2.5 flex-1 min-w-0 text-left ${
+                        isCurrent ? "cursor-default" : "cursor-pointer"
+                      }`}
+                      title={
+                        isCurrent
+                          ? "Đang sử dụng ở tab này"
+                          : `Chuyển tab này sang ${acc.fullName} (${meta.label})`
+                      }
+                    >
+                      <div className="h-8 w-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        {acc.avatar ? (
+                          <img
+                            src={resolveAvatarUrl(acc.avatar)}
+                            alt={acc.fullName}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          (acc.fullName || "U").charAt(0).toUpperCase()
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-gray-800 dark:text-white truncate">
+                            {acc.fullName}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.2 rounded text-[10px] font-semibold border flex-shrink-0 ${meta.badgeClass}`}
+                          >
+                            {meta.label}
+                          </span>
+                        </div>
+                        <span className="block text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                          {acc.email}
+                        </span>
+                      </div>
+                    </button>
+
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenInNewTab(acc)}
+                        className="px-2 py-1 rounded-lg text-[11px] font-medium bg-white hover:bg-indigo-50 text-indigo-600 border border-gray-200 dark:bg-gray-900 dark:border-gray-700 dark:text-indigo-400 transition"
+                        title="Mở tài khoản này trong 1 Tab mới độc lập"
+                      >
+                        Tab mới ↗
+                      </button>
+                      {!isCurrent && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeSavedAccount(acc.userId, acc.role);
+                          }}
+                          className="p-1 text-gray-400 hover:text-red-500 text-xs transition"
+                          title="Xóa khỏi danh sách lưu nhanh"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-gray-500 px-1 py-1">
+              Chưa có tài khoản nào được lưu.
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-2 flex items-center justify-center gap-2 w-full px-3 py-2 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/50 hover:bg-indigo-100/70 text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/10 dark:text-indigo-300 text-xs font-semibold transition"
+          >
+            <span>➕ Đăng nhập tài khoản khác ở tab này</span>
+          </button>
+        </div>
+
         <button
           onClick={handleLogout}
-          className="flex items-center gap-3 px-3 py-2 mt-3 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300 w-full text-left"
+          className="flex items-center gap-3 px-3 py-2 mt-2 font-medium text-red-600 rounded-lg group text-theme-sm hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10 w-full text-left transition"
         >
           <svg
-            className="fill-gray-500 group-hover:fill-gray-700 dark:group-hover:fill-gray-300"
-            width="24"
-            height="24"
+            className="fill-current"
+            width="20"
+            height="20"
             viewBox="0 0 24 24"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
@@ -165,7 +351,7 @@ export default function UserDropdown() {
               fill=""
             />
           </svg>
-          Đăng xuất
+          Đăng xuất khỏi tab này
         </button>
       </Dropdown>
     </div>

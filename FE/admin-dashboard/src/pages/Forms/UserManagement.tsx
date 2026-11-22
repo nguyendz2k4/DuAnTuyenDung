@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import userService from '../../services/userService';
 import { API_BASE_URL } from '../../services/apiConfig';
+import { useAuth } from '../../context/AuthContext';
 
 interface UserItem {
   user_id: number;
@@ -16,6 +17,8 @@ interface UserItem {
 }
 
 export default function UserManagement() {
+  const { user: currentUser } = useAuth();
+  const isSupportRole = (currentUser?.role || '').toLowerCase() === 'support';
   const [users, setUsers] = useState<UserItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -111,7 +114,9 @@ export default function UserManagement() {
       user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.email?.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesRole = filterRole === 'all' || user.account_type === filterRole;
+    const matchesRole =
+      filterRole === 'all' ||
+      (user.account_type || '').toLowerCase() === filterRole.toLowerCase();
 
     return matchesSearch && matchesRole;
   });
@@ -119,6 +124,8 @@ export default function UserManagement() {
   const getRoleBadge = (role: string) => {
     const badges: Record<string, { bg: string; text: string; label: string }> = {
       Admin: { bg: 'bg-purple-100', text: 'text-purple-800', label: 'Admin' },
+      Support: { bg: 'bg-teal-100', text: 'text-teal-800', label: 'Người hỗ trợ' },
+      support: { bg: 'bg-teal-100', text: 'text-teal-800', label: 'Người hỗ trợ' },
       Employer: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Nhà tuyển dụng' },
       JobSeeker: { bg: 'bg-green-100', text: 'text-green-800', label: 'Ứng viên' },
     };
@@ -163,6 +170,7 @@ export default function UserManagement() {
           >
             <option value="all">Tất cả</option>
             <option value="Admin">Admin</option>
+            <option value="Support">Người hỗ trợ</option>
             <option value="Employer">Nhà tuyển dụng</option>
             <option value="JobSeeker">Ứng viên</option>
           </select>
@@ -264,20 +272,22 @@ export default function UserManagement() {
                           ✓ Duyệt lại NTD
                         </button>
                       )}
-                      {userItem.status === -1 ? (
-                        <button
-                          onClick={() => handleRestoreUser(userItem.user_id)}
-                          className="text-blue-600 hover:text-blue-800 text-sm font-medium transition"
-                        >
-                          Khôi phục
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => handleDeleteUser(userItem.user_id)}
-                          className="text-red-500 hover:text-red-700 text-sm font-medium transition"
-                        >
-                          Xóa
-                        </button>
+                      {!isSupportRole && (
+                        userItem.status === -1 ? (
+                          <button
+                            onClick={() => handleRestoreUser(userItem.user_id)}
+                            className="text-blue-600 hover:text-blue-800 text-sm font-medium transition"
+                          >
+                            Khôi phục
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleDeleteUser(userItem.user_id)}
+                            className="text-red-500 hover:text-red-700 text-sm font-medium transition"
+                          >
+                            Xóa
+                          </button>
+                        )
                       )}
                     </div>
                   </td>

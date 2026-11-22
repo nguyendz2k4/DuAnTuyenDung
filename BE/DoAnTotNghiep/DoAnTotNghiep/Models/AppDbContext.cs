@@ -44,6 +44,8 @@ public partial class AppDbContext : IdentityDbContext<ApplicationUser>
     public virtual DbSet<Resume> Resumes { get; set; }
     public virtual DbSet<SeekerFeedback> SeekerFeedbacks { get; set; }
     public virtual DbSet<ServicePackage> ServicePackages { get; set; }
+    public virtual DbSet<SupportSession> SupportSessions { get; set; }
+    public virtual DbSet<SupportMessage> SupportMessages { get; set; }
     public virtual DbSet<Transaction> Transactions { get; set; }
     public virtual DbSet<UserProfile> UserProfiles { get; set; }
 
@@ -117,10 +119,33 @@ public partial class AppDbContext : IdentityDbContext<ApplicationUser>
             entity.HasKey(e => e.ArticleId).HasName("PK_career_articles_article_id");
             entity.Property(e => e.AuthorId).HasDefaultValueSql("(NULL)");
             entity.Property(e => e.Content).HasDefaultValueSql("(NULL)");
+            entity.Property(e => e.Summary).HasDefaultValueSql("(NULL)");
+            entity.Property(e => e.ThumbnailUrl).HasDefaultValueSql("(NULL)");
+            entity.Property(e => e.CategoryId).HasDefaultValueSql("(NULL)");
+            entity.Property(e => e.AuthorName).HasDefaultValueSql("(NULL)");
+            entity.Property(e => e.IsFeatured).HasDefaultValue(false);
+            entity.Property(e => e.Status).HasDefaultValue("published");
+            entity.Property(e => e.ViewCount).HasDefaultValue(0);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(NULL)");
             entity.Property(e => e.Slug).HasDefaultValueSql("(NULL)");
             entity.Property(e => e.Title).HasDefaultValueSql("(NULL)");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(NULL)");
+        });
+
+        modelBuilder.Entity<SupportSession>(entity =>
+        {
+            entity.HasKey(e => e.SessionId).HasName("PK_support_sessions_session_id");
+            entity.Property(e => e.Status).HasDefaultValue("ai_handling");
+            entity.Property(e => e.UserRole).HasDefaultValue("Guest");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
+        });
+
+        modelBuilder.Entity<SupportMessage>(entity =>
+        {
+            entity.HasKey(e => e.MessageId).HasName("PK_support_messages_message_id");
+            entity.Property(e => e.SenderRole).HasDefaultValue("user");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
         });
 
         modelBuilder.Entity<CvUpload>(entity =>

@@ -41,9 +41,11 @@ public class AdminUserService : IAdminUserService
                 username = u.UserName,
                 account_type = roles.Any(r => r.UserId == u.Id && r.Name == "Admin")
                     ? "Admin"
-                    : roles.Any(r => r.UserId == u.Id && r.Name == "Employer")
-                        ? "Employer"
-                        : "JobSeeker",
+                    : roles.Any(r => r.UserId == u.Id && r.Name == "Support")
+                        ? "Support"
+                        : roles.Any(r => r.UserId == u.Id && r.Name == "Employer")
+                            ? "Employer"
+                            : "JobSeeker",
                 employer_id = emp?.EmployerId,
                 company_name = emp?.CompanyName,
                 employer_approval_status = emp?.ApprovalStatus
@@ -143,9 +145,23 @@ public class AdminUserService : IAdminUserService
             if (!result.Succeeded)
                 return ServiceResult<object>.BadRequest("Không thể tạo tài khoản.", result.Errors);
 
-            var roleResult = await _userManager.AddToRoleAsync(identityUser, "Admin");
+            var targetRole = string.Equals(model.Role?.Trim(), "Support", StringComparison.OrdinalIgnoreCase)
+                ? "Support"
+                : "Admin";
+
+            if (!await _context.Roles.AnyAsync(r => r.Name == targetRole))
+            {
+                _context.Roles.Add(new IdentityRole
+                {
+                    Name = targetRole,
+                    NormalizedName = targetRole.ToUpperInvariant()
+                });
+                await _context.SaveChangesAsync();
+            }
+
+            var roleResult = await _userManager.AddToRoleAsync(identityUser, targetRole);
             if (!roleResult.Succeeded)
-                return ServiceResult<object>.BadRequest("Không thể gán quyền Admin.", roleResult.Errors);
+                return ServiceResult<object>.BadRequest($"Không thể gán quyền {targetRole}.", roleResult.Errors);
 
             var newUser = new User
             {
@@ -153,17 +169,28 @@ public class AdminUserService : IAdminUserService
                 IdentityUserId = identityUser.Id,
                 Status = 1,
                 CreatedAt = DateTime.Now,
-                IsVerified = 0
+                IsVerified = 1
             };
 
             _context.DomainUsers.Add(newUser);
             await _context.SaveChangesAsync();
 
+            _context.UserProfiles.Add(new UserProfile
+            {
+                UserId = newUser.UserId,
+                FullName = model.Username,
+                CreatedAt = DateTime.Now,
+                UpdatedAt = DateTime.Now
+            });
+            await _context.SaveChangesAsync();
+
             await transaction.CommitAsync();
+            var roleLabel = targetRole == "Support" ? "Người hỗ trợ (Support)" : "Quản trị viên (Admin)";
             return ServiceResult<object>.Created(new
             {
-                message = "Tạo tài khoản quản trị viên thành công.",
-                userId = newUser.UserId
+                message = $"Tạo tài khoản {roleLabel} thành công.",
+                userId = newUser.UserId,
+                role = targetRole
             });
         }
         catch

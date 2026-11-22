@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DoAnTotNghiep.Features.admin.Accounts;
 
-[ApiController, Authorize(Roles = "Admin")]
+[ApiController, Authorize(Roles = "Admin,Support")]
 [Route("api/admin/users")]
 public class UsersController : ControllerBase
 {
@@ -25,12 +25,14 @@ public class UsersController : ControllerBase
         _adminUserService = adminUserService ?? new AdminUserService(context, userManager);
     }
 
+    [Authorize(Roles = "Admin,Support")]
     [HttpGet]
     public async Task<IActionResult> GetUsers([FromQuery] bool includeDeleted = false)
     {
         return Ok(await _adminUserService.GetUsersAsync(includeDeleted));
     }
 
+    [Authorize(Roles = "Admin,Support")]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Detail(int id)
     {
@@ -39,6 +41,7 @@ public class UsersController : ControllerBase
         return Ok(result.Data);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -53,6 +56,7 @@ public class UsersController : ControllerBase
         };
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}/restore")]
     public async Task<IActionResult> Restore(int id)
     {
@@ -61,6 +65,7 @@ public class UsersController : ControllerBase
         return Ok(result.Data);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("admins")]
     public async Task<IActionResult> CreateAdminAccount([FromForm] AccountsDTO model)
     {

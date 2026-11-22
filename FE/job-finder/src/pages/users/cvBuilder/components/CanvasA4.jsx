@@ -46,9 +46,12 @@ const CanvasA4 = ({
     isPreviewMode,
     zoom = 1.0,
     onTextSelection,
+    onPageCountChange,
 }) => {
     const canvasRef = useRef(null);
-    const [pageCount, setPageCount] = useState(1);
+    const [paperHeight, setPaperHeight] = useState(1123);
+    const pageCount = Math.max(1, Math.ceil((paperHeight - 20) / 1123));
+    useEffect(() => { onPageCountChange?.(pageCount); }, [pageCount, onPageCountChange]);
 
     // Theo dõi chiều cao thực tế của tờ CV để hiển thị vạch báo ngắt trang A4 (mỗi trang 1123px)
     useEffect(() => {
@@ -56,9 +59,7 @@ const CanvasA4 = ({
         if (!el) return;
 
         const updateHeight = () => {
-            const h = el.scrollHeight || 1123;
-            const pages = Math.max(1, Math.ceil((h - 20) / 1123));
-            setPageCount(pages);
+            setPaperHeight(el.scrollHeight || 1123);
         };
 
         updateHeight();
@@ -77,13 +78,18 @@ const CanvasA4 = ({
         const selection = window.getSelection();
         if (selection && selection.toString().trim().length > 0 && selection.rangeCount > 0) {
             const range = selection.getRangeAt(0);
+            if (typeof range.getBoundingClientRect !== "function") return;
             const rect = range.getBoundingClientRect();
+            const nearestField = node => (node.nodeType === 1 ? node : node.parentElement)?.closest(".editable-inline");
+            const start = nearestField(range.startContainer);
+            const end = nearestField(range.endContainer);
             if (onTextSelection) {
                 onTextSelection({
                     visible: true,
                     top: Math.max(68, rect.top - 48),
                     left: Math.max(16, rect.left),
                     text: selection.toString().trim(),
+                    sourceText: start && start === end ? (start.innerText ?? start.textContent) : "",
                 });
             }
         }
@@ -95,12 +101,12 @@ const CanvasA4 = ({
     const templateId = cvData?.settings?.templateId || "standard";
 
     return (
-        <div className="canvas-viewport-wrapper">
+        <div className="canvas-viewport-wrapper" style={{ width: `${794 * zoom}px`, minHeight: `${paperHeight * zoom}px` }}>
             <div
                 className="canvas-zoom-container"
                 style={{
                     transform: `scale(${zoom})`,
-                    transformOrigin: "top center",
+                    transformOrigin: "top left",
                     transition: "transform 0.15s ease",
                 }}
             >

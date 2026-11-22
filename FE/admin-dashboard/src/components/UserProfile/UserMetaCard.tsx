@@ -23,10 +23,12 @@ type Props = {
 
 export default function UserMetaCard({ user }: Props) {
   const getRoleLabel = (role: string | null) => {
-    switch (role) {
-      case "Admin": return "Quản trị viên";
-      case "Employer": return "Nhà tuyển dụng";
-      case "JobSeeker": return "Người tìm việc";
+    switch ((role || "").toLowerCase()) {
+      case "admin": return "Quản trị viên";
+      case "support": return "Người hỗ trợ";
+      case "employer": return "Nhà tuyển dụng";
+      case "jobseeker":
+      case "job_seeker": return "Người tìm việc";
       default: return role ?? "Không xác định";
     }
   };

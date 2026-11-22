@@ -4,6 +4,8 @@ import { Modal } from "../ui/modal";
 import Button from "../ui/button/Button";
 import Input from "../form/input/InputField";
 import Label from "../form/Label";
+import { getAuthToken, useAuth } from "../../context/AuthContext";
+import { API_BASE_URL } from "../../services/apiConfig";
 
 type UserInfor = {
   fullName: string | null;
@@ -28,6 +30,7 @@ type Props = {
 
 export default function UserInfoCard({ user }: Props) {
   const { isOpen, openModal, closeModal } = useModal();
+  const { updateUser } = useAuth();
 
   const [formData, setFormData] = useState({
     fullName: user.fullName ?? "",
@@ -42,8 +45,8 @@ export default function UserInfoCard({ user }: Props) {
     setSaving(true);
     setSaveError("");
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("https://localhost:7099/api/profile", {
+      const token = getAuthToken();
+      const res = await fetch(`${API_BASE_URL}/api/profile`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -53,6 +56,9 @@ export default function UserInfoCard({ user }: Props) {
       });
 
       if (res.ok) {
+        if (formData.fullName.trim()) {
+          updateUser({ fullName: formData.fullName.trim() });
+        }
         closeModal();
         window.location.reload();
       } else {

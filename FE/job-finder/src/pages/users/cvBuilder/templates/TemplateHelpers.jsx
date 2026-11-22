@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import {
     FiPlus,
     FiTrash2,
@@ -83,6 +83,20 @@ export const EditableField = ({
     );
 };
 
+export const EducationDescription = ({ value, onChange, isEditing }) => (
+    value || isEditing ? (
+        <EditableField
+            value={value}
+            onChange={onChange}
+            placeholder="Mô tả học vấn..."
+            tagName="div"
+            multiline
+            isEditing={isEditing}
+            style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+        />
+    ) : null
+);
+
 /**
  * Avatar Uploader với xem trước ảnh, khôi phục ảnh mẫu và xóa ảnh
  */
@@ -98,6 +112,8 @@ export const AvatarUploader = ({
     frameStyle = {},
 }) => {
     const fileInputRef = useRef(null);
+    const [failedAvatar, setFailedAvatar] = useState("");
+    const hasImage = avatarUrl && failedAvatar !== avatarUrl;
 
     const handleFileChange = (e) => {
         const file = e.target.files?.[0];
@@ -126,8 +142,8 @@ export const AvatarUploader = ({
                 onClick={() => isEditing && fileInputRef.current?.click()}
                 title={isEditing ? "Nhấp để đổi ảnh đại diện" : ""}
             >
-                {avatarUrl ? (
-                    <img src={avatarUrl} alt="Ảnh đại diện" className="avatar-img" />
+                {hasImage ? (
+                    <img src={avatarUrl} alt="Ảnh đại diện" className="avatar-img" onError={() => setFailedAvatar(avatarUrl)} />
                 ) : (
                     <div
                         className="avatar-empty-placeholder"

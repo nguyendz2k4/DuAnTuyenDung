@@ -1,3 +1,5 @@
+using DoAnTotNghiep.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Text;
 using System.Text.Json;
@@ -13,6 +15,17 @@ namespace DoAnTotNghiep.Features.users.CareerTools
         public CvController(IHttpClientFactory httpClientFactory)
         {
             _httpClientFactory = httpClientFactory;
+        }
+
+        [Authorize(Roles = "JobSeeker,Candidate")]
+        [HttpPost("{operation:regex(^(analyze|rewrite|draft)$)}")]
+        [RequestSizeLimit(2 * 1024 * 1024)]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<IActionResult> Studio(string operation, [FromBody] JsonElement payload,
+            [FromServices] InternalAiClient ai, CancellationToken cancellationToken)
+        {
+            return ai.PostAsync($"/internal/cv/{operation.ToLowerInvariant()}",
+                new StringContent(payload.GetRawText(), Encoding.UTF8, "application/json"), cancellationToken);
         }
 
         [HttpPost("generate")]

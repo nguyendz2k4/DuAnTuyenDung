@@ -1,6 +1,7 @@
 import React from "react";
 import {
     EditableField,
+    EducationDescription,
     AvatarUploader,
     RowHoverActions,
     SectionBlockWrapper,
@@ -159,6 +160,11 @@ const EntryLevelTemplate = ({ cvData, onChangeData, isPreviewMode }) => {
                                                 />
                                             </div>
                                         )}
+                                        <EducationDescription
+                                            value={edu.description}
+                                            onChange={(val) => updateItem("education", idx, "description", val)}
+                                            isEditing={isEditing}
+                                        />
                                     </div>
                                     <RowHoverActions {...getRowActionProps("education", idx)} />
                                 </div>

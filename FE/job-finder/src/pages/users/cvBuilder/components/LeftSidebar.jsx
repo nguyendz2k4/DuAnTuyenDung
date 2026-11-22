@@ -14,18 +14,18 @@ const TABS = [
     { id: "sections", label: "Thêm mục", icon: FiPlusSquare },
     { id: "layout", label: "Bố cục", icon: FiGrid },
     { id: "templates", label: "Đổi mẫu CV", icon: FiLayers },
-    { id: "ai", label: "Gợi ý viết CV", icon: FiEdit3, badge: "AI" },
+    { id: "ai", label: "Gợi ý viết CV", icon: FiEdit3 },
     { id: "library", label: "Thư viện CV", icon: FiBookOpen },
 ];
 
-const LeftSidebar = ({ activeTab, onSelectTab, onCloseDrawer, children }) => {
+const LeftSidebar = ({ activeTab, isAiOpen, onSelectTab, onCloseDrawer, children }) => {
     return (
         <aside className="studio-left-sidebar">
             {/* Vertical Tab Navigation Bar (Khớp Ảnh 2) */}
             <div className="sidebar-nav-strip">
                 {TABS.map((tab) => {
                     const Icon = tab.icon;
-                    const isActive = activeTab === tab.id;
+                    const isActive = tab.id === "ai" ? Boolean(isAiOpen) : activeTab === tab.id;
 
                     return (
                         <button
@@ -34,10 +34,10 @@ const LeftSidebar = ({ activeTab, onSelectTab, onCloseDrawer, children }) => {
                             className={`nav-tab-btn ${isActive ? "active" : ""}`}
                             onClick={() => onSelectTab(tab.id)}
                             title={tab.label}
+                            aria-pressed={isActive}
                         >
                             <div className="tab-icon-wrap">
                                 <Icon size={20} />
-                                {tab.badge && <span className="tab-mini-badge">{tab.badge}</span>}
                             </div>
                             <span className="tab-label">{tab.label}</span>
                             {isActive && <div className="active-indicator" />}

@@ -12,3 +12,17 @@ window.matchMedia = window.matchMedia || function() {
         removeListener: function() {}
     };
 };
+
+const origLocalStorageClear = window.localStorage.clear.bind(window.localStorage);
+window.localStorage.clear = function() {
+    origLocalStorageClear();
+    window.sessionStorage.clear();
+};
+
+beforeEach(() => {
+    window.sessionStorage.clear();
+});
+
+afterEach(() => {
+    window.sessionStorage.clear();
+});

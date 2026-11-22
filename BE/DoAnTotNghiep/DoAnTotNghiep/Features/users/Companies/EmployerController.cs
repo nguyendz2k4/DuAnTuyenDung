@@ -86,14 +86,14 @@ public class EmployerController : ControllerBase
         return MapResult(result);
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Support")]
     [HttpGet("/api/admin/employers/pending")]
     public async Task<IActionResult> GetPendingEmployers()
     {
         return Ok(await _employerService.GetPendingEmployersAsync());
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Support")]
     [HttpPut("/api/admin/employers/{id:int}/approve")]
     public async Task<IActionResult> ApproveEmployer(int id, [FromQuery] int? userId = null)
     {
@@ -101,14 +101,14 @@ public class EmployerController : ControllerBase
         return MapResult(result);
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Support")]
     [HttpPut("/api/admin/users/{userId:int}/approve-employer")]
     public Task<IActionResult> ApproveEmployerByUserId(int userId)
     {
         return ApproveEmployer(userId, userId);
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Support")]
     [HttpPut("/api/admin/employers/{id:int}/reject")]
     public async Task<IActionResult> RejectEmployer(int id, [FromQuery] int? userId = null)
     {
@@ -116,7 +116,7 @@ public class EmployerController : ControllerBase
         return MapResult(result);
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Support")]
     [HttpPut("/api/admin/users/{userId:int}/reject-employer")]
     public Task<IActionResult> RejectEmployerByUserId(int userId)
     {

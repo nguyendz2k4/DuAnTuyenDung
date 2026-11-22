@@ -1,93 +1,70 @@
-import { analyzeCv, checkHealth, improveText } from "../../services/cvAiService";
+import api from "../../services/api";
+import { analyzeCv, draftCv, improveText } from "../../services/cvAiService";
 
-describe("CV client and Python service contract", () => {
-    const originalFetch = global.fetch;
-    beforeEach(() => {
-        jest.useFakeTimers();
-        global.fetch = jest.fn();
-    });
-    afterEach(() => {
-        global.fetch = originalFetch;
-        jest.useRealTimers();
-    });
+jest.mock("../../services/api", () => ({ post: jest.fn() }));
 
-    test("sends full Studio content, language and visibility without avatar or draft mutations", async () => {
-        const document = {
-            title: "My CV", history: ["old draft"],
-            data: {
-                personal: { fullName: "An", title: "Developer", avatar: "large-base64" },
-                summary: "Built a CV editor.",
-                skills: [{ name: "React", level: "Good" }],
-                experience: [{ role: "Developer", achievements: "Delivered 3 features" }],
-                projects: [{ name: "CV editor", technologies: "React" }],
-                interests: [{ name: "Reading" }],
-            },
-            settings: { cvLanguage: "en", visibleSections: { interests: false }, fontFamily: "Inter" },
-        };
-        const before = JSON.stringify(document);
-        const result = { status: "success", analysis: { cv_score: 70 } };
-        global.fetch.mockResolvedValue({ ok: true, json: async () => result });
+beforeEach(() => jest.clearAllMocks());
 
-        expect(await analyzeCv(document)).toEqual(result);
-        const [url, request] = global.fetch.mock.calls[0];
-        expect(url).toContain("/api/process-cv");
-        const body = JSON.parse(request.body);
-        expect(body.data.projects).toEqual(document.data.projects);
-        expect(body.data.experience).toEqual(document.data.experience);
-        expect(body.data.skills).toEqual(document.data.skills);
-        expect(body.settings).toEqual({ cvLanguage: "en", visibleSections: { interests: false } });
-        expect(body.data.personal.avatar).toBeUndefined();
-        expect(body.history).toBeUndefined();
-        expect(JSON.stringify(document)).toBe(before);
-        expect(jest.getTimerCount()).toBe(0);
-    });
+test("sends relevant Studio content and JD via the authenticated API client", async () => {
+    const document = {
+        title: "My CV", history: ["old draft"],
+        data: {
+            personal: { fullName: "An", title: "Developer", avatar: "large-base64", phone: "12345", email: "a@example.com" },
+            summary: "Built a CV editor.",
+            skills: [{ name: "React", level: "Good" }],
+            projects: [{ name: "CV editor", technologies: "React" }],
+            references: [{ name: "A reference" }],
+        },
+        settings: { cvLanguage: "en", visibleSections: { interests: false }, fontFamily: "Inter" },
+    };
+    const before = JSON.stringify(document);
+    const result = { status: "success", analysis: { cv_score: 70 } };
+    api.post.mockResolvedValue(result);
+    const controller = new AbortController();
 
-    test("passes rewrite language and returns the nested Python response intact", async () => {
-        const result = { status: "success", data: {
-            original_text: "Built a tool", improved_text: "Developed a tool.",
-            suggestions: [], keywords_added: [], explanation: "Used a clear action verb.",
-        } };
-        global.fetch.mockResolvedValue({ ok: true, json: async () => result });
-        expect(await improveText("Built a tool", { context: "projects", language: "en", tone: "concise" }))
-            .toEqual(result);
-        const body = JSON.parse(global.fetch.mock.calls[0][1].body);
-        expect(body.language).toBe("en");
-        expect(body.tone).toBe("concise");
-        expect(jest.getTimerCount()).toBe(0);
-    });
+    expect(await analyzeCv(document, { jobDescription: " React experience ", signal: controller.signal })).toEqual(result);
+    expect(api.post).toHaveBeenCalledWith("/cv/analyze", {
+        data: {
+            personal: { title: "Developer" },
+            summary: document.data.summary, projects: document.data.projects, skills: document.data.skills,
+        },
+        jobDescription: "React experience",
+        contactPresence: { fullName: true, email: true, phone: true, address: false, linkedin: false },
+        referencesPresent: true,
+        settings: { cvLanguage: "en", visibleSections: { interests: false } },
+    }, { timeout: 60000, signal: controller.signal });
+    expect(JSON.stringify(document)).toBe(before);
+});
 
-    test("invalid rewrite input returns an error before calling Python", async () => {
-        expect((await improveText({ text: 123 })).status).toBe("error");
-        expect(global.fetch).not.toHaveBeenCalled();
-        expect(jest.getTimerCount()).toBe(0);
-    });
+test("sends the requested source text, tone and language to the rewrite route", async () => {
+    const result = { status: "success", data: { improved_text: "Developed a tool." } };
+    api.post.mockResolvedValue(result);
+    const request = { text: "Built a tool", context: "projects", language: "en", tone: "concise" };
+    expect(await improveText(request)).toEqual(result);
+    expect(api.post).toHaveBeenCalledWith("/cv/rewrite", expect.objectContaining(request), expect.objectContaining({ timeout: 60000 }));
+});
 
-    test("a failed service keeps the existing visibly marked demo fallback", async () => {
-        global.fetch.mockResolvedValue({ ok: false, status: 503 });
-        expect((await improveText("Built a tool")).isOfflineFallback).toBe(true);
-        expect((await analyzeCv({ data: {} })).isOfflineFallback).toBe(true);
-        expect(jest.getTimerCount()).toBe(0);
-    });
+test("passes draft notes without applying them in the client", async () => {
+    const result = { status: "success", data: { summary: "Developed a tool." } };
+    const facts = { summaryNotes: "Built a tool", language: "en", jobDescription: "Tooling" };
+    api.post.mockResolvedValue(result);
+    expect(await draftCv(facts)).toEqual(result);
+    expect(api.post).toHaveBeenCalledWith("/cv/draft", facts, expect.objectContaining({ timeout: 60000 }));
+});
 
-    test("allows AI work beyond eight seconds and cleans up after the sixty-second timeout", async () => {
-        let signal;
-        global.fetch.mockImplementation((_, request) => new Promise((resolve, reject) => {
-            signal = request.signal;
-            signal.addEventListener("abort", () => reject(new Error("timeout")));
-        }));
-        const pending = improveText("Built a tool");
-        jest.advanceTimersByTime(8000);
-        expect(signal.aborted).toBe(false);
-        jest.advanceTimersByTime(52000);
-        expect((await pending).isOfflineFallback).toBe(true);
-        expect(jest.getTimerCount()).toBe(0);
-    });
+test("preserves backend quota errors and returns actionable timeout errors", async () => {
+    const quota = { status: "error", code: "ai_monthly_limit", message: "Đã hết hạn mức AI tháng này." };
+    api.post.mockRejectedValueOnce({ response: { status: 429, data: quota } });
+    expect(await improveText({ text: "Built a tool" })).toEqual(quota);
+    api.post.mockRejectedValueOnce({ code: "ECONNABORTED" });
+    expect(await analyzeCv({ data: {} })).toMatchObject({ status: "error", code: "ai_timeout" });
+});
 
-    test("health reports connectivity and cleans up timers on network rejection", async () => {
-        global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ status: "healthy" }) });
-        expect((await checkHealth()).status).toBe("healthy");
-        global.fetch.mockRejectedValueOnce(new Error("offline"));
-        expect((await checkHealth()).status).toBe("offline");
-        expect(jest.getTimerCount()).toBe(0);
-    });
+test("skips empty requests and marks aborted work as cancelled", async () => {
+    expect(await improveText({ text: 123 })).toMatchObject({ status: "error" });
+    expect(api.post).not.toHaveBeenCalled();
+    const controller = new AbortController();
+    controller.abort();
+    api.post.mockRejectedValueOnce(new Error("cancelled"));
+    expect(await analyzeCv({ data: {} }, { signal: controller.signal })).toEqual({ status: "cancelled" });
 });

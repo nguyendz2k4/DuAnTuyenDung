@@ -1,0 +1,1222 @@
+PAGE 1
+TRƯỜNG ĐẠI HỌC VINH 
+VIỆN KỸ THUẬT VÀ CÔNG NGHỆ 
+ 
+ 
+ 
+BÁO CÁO HỌC PHẦN  
+THỰC TẬP VÀ ĐỒ ÁN TỐT NGHIỆP 
+ 
+XÂY DỰNG WEBSITE ĐĂNG TIN TUYỂN DỤNG VÀ 
+TÌM KIẾM VIỆC LÀM 
+ 
+ 
+GVHD: Ths.Phạm Trà My 
+SVTH: Võ Trung Nguyên, 225748020110046 
+ 
+ 
+ 
+ 
+Nghệ An, 11/2026  
+
+PAGE 2
+ 
+ 
+2 
+MỞ ĐẦU 
+Trong bối cảnh chuyển đổi số đang diễn ra mạnh mẽ ở nhiều lĩnh vực, thị 
+trường lao động cũng có những thay đổi rõ rệt. Các hình thức tuyển dụng truyền 
+thống như đăng báo giấy, qua trung tâm môi giới hay giới thiệu trực tiếp ngày 
+càng bộc lộ hạn chế về chi phí, thời gian và phạm vi tiếp cận. Vì vậy, ứng dụng 
+công nghệ thông tin vào quy trình tuyển dụng là một hướng đi cần thiết để giúp 
+doanh nghiệp và người tìm việc đến với nhau thuận lợi hơn. 
+Xuất phát từ nhu cầu đó, em lựa chọn thực hiện đề tài “Xây dựng website 
+đăng tin tuyển dụng và tìm kiếm việc làm”. Mục tiêu của đề tài là xây dựng một 
+nền tảng trung gian giúp nhà tuyển dụng đăng tải nhu cầu nhân sự, đồng thời giúp 
+ứng viên tìm kiếm và ứng  tuyển vào vị trí phù hợp mà không bị giới hạn bởi 
+khoảng cách địa lý. 
+Hệ thống được xây dựng với phần backend sử dụng .NET, phần giao diện 
+sử dụng React.js và cơ sở dữ liệu SQL Server. Việc tách riêng backend và 
+frontend giúp hệ thống dễ phát triển, dễ bảo trì, trong khi SQL Server đảm nhiệm 
+việc lưu trữ và truy vấn dữ liệu một cách ổn định. Website cung cấp các chức 
+năng chính gồm quản lý hồ sơ ứng viên, quản lý tin tuyển dụng, quản lý nhà tuyển 
+dụng và bộ lọc tìm kiếm việc làm theo ngành nghề, địa điểm, mức lương. 
+Do thời gian thực hiện và kinh nghiệm thực tế còn hạn chế, đồ án chắc chắn 
+vẫn còn thiếu sót. Em rất mong nhận được ý kiến đóng góp của quý Thầy, Cô để 
+sản phẩm được hoàn thiện hơn. 
+ 
+ 
+ 
+ 
+PAGE 3
+ 
+ 
+3 
+LỜI CẢM ƠN 
+Để hoàn thành đồ án này, em đã nhận được sự giúp đỡ của nhiều người, và 
+em xin được bày tỏ lòng biết ơn trước hết đến cô Phạm Trà My, người trực tiếp 
+hướng dẫn em trong học phần đồ án tốt nghiệp. Từ việc phân tích yêu cầu cho hệ 
+thống đăng tin tuyển dụng và tìm kiếm việc làm, thiết kế cơ sở dữ liệu trên SQL 
+Server, đến xây dựng API bằng .NET và giao diện bằng React.js, cô luôn theo sát, 
+góp ý đúng chỗ em còn lúng túng và định hướng để em đi đúng hướng. Nhờ vậy, 
+em không chỉ hoàn thành được sản phẩm mà còn hiểu hơn về cách một phần mềm 
+được xây dựng trong thực tế. 
+Em cũng xin c ảm ơn quý Th ầy, Cô trong Vi ện K ỹ thuật và Công ngh ệ, 
+Trường Đại học Vinh. Những kiến thức về lập trình, cơ sở dữ liệu và công nghệ 
+web mà các Thầy, Cô truyền đạt trong những năm qua chính là n ền tảng để em 
+có thể tự tin bắt tay vào thực hiện đề tài này. 
+Do kiến thức và kinh nghiệm thực tế còn hạn chế, đồ án chắc chắn vẫn còn 
+những thiếu sót. Em rất mong nhận được ý kiến đóng góp của quý Thầy, Cô để 
+em tiếp tục hoàn thiện sản phẩm và rút kinh nghiệm cho những dự án sau. 
+Em xin chân thành cảm ơn. 
+ 
+  
+PAGE 4
+ 
+ 
+4 
+ 
+MỤC LỤC 
+MỞ ĐẦU ........................................................................................................................ 2 
+LỜI CẢM ƠN ............................................................................................................... 3 
+CHƯƠNG 1. GIỚI THIỆU BÀI TOÁN ..................................................................... 6 
+1.1. Mô tả tổng quan bài toán ............................................................................ 6 
+1.2. Tìm hiểu bài toán quản lý tuyển dụng ........................................................ 7 
+1.2.1. Quản lý danh mục ngành nghề ...................................................................................................... 7 
+1.2.2. Quản lý thông tin tuyển dụng ........................................................................................................ 8 
+1.2.3. Quản lý thông tin nhà tuyển dụng ................................................................................................. 8 
+1.2.4. Quản lý hồ sơ ứng viên ................................................................................................................. 9 
+1.2.5. Quản lý thông tin ứng tuyển ......................................................................................................... 9 
+1.2.6. Quản lý phản hồi và kết quả tuyển dụng .....................................................................................10 
+1.2.7. Hỗ trợ người dùng và vận hành website .....................................................................................10 
+1.2.8. Quy trình nghiệp vụ tổng quát ....................................................................................................11 
+1.3.  Một số ứng dụng liên quan đến đề tài ...................................................... 11 
+1.4.  Các yêu cầu của hệ thống mới ................................................................. 13 
+1.4.1. Yêu cầu chức năng ......................................................................................................................13 
+1.4.2. Yêu cầu phi chức năng ................................................................................................................14 
+CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ BÀI TOÁN ......................................... 15 
+2.1. Phân tích yêu cầu và xác định các tác nhân .............................................. 15 
+2.1.1. Phân tích yêu cầu hệ thống .........................................................................................................15 
+2.1.2. Xác định các tác nhân..................................................................................................................16 
+2.2. Mô hình hoá yêu cầu ................................................................................. 18 
+2.2.1. Biểu đồ Use Case tổng quát ........................................................................................................18 
+2.2.2. Đặc tả Use Case chính ................................................................................................................19 
+2.3. Thiết kế cơ sở dữ liệu .....................................................................................................................22 
+2.4.1. Giao diện thiết kế Admin ............................................................................................................30 
+2.4.2. Giao diện thiết kế ứng viên .........................................................................................................31 
+CHƯƠNG 3. XÂY DỰNG WEBSITE ĐĂNG TIN TUYỂN DỤNG VÀ TÌM KIẾM 
+VIỆC LÀM .................................................................................................................. 32 
+3.1. Môi trường và ngôn ngữ lập trình ............................................................. 32 
+3.1.1. Ngôn ngữ PHP 8.2 và Framework Laravel 10 ............................................................................32 
+PAGE 5
+ 
+ 
+5 
+3.1.2. Hệ quản trị cơ sở dữ liệu (MySQL) ..............................................................................................32 
+3.1.2. Hệ Tích hợp Trí tuệ nhân tạo (Google Gemini API & Smart Heuristic Engine) ............................33 
+3.2. Triển khai hệ thống ................................................................................... 34 
+3.2.1. Giao diện quản trị viên ................................................................................................................34 
+3.2.2. Giao diện nhà tuyển dụng ...........................................................................................................38 
+3.2.3. Giao diện người dùng .................................................................................................................40 
+TÀI LIỆU THAM KHẢO .......................................................................................... 44 
+ 
+PAGE 6
+ 
+ 
+6 
+CHƯƠNG 1. GIỚI THIỆU BÀI TOÁN 
+Chương 1 trình bày bài toán xây dựng website đăng tin tuyển dụng và tìm 
+kiếm việc làm, xác định phạm vi phục vụ và các nghiệp vụ cần quản lý. Nội dung 
+tập trung vào mối liên hệ giữa thông tin tuyển dụng, hồ sơ ứng viên, quá trình 
+ứng tuyển và hoạt động vận hành website. Trên cơ sở đó, chương đưa ra các yêu 
+cầu đối với hệ thống và giới thiệu một số ứng dụng liên quan. 
+1.1. Mô tả tổng quan bài toán 
+Bài toán của đề tài là xây dựng một website kết nối nhà tuyển dụng có nhu 
+cầu nhân sự với ứng viên có nhu cầu tìm việc. Nhà tuyển dụng cần công bố thông 
+tin về vị trí tuyển dụng, tiếp nhận hồ sơ và phản hồi kết quả; ứng viên cần tìm 
+kiếm công việc phù hợp, chuẩn bị CV , nộp hồ sơ và theo dõi quá trình ứng tuyển. 
+Các hoạt động này cần được liên kết để thông tin giữa hai bên được cập nhật nhất 
+quán. 
+Khi tin tuyển dụng, CV và kết quả xử lý được quản lý riêng lẻ qua email, tài 
+liệu hoặc bảng tính, người phụ trách phải tổng hợp và đối chiếu dữ liệu giữa nhiều 
+nguồn. Cách tổ chức này có thể gây trùng lặp hồ sơ, bỏ sót phản hồi và khó tra 
+cứu tiến trình của từng lần ứng tuyển. Vì vậy, vấn đề đặt ra là tập trung thông tin 
+và xác định rõ trách nhiệm xử lý ở từng bước. Việc lựa chọn ứng viên và ra quyết 
+định tuyển dụng vẫn thuộc trách nhiệm của nhà tuyển dụng. 
+Website trong phạm vi đề tài phục vụ bốn tác nhân chính: Ứng viên 
+(JobSeeker), Nhà tuyển dụng (Employer), Nhân viên hỗ trợ (Support) và Quản trị 
+viên (Admin). Ứng viên và nhà tuyển dụng thực hiện các hoạt động tìm việc, 
+đăng tin và ứng tuyển. Nhân viên hỗ trợ tiếp nhận yêu cầu của người dùng, kiểm 
+duyệt nội dung và hỗ trợ vận hành theo quyền được cấp. Quản trị viên quản lý tài 
+khoản, phân quyền và giám sát hoạt động chung của hệ thống. 
+Hệ thống cần quản lý thống nhất danh mục ngành nghề, thông tin doanh 
+nghiệp, tin tuyển dụng, hồ sơ ứng viên, đơn ứng tuyển và phản hồi. Mỗi đơn ứng 
+PAGE 7
+ 
+ 
+7 
+tuyển phải gắn với một ứng viên và một tin tuyển dụng cụ thể để hai bên có thể 
+theo dõi trạng thái xử lý. Các công cụ tạo CV , đánh giá năng lực và định hướng 
+nghề nghiệp có ứng dụng AI được tích hợp để hỗ trợ ứng viên chuẩn bị hồ sơ và 
+tham khảo hướng nghề nghiệp phù hợp. 
+Phạm vi của đề tài bao gồm các nghiệp vụ trên website từ công bố nhu cầu 
+tuyển dụng đến tiếp nhận hồ sơ, cập nhật kết quả và hỗ trợ người dùng. Các hoạt 
+động quản lý nhân sự sau tuyển dụng như chấm công, tính lương và quản lý quá 
+trình làm việc tại doanh n ghiệp nằm ngoài phạm vi nghiên cứu. Phần tiếp theo 
+mô tả các nghiệp vụ cần được website hỗ trợ và mối liên hệ giữa chúng. 
+1.2. Tìm hiểu bài toán quản lý tuyển dụng 
+Các nghiệp vụ được trình bày theo từng nhóm thông tin và hoạt động xử lý 
+trên website. Trong đó, ngành nghề, tin tuyển dụng, doanh nghiệp và hồ sơ ứng 
+viên là các đối tượng dữ liệu; bốn tác nhân là những người sử dụng và xử lý dữ 
+liệu theo quyền được cấp. Cách phân chia này làm rõ thông tin cần quản lý, người 
+chịu trách nhiệm và kết quả của mỗi nghiệp vụ. 
+1.2.1. Quản lý danh mục ngành nghề 
+Danh mục ngành nghề là dữ liệu dùng chung để phân loại tin tuyển dụng và 
+hỗ trợ ứng viên tìm kiếm việc làm theo chuyên môn. Thông tin cơ bản gồm mã 
+định danh, tên ngành nghề và nội dung mô tả. Tên ngành nghề cần được sử dụng 
+thống nhất để tránh phân tán cá c tin có cùng lĩnh vực vào nhiều nhóm tương 
+đương. 
+Quản trị viên tổ chức và cập nhật danh mục phù hợp với phạm vi hoạt động 
+của website. Nhà tuyển dụng lựa chọn ngành nghề khi tạo tin, còn ứng viên sử 
+dụng danh mục làm tiêu chí lọc việc làm. Việc điều chỉnh danh mục cần bảo đảm 
+các tin tuyển dụng liên quan vẫn được phân loại đúng và có thể tra cứu. 
+PAGE 8
+ 
+ 
+8 
+1.2.2. Quản lý thông tin tuyển dụng 
+Tin tuyển dụng mô tả nhu cầu nhân sự của một doanh nghiệp. Thông tin cần 
+quản lý gồm tiêu đề vị trí, doanh nghiệp đăng tin, ngành nghề, địa điểm, hình thức 
+làm việc, số lượng cần tuyển, mức lương, mô tả công việc, yêu cầu ứng viên, 
+quyền lợi và hạn nộp hồ sơ. 
+Nhà tuyển dụng tạo và cập nhật tin thuộc phạm vi quản lý của mình. Hệ 
+thống kiểm tra các thông tin bắt buộc và điều kiện đăng tin của tài khoản. Quản 
+trị viên và nhân viên hỗ trợ kiểm tra nội dung, xử lý tin vi phạm hoặc khôi phục 
+tin theo quyền được cấp. Trạng thái hiển thị và hạn nộp hồ sơ giúp xác định tin 
+có thể tiếp tục tiếp nhận ứng tuyển hay không. 
+Ứng viên tìm kiếm và lọc danh sách tin theo nhu cầu, xem mô tả công việc 
+cùng thông tin doanh nghiệp trước khi quyết định ứng tuyển. Khi nhu cầu tuyển 
+dụng thay đổi hoặc kết thúc, nhà tuyển dụng cần cập nhật tin để thông tin công 
+bố phù hợp với tình trạng tuyển dụng. 
+1.2.3. Quản lý thông tin nhà tuyển dụng 
+Nhà tuyển dụng là người đại diện doanh nghiệp sử dụng website để đăng tin 
+và xử lý hồ sơ ứng tuyển. Hồ sơ nhà tuyển dụng gồm thông tin tài khoản, tên 
+doanh nghiệp, lĩnh vực hoạt động, quy mô, địa chỉ, thông tin liên hệ, website và 
+nội dung giới thiệu. Hồ sơ doanh nghiệp được liên kết với các tin do tài khoản đó 
+đăng tải. 
+Sau khi đăng ký, nhà tuyển dụng bổ sung thông tin doanh nghiệp để phục 
+vụ việc xét duyệt tài khoản. Quản trị viên hoặc nhân viên hỗ trợ kiểm tra hồ sơ 
+và phê duyệt hoặc từ chối theo quy trình của hệ thống. Kết quả xét duyệt quyết 
+định khả năng sử dụng các chức năng dành cho nhà tuyển dụng. 
+Nhà tuyển dụng chịu trách nhiệm cập nhật thông tin doanh nghiệp và quản 
+lý hoạt động tuyển dụng của mình. Nhân viên hỗ trợ hướng dẫn bổ sung hồ sơ, 
+tiếp nhận phản ánh và xử lý các vấn đề trong phạm vi được phân công; quản trị 
+PAGE 9
+ 
+ 
+9 
+viên giám sát và xử lý các vấn đề về quyền truy cập, tài khoản và vận hành hệ 
+thống. 
+1.2.4. Quản lý hồ sơ ứng viên 
+Ứng viên là người sử dụng website để tìm kiếm việc làm và gửi hồ sơ đến 
+nhà tuyển dụng. Hồ sơ ứng viên gồm họ tên, thông tin liên hệ, học vấn, kinh 
+nghiệm, kỹ năng và CV . Ứng viên tạo, tải lên hoặc cập nhật hồ sơ của mình để 
+chuẩn bị cho việc ứng tuyển. 
+Website hỗ trợ ứng viên tìm kiếm và lưu việc làm quan tâm, lựa chọn CV 
+khi nộp hồ sơ và theo dõi các lần ứng tuyển. Các công cụ đánh giá năng lực, định 
+hướng nghề nghiệp cung cấp thông tin tham khảo giúp ứng viên xem xét hướng 
+phát triển và lựa chọn công v iệc. Kết quả từ công cụ hỗ trợ không thay thế việc 
+đánh giá của nhà tuyển dụng. 
+Hồ sơ ứng viên thể hiện thông tin của người tìm việc, còn đơn ứng tuyển ghi 
+nhận một lần người đó nộp hồ sơ vào một tin tuyển dụng cụ thể. Một ứng viên có 
+thể ứng tuyển nhiều vị trí; mỗi lần ứng tuyển cần được theo dõi riêng để tránh 
+nhầm lẫn về doanh nghiệp tiếp nhận và kết quả xử lý. 
+1.2.5. Quản lý thông tin ứng tuyển 
+Đơn ứng tuyển liên kết ứng viên, tin tuyển dụng và CV được sử dụng khi 
+nộp hồ sơ. Thông tin cần lưu gồm người ứng tuyển, vị trí ứng tuyển, thông tin 
+liên hệ, CV hoặc hồ sơ đính kèm, thư ứng tuyển nếu có, thời điểm nộp và trạng 
+thái xử lý. Đây là cơ sở để n hà tuyển dụng xem hồ sơ và ứng viên theo dõi kết 
+quả. 
+Quy trình bắt đầu khi ứng viên đăng nhập, chọn một tin còn tiếp nhận hồ sơ, 
+kiểm tra thông tin cá nhân và gửi CV phù hợp. Hệ thống kiểm tra dữ liệu, ghi 
+nhận đơn ứng tuyển và đưa hồ sơ vào danh sách quản lý của nhà tuyển dụng phụ 
+trách tin đó. Trường hợp dữ liệu chưa hợp lệ, ứng viên được yêu cầu điều chỉnh 
+trước khi hoàn tất việc gửi hồ sơ. 
+PAGE 10
+ 
+ 
+10 
+Nhà tuyển dụng xem CV , đánh giá mức độ phù hợp và cập nhật trạng thái 
+theo tiến độ xử lý, chẳng hạn tiếp nhận, mời phỏng vấn, chấp nhận hoặc từ chối. 
+Mỗi trạng thái gắn với đúng đơn ứng tuyển, không áp dụng chung cho mọi vị trí 
+mà ứng viên đã nộp. Khi kết quả thay đổi, thông tin cần được cập nhật để hai bên 
+theo dõi thống nhất. 
+1.2.6. Quản lý phản hồi và kết quả tuyển dụng 
+Phản hồi tuyển dụng là nội dung nhà tuyển dụng gửi cho ứng viên liên quan 
+đến một đơn ứng tuyển, chẳng hạn yêu cầu bổ sung hồ sơ, trao đổi về vị trí, thông 
+tin phỏng vấn hoặc kết quả xét tuyển. Nội dung phản hồi cần xác định được người 
+gửi, người nhận, thời điểm gửi và đơn ứng tuyển liên quan. 
+Nhà tuyển dụng căn cứ kết quả xem xét hồ sơ để phản hồi và cập nhật trạng 
+thái tương ứng. Ứng viên tra cứu nội dung phản hồi, trả lời các yêu cầu cần thiết 
+và tiếp tục theo dõi kết quả. Việc liên kết phản hồi với đơn ứng tuyển giúp tránh 
+nhầm lẫn khi cùng một ứng viên trao đổi với nhiều doanh nghiệp hoặc ứng tuyển 
+nhiều vị trí. 
+1.2.7. Hỗ trợ người dùng và vận hành website 
+Ngoài hoạt động tuyển dụng, website cần tiếp nhận các yêu cầu hỗ trợ về tài 
+khoản, hồ sơ, tin đăng và thao tác sử dụng. Mỗi yêu cầu cần ghi nhận người liên 
+hệ, nội dung trao đổi, thời điểm phát sinh và tình trạng xử lý để nhân viên hỗ trợ 
+theo dõi xuyên suốt quá trình giải quyết. 
+Nhân viên hỗ trợ tiếp nhận hội thoại được chuyển đến, trao đổi với người 
+dùng và cập nhật kết quả xử lý. Tác nhân này còn tham gia xét duyệt nhà tuyển 
+dụng, kiểm duyệt tin và quản lý bài viết hướng dẫn theo quyền được cấp. Những 
+trường hợp vượt quá quyền xử lý cần được chuyển cho quản trị viên. 
+Quản trị viên quản lý tài khoản, phân quyền, danh mục và các chức năng 
+quản trị chung; đồng thời có thể thực hiện các nghiệp vụ hỗ trợ, kiểm duyệt và 
+theo dõi thống kê vận hành. Quyền quản trị tài khoản và cấu hình hệ thống cần 
+PAGE 11
+ 
+ 
+11 
+được phân biệt với quyền hỗ trợ người dùng. Hai tác nhân này phục vụ việc vận 
+hành website; quyết định tuyển dụng đối với từng hồ sơ thuộc về nhà tuyển dụng. 
+1.2.8. Quy trình nghiệp vụ tổng quát 
+Các nghiệp vụ trên được liên kết thành quy trình từ chuẩn bị thông tin đến 
+xử lý kết quả. Quy trình chính gồm các bước sau: 
+Bước 1. Chuẩn bị tài khoản và dữ liệu: Quản trị viên tổ chức danh mục dùng 
+chung; ứng viên hoàn thiện hồ sơ cá nhân; nhà tuyển dụng bổ sung hồ sơ doanh 
+nghiệp và được xét duyệt theo quy định của hệ thống. 
+Bước 2. Công bố nhu cầu tuyển dụng: Nhà tuyển dụng tạo tin với các thông 
+tin cần thiết. Quản trị viên hoặc nhân viên hỗ trợ thực hiện kiểm duyệt, xử lý nội 
+dung theo quyền được cấp để duy trì chất lượng thông tin công bố. 
+Bước 3. Tìm việc và ứng tuyển: Ứng viên tìm kiếm vị trí phù hợp, xem thông 
+tin doanh nghiệp và gửi hồ sơ. Hệ thống ghi nhận đơn ứng tuyển, liên kết hồ sơ 
+với tin tuyển dụng và nhà tuyển dụng tiếp nhận. 
+Bước 4. Xử lý và phản hồi: Nhà tuyển dụng xem xét hồ sơ, cập nhật trạng 
+thái và trao đổi với ứng viên. Ứng viên theo dõi kết quả của từng lần ứng tuyển 
+và phản hồi khi có yêu cầu. 
+Bước 5. Hỗ trợ và theo dõi hoạt động: Nhân viên hỗ trợ giải quyết yêu cầu 
+của người dùng trong suốt quá trình sử dụng. Quản trị viên giám sát tài khoản, dữ 
+liệu và các vấn đề vận hành để duy trì hoạt động của website. 
+1.3.  Một số ứng dụng liên quan đến đề tài 
+Trang web TopCV .vn: Nền tảng tuyển dụng và tạo CV trực tuyến hàng đầu 
+tại Việt Nam, hỗ trợ hiệu quả việc kết nối nhà tuyển dụng với ứng viên. TopCV 
+cho phép ứng viên tạo CV chuyên nghiệp từ các mẫu có sẵn, tìm kiếm việc làm 
+và nộp hồ sơ nhanh chóng, đồng thời cung cấp cho nhà tuyển dụng các công cụ 
+quản lý tin đăng và sàng lọc ứng viên. 
+PAGE 12
+ 
+ 
+12 
+ 
+Hình 1.1. Giao diện hệ thống TopCV 
+Trang web Vieclam24h.vn: Đây là một trong những trang web tìm kiếm việc 
+làm lâu đời và uy tín t ại Việt Nam. Vieclam24h.vn cung c ấp một cơ sở dữ liệu 
+lớn về các vị trí tuyển dụng đa dạng từ nhiều ngành nghề và công ty khác nhau, 
+đồng thời cung cấp các công cụ tìm kiếm nâng cao và tư vấn nghề nghiệp cho cả 
+ứng viên và nhà tuyển dụng. 
+ 
+Hình 1.2. Giao diện hệ thống Vieclam24h.vn  
+
+PAGE 13
+ 
+ 
+13 
+1.4.  Các yêu cầu của hệ thống mới 
+1.4.1. Yêu cầu chức năng 
+Tác nhân Nhóm chức năng Yêu cầu 
+Ứng viên Tài khoản và CV Đăng ký, đăng nhập; quản lý hồ sơ cá nhân; tạo, tải lên và cập nhật CV . 
+Ứng viên Tìm việc và ứng tuyển Tìm kiếm, lọc và lưu việc làm; nộp hồ sơ; theo dõi trạng thái và phản hồi theo từng lần ứng tuyển. 
+Ứng viên Công cụ nghề nghiệp Thực hiện đánh giá năng lực, định hướng nghề nghiệp và tham khảo gợi ý hỗ trợ lựa chọn công việc. 
+Nhà tuyển 
+dụng 
+Hồ sơ doanh 
+nghiệp 
+Đăng ký, bổ sung thông tin công ty; theo dõi kết quả 
+xét duyệt tài khoản và cập nhật hồ sơ doanh nghiệp. 
+Nhà tuyển 
+dụng Tin tuyển dụng Tạo, sửa và quản lý tin thuộc doanh nghiệp; cập nhật yêu cầu công việc và tình trạng tuyển dụng. 
+Nhà tuyển 
+dụng Hồ sơ ứng tuyển Xem CV gửi đến tin của mình; đánh giá, cập nhật trạng thái và phản hồi cho ứng viên. 
+Ứng viên và 
+nhà tuyển dụng Liên hệ hỗ trợ Gửi yêu cầu hoặc phản ánh, trao đổi với bộ phận hỗ trợ và theo dõi kết quả xử lý. 
+Nhân viên hỗ 
+trợ Tiếp nhận yêu cầu Tiếp nhận hội thoại, trả lời người dùng và cập nhật tình trạng xử lý yêu cầu hỗ trợ. 
+Nhân viên hỗ 
+trợ Kiểm duyệt Xét duyệt hồ sơ nhà tuyển dụng; kiểm tra, cảnh báo và xử lý tin tuyển dụng theo quyền được cấp. 
+Nhân viên hỗ 
+trợ 
+Nội dung và tra 
+cứu 
+Quản lý bài viết hướng dẫn; tra cứu thông tin tài 
+khoản và thống kê phục vụ công việc hỗ trợ. 
+Quản trị viên Tài khoản và phân quyền Quản lý tài khoản, vai trò và quyền truy cập; thực hiện các thao tác quản trị dành riêng cho Admin. 
+PAGE 14
+ 
+ 
+14 
+Tác nhân Nhóm chức năng Yêu cầu 
+Quản trị viên Quản trị và giám sát Quản lý danh mục, gói dịch vụ; theo dõi thống kê; thực hiện nghiệp vụ hỗ trợ, kiểm duyệt và xử lý vấn đề vận hành. 
+1.4.2. Yêu cầu phi chức năng 
+Bên cạnh các yêu cầu chức năng mô tả những gì hệ thống cần thực hiện, yêu 
+cầu phi chức năng tập trung vào vi ệc xác định chất lượng, hiệu suất và tính ổn 
+định của hệ thống. Dưới đây là các yêu cầu phi chức năng chính của hệ thống: 
+- Hệ thống phải tuân thủ các quy tắc về bảo mật và quyền riêng tư dữ liệu 
+của người dùng; 
+- Hệ thống phải ghi l ại nhật ký chi tiết về các hoạt động để phục vụ việc 
+kiểm tra khi cần; 
+- Các thao tác xử lý phức tạp nên hoàn thành trong thời gian chấp nhận được; 
+- Hệ thống phải hỗ trợ một số lượng lớn người dùng đ ồng thời mà không 
+giảm hiệu suất đáng kể; 
+- Giao diện phải trực quan, sạch sẽ và nhất quán trên tất cả các màn hình; 
+- Hệ thống nên tương thích t ốt trên nhiều loại thiết bị và trình duy ệt khác 
+nhau; 
+- Hệ thống phải có cơ chế sao lưu dữ liệu tự động và có thể khôi phục hoàn 
+toàn dữ liệu trong trường hợp xảy ra sự cố lớn trong một khoảng thời gian nhất 
+định.  
+PAGE 15
+ 
+ 
+15 
+CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ BÀI TOÁN  
+Chương 2 trình bày việc phân tích yêu cầu, xác định bốn tác nhân và mô 
+hình hóa các nghiệp vụ của website đăng tin tuyển dụng và tìm kiếm việc làm. 
+Nội dung làm rõ chức năng, quyền truy cập và quan hệ giữa các thành phần dữ 
+liệu, từ đó làm cơ sở cho việc thiết kế và triển khai hệ thống. 
+2.1. Phân tích yêu cầu và xác định các tác nhân 
+2.1.1. Phân tích yêu cầu hệ thống 
+Hệ thống quản lý ứng viên và tuyển dụng trực tuyến được xây dựng nhằm 
+hỗ trợ doanh nghiệp trong việc lưu trữ, tra cứu và quản lý thông tin tuyển dụng 
+một cách khoa học, chính xác và hiệu quả. Thông qua hệ thống, các hoạt động 
+như đăng tin tuyển dụng, tiếp nhận hồ sơ ứng viên, theo dõi tiến trình tuyển dụng 
+và phản hồi kết quả được thực hiện tập trung trên một nền tảng thống nhất, góp 
+phần nâng cao hiệu quả và tính chuyên nghiệp trong công tác tuyển dụng. 
+Hệ thống website hỗ trợ tìm kiếm việc làm được xây dựng để hỗ trợ việc tổ 
+chức và quản lý thông tin tuyển dụng, thông tin ứng viên một cách hiệu quả, minh 
+bạch và dễ dàng. Dựa trên phân tích yêu cầu, các chức năng được chia thành các 
+sprint nhằm hoàn thiện từng phần của hệ thống, từ quản lý dữ liệu cơ bản đến các 
+chức năng nghiệp vụ. 
+ 
+ 
+STT Nội dung Mục đích 
+1 Quản lý tài khoản 
+Quản lý thông tin tài khoản của bốn vai trò: Ứng viên, Nhà 
+tuyển dụng, Nhân viên hỗ trợ và Quản trị viên. Quyền tra cứu 
+phục vụ hỗ trợ được phân biệt với quyền quản trị tài khoản. 
+PAGE 16
+ 
+ 
+16 
+STT Nội dung Mục đích 
+2 Quản lý danh mục 
+Cho phép Quản trị viên quản lý các danh mục dùng chung 
+của hệ thống như: Ngành nghề, Địa điểm, Loại hình công 
+việc... 
+3 Quản lý đăng tin 
+Nhà tuyển dụng tạo và cập nhật tin của mình. Quản trị viên 
+và nhân viên hỗ trợ kiểm duyệt, cảnh báo và xử lý tin theo 
+quyền được cấp. 
+4 Quản lý hồ sơ ứng tuyển Cho phép Ứng viên tạo/tải lên CV . Cho phép Nhà tuyển dụng tìm kiếm, xem và quản lý các hồ sơ ứng tuyển vào tin đăng của mình. 
+5 Quản lý gói dịch vụ Quản trị viên quản lý gói dịch vụ; nhà tuyển dụng sử dụng các dịch vụ phù hợp với nhu cầu và quyền của tài khoản. 
+6 Quản lý liên hệ 
+Ứng viên và nhà tuyển dụng gửi yêu cầu. Nhân viên hỗ trợ 
+tiếp nhận, trao đổi và cập nhật kết quả; quản trị viên giám sát, 
+xử lý các trường hợp vượt quyền hỗ trợ. 
+7 Thống kê Cung cấp các báo cáo, thống kê cơ bản về: số lượng tài khoản mới, số lượng tin đăng, số lượng hồ sơ ứng tuyển... 
+8 Phân quyền 
+Phân quyền theo bốn vai trò Admin, Support, Employer và 
+JobSeeker; giới hạn chức năng và dữ liệu theo trách nhiệm 
+của từng tác nhân. 
+ 
+2.1.2. Xác định các tác nhân 
+Hệ thống bao gồm bốn tác nhân chính: Ứng viên (JobSeeker), Nhà tuyển 
+dụng (Employer), Nhân viên hỗ trợ (Support) và Quản trị viên (Admin). Chức 
+năng và trách nhiệm của từng tác nhân được xác định như sau: 
+Ứng viên: Đăng ký, đăng nhập và quản lý hồ sơ cá nhân; tạo hoặc tải lên CV; 
+tìm kiếm, lưu việc làm và nộp hồ sơ; theo dõi trạng thái ứng tuyển và phản hồi 
+của nhà tuyển dụng; sử dụng công cụ đánh giá năng lực, định hướng nghề nghiệp 
+và gửi yêu cầu hỗ trợ khi cần. 
+PAGE 17
+ 
+ 
+17 
+Nhà tuyển dụng: Đăng ký và hoàn thiện hồ sơ doanh nghiệp để được xét 
+duyệt; quản lý thông tin công ty và các tin tuyển dụng của mình; tiếp nhận, xem 
+xét hồ sơ ứng tuyển, cập nhật trạng thái, trao đổi và phản hồi kết quả cho ứng 
+viên; liên hệ bộ phận hỗ trợ khi phát sinh vấn đề. 
+Nhân viên hỗ trợ: Tiếp nhận và phản hồi yêu cầu của người dùng; theo dõi 
+hội thoại, cập nhật tình trạng xử lý; tham gia xét duyệt nhà tuyển dụng, kiểm 
+duyệt tin tuyển dụng, quản lý bài viết hướng dẫn và tra cứu thông tin cần thiết 
+theo quyền được cấp. Các thao tác quản trị tài khoản dành riêng cho quản trị viên 
+không thuộc quyền của nhân viên hỗ trợ. 
+Quản trị viên: Quản lý tài khoản và quyền truy cập, tổ chức danh mục dùng 
+chung, quản lý gói dịch vụ và theo dõi thống kê hoạt động. Quản trị viên có thể 
+thực hiện các nghiệp vụ hỗ trợ, xét duyệt nhà tuyển dụng, kiểm duyệt tin và quản 
+lý nội dung; đồng thời chịu trách nhiệm xử lý các vấn đề vượt quá quyền của nhân 
+viên hỗ trợ. 
+PAGE 18
+ 
+ 
+18 
+2.2. Mô hình hoá yêu cầu 
+2.2.1. Biểu đồ Use Case tổng quát 
+Biểu đồ mô tả các nhóm chức năng của bốn tác nhân: ứng viên, nhà tuyển 
+dụng, nhân viên hỗ trợ và quản trị viên. Quan hệ kế thừa thể hiện quản trị viên có 
+các quyền nghiệp vụ của nhân viên hỗ trợ, bên cạnh các chức năng quản trị riêng. 
+ 
+Hình 2.1. Biểu đồ Use Case tổng quát với bốn tác nhân 
+
+PAGE 19
+ 
+ 
+19 
+2.2.2. Đặc tả Use Case chính 
+2.2.2.1. Đặc tả Use Case: Quản lý đăng tin (Đăng tin tuyển dụng) 
+Tên Use Case Đăng tin tuyển dụng 
+Tác nhân Nhà tuyển dụng 
+Mục đích Tạo mới một tin tuyển dụng để tìm kiếm ứng viên tiềm năng. 
+Tiền điều kiện - Nhà tuyển dụng đã đăng nhập vào hệ thống. 
+- Tài khoản ở trạng thái hoạt động (không bị khóa). 
+Luồng s ự kiện 
+chính 
+1. Nhà tuy ển d ụng ch ọn menu " Chức năng " -> ch ọn 
+"Tạo bài tuyển dụng". 
+2. Hệ thống hiển thị biểu mẫu (Form) nhập thông tin. 
+3. Nhà tuyển dụng nhập các thông tin b ắt buộc: Tiêu đề, 
+Danh mục ngành ngh ề, Mức lương, Đ ịa điểm, Mô t ả 
+công việc, Yêu cầu ứng viên, Hạn nộp hồ sơ. 
+4. Nhà tuyển dụng nhấn nút "Đăng bài". 
+5. Hệ thống kiểm tra tính hợp lệ của dữ liệu (các trường 
+bắt buộc không được để trống, ngày hết hạn phải sau 
+ngày hiện tại). 
+6. Hệ thống lưu thông tin vào bảng jobs_post trong cơ sở 
+dữ liệu. 
+7. Hệ thống hiển thị thông báo "Đăng tin thành công"  
+Luồng ngoại lệ - Tại bước 5: N ếu dữ liệu nhập thiếu hoặc sai đ ịnh dạng -> 
+Hệ thống báo lỗi cụ thể tại trường tương ứng và yêu cầu nhập 
+lại. 
+- Tại bước 6: Nếu lỗi kết nối CSDL -> Hệ thống báo "Có lỗi 
+PAGE 20
+ 
+ 
+20 
+xảy ra, vui lòng thử lại sau". 
+Hậu điều kiện Tin tuyển dụng mới được tạo và hiển thị trên trang chủ (hoặc 
+ở trạng thái chờ duyệt tùy cấu hình). 
+ 
+2.2.2.2. Đặc tả Use Case: Ứng tuyển (Nộp hồ sơ) 
+Tên Use Case Ứng tuyển việc làm 
+Tác nhân Người ứng tuyển (Ứng viên) 
+Mục đích Gửi hồ sơ năng lực (CV) vào một vị trí công việc cụ thể. 
+Tiền điều kiện - Ứng viên đã đăng nhập hệ thống. 
+- Ứng viên đang xem chi tiết một tin tuyển dụng. 
+Luồng s ự kiện 
+chính 
+1. Tại trang chi ti ết việc làm, Ứng viên nh ấn nút "Ứng 
+tuyển ngay". 
+2. Hệ thống hiển thị Popup/Form nộp hồ sơ. 
+3. Ứng viên ch ọn phương th ức n ộp: T ải lên CV m ới 
+(PDF/Word) hoặc Chọn CV đã lưu trên hệ thống. 
+4. Ứng viên nhập lời nhắn (Cover Letter) cho nhà tuy ển 
+dụng (tùy chọn) và nhấn "Gửi hồ sơ". 
+5. Hệ thống upload file CV (nếu có) và lưu thông tin vào 
+bảng applications. 
+6. Hệ thống cập nhật trạng thái hồ sơ là "Chờ duyệt". 
+7. Hệ thống thông báo "Ứng tuyển thành công". 
+Luồng ngoại lệ - Ứng viên chưa đăng nh ập -> Hệ thống yêu cầu đăng nhập 
+trước khi ứng tuyển. 
+PAGE 21
+ 
+ 
+21 
+- File CV quá dung lượng cho phép hoặc sai định dạng -> Hệ 
+thống báo lỗi. 
+- Ứng viên đã n ộp hồ sơ cho tin này r ồi -> Hệ thống thông 
+báo "Bạn đã ứng tuyển vị trí này, vui lòng chờ phản hồi". 
+Hậu điều kiện Thông tin ứng tuyển xuất hiện trong trang qu ản lý c ủa Nhà 
+tuyển dụng. 
+2.2.2.3. Đặc tả Use Case: Quản lý tài khoản 
+Tên Use Case Quản lý tài khoản người dùng 
+Tác nhân Quản trị viên (Admin) 
+Mục đích Xem danh sách, tìm kiếm và khóa/mở khóa tài khoản thành 
+viên. 
+Tiền điều kiện Admin đã đăng nhập vào trang quản trị (Dashboard). 
+Luồng s ự kiện 
+chính 
+1. Admin chọn menu "Chức năng" -> chọn "Quản lý 
+người dùng". 
+2. Hệ thống truy xu ất dữ liệu từ bảng users và hi ển thị 
+danh sách (bao g ồm ID, Tên, Email, Vai trò, Tr ạng 
+thái). 
+3. Admin tìm kiếm tài khoản theo Email hoặc Tên. 
+4. Admin chọn một tài khoản và nhấn nút "Xoá". 
+5. Hệ thống hiển thị hộp thoại xác nhận. 
+6. Admin chọn "Đồng ý". 
+Luồng ngoại lệ - Không tìm thấy tài khoản cần tìm -> Hệ thống báo "Không 
+có dữ liệu". 
+PAGE 22
+ 
+ 
+22 
+Hậu điều kiện Trạng thái tài khoản của người dùng thay đổi, người dùng bị 
+xóa sẽ không thể đăng nhập được nữa. 
+ 
+2.3. Thiết kế cơ sở dữ liệu 
+Bảng 1. Bảng users (Tài khoản người dùng & Doanh nghiệp) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+fullname varchar(255) Họ và tên ngư ời dùng / 
+Người đại diện 
+email varchar(255) Email đăng nh ập h ệ thống 
+(Duy nhất) 
+email_verified_at timestamp Thời điểm xác thực email 
+password varchar(255) Mật khẩu đã mã hóa Bcrypt 
+image varchar(255) Ảnh đại diện cá nhân / Logo 
+doanh nghiệp 
+company_name varchar(255) Tên pháp lý ho ặc thương 
+hiệu công ty 
+province varchar(255) Tỉnh / Thành phố trụ sở công 
+ty 
+district varchar(255) Quận / Huyện trụ sở công ty 
+wards varchar(255) Phường / Xã trụ sở công ty 
+location_detail varchar(255) Địa ch ỉ cụ thể (Số nhà, tên 
+đường) 
+company_website varchar(255) Đường dẫn website công ty 
+company_description mediumtext Mô t ả chi ti ết gi ới thi ệu v ề 
+doanh nghiệp 
+company_size varchar(100) Quy mô nhân s ự (VD: 50 -
+100 nhân viên) 
+company_industry varchar(150) Lĩnh vực hoạt động sản xuất 
+/ dịch vụ 
+company_cover varchar(255) Ảnh bìa trang thương hi ệu 
+công ty 
+company_facebook varchar(255) Liên kết Fanpage Facebook 
+mobile varchar(255) Số điện thoại liên hệ 
+role 
+Tham chiếu vai trò 
+Bốn vai trò: Admin, Support, 
+Employer, JobSeeker. Phân 
+quyền được triển khai qua các 
+bảng vai trò của ASP.NET 
+Identity. 
+status tinyint Trạng thái (1: Ho ạt động, 0: 
+PAGE 23
+ 
+ 
+23 
+Chờ duyệt, 2: Khóa) 
+remember_token varchar(100) Token ghi nhớ đăng nhập 
+created_at timestamp Thời điểm tạo tài khoản 
+updated_at timestamp Thời điểm cập nhật thông tin 
+gần nhất 
+ 
+Bảng 2. Bảng jobs (Tin tuyển dụng việc làm) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+title varchar(255) Tiêu đề vị trí công vi ệc cần 
+tuyển 
+career_id bigint unsigned Khóa ngoại, mã ngành ngh ề 
+(liên kết careers.id) 
+job_type_id bigint unsigned Khóa ngo ại, hình th ức làm 
+việc (liên kết job_types.id) 
+user_id bigint unsigned Khóa ngoại, tài kho ản NTD 
+đăng tin (liên kết users.id) 
+vacancy int Số lượng nhân sự cần tuyển 
+salary varchar(255) Mức thu nh ập / Lương th ỏa 
+thuận 
+job_level text Cấp b ậc v ị trí tuy ển (Nhân 
+viên, Quản lý,...) 
+description mediumtext Mô tả chi tiết nội dung công 
+việc (JD) 
+benefits mediumtext Chế độ đãi ngộ và quyền lợi 
+ứng viên 
+responsibility mediumtext Trách nhi ệm và nghĩa v ụ 
+công việc 
+qualifications mediumtext Yêu c ầu chuyên môn, k ỹ 
+năng, kinh nghiệm 
+keywords text Từ khóa công việc hỗ trợ tìm 
+kiếm và AI Match 
+experience varchar(255) Yêu cầu số năm kinh nghiệm 
+làm việc 
+company_name varchar(255) Tên doanh nghi ệp tuy ển 
+dụng 
+province varchar(255) Tỉnh / Thành phố làm việc 
+district varchar(255) Quận / Huyện làm việc 
+wards varchar(255) Phường / Xã làm việc 
+location_detail varchar(255) Địa chỉ cụ thể nơi làm việc 
+company_website varchar(255) Đường d ẫn website doanh 
+nghiệp 
+expiration_date date Hạn chót nh ận h ồ sơ ứng 
+tuyển 
+PAGE 24
+ 
+ 
+24 
+status int Trạng thái tin (1: Đang 
+tuyển, 0: Ch ờ duyệt, 2: 
+Khóa) 
+isFeatured int Đánh dấu tin việc làm nổi bật 
+(1: Nổi bật, 0: Thường) 
+created_at timestamp Thời đi ểm đăng tin tuy ển 
+dụng 
+updated_at timestamp Thời điểm cập nhật tin tuyển 
+dụng 
+ 
+Bảng 3. Bảng job_applications (Đơn ứng tuyển & Quản lý phễu phỏng vấn ATS) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+job_id bigint unsigned Khóa ngoại, mã việc làm ứng 
+tuyển (liên kết jobs.id) 
+user_id bigint unsigned Khóa ngoại, mã ứng viên nộp 
+hồ sơ (liên kết users.id) 
+employer_id bigint unsigned Khóa ngo ại, mã NTD ti ếp 
+nhận hồ sơ (liên kết users.id) 
+applied_date timestamp Thời đi ểm n ộp đơn ứng 
+tuyển 
+viewed_at timestamp Thời điểm NTD m ở xem hồ 
+sơ lần đầu 
+ai_match_score tinyint unsigned Điểm đánh giá đ ộ phù h ợp 
+của AI (0 - 100%) 
+ai_match_data text Dữ liệu JSON chi ti ết phân 
+tích điểm mạnh từ AI 
+interview_date timestamp Ngày giờ hẹn lịch phỏng vấn 
+interview_type varchar(50) Hình thức phỏng vấn (Online 
+/ Trực tiếp) 
+interview_location varchar(255) Địa chỉ văn phòng PV ho ặc 
+link Google Meet/Zoom 
+interview_contact varchar(255) Thông tin ngư ời liên h ệ 
+phỏng vấn 
+interview_notes text Ghi chú d ặn dò ứng viên 
+trước khi phỏng vấn 
+cv_path varchar(255) Đường dẫn file CV đính kèm 
+resume_id bigint unsigned Khóa ngo ại, mã CV Online 
+nếu nộp bằng CV Builder 
+cv_type varchar(20) Loại hồ sơ nộp (online ho ặc 
+upload) 
+status tinyint Trạng thái phễu ATS (0: Chờ 
+duyệt, 1: Ti ếp nh ận, 2: M ời 
+PV , 3: Đã tuyển, 4: Từ chối) 
+PAGE 25
+ 
+ 
+25 
+created_at timestamp Thời đi ểm t ạo h ồ sơ ứng 
+tuyển 
+updated_at timestamp Thời điểm cập nhật trạng thái 
+ 
+Bảng 4. Bảng resumes (Hồ sơ CV trực tuyến (TopWork CV Builder)) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+user_id bigint unsigned Khóa ngo ại, ngư ời s ở hữu 
+CV (liên kết users.id) 
+title varchar(255) Tên hồ sơ CV (VD: CV L ập 
+trình viên Fullstack) 
+fullname varchar(255) Họ và tên hi ển thị trên mẫu 
+CV 
+candidate_title varchar(255) Chức danh nghề nghiệp hiển 
+thị 
+email varchar(255) Email liên hệ trên CV 
+phone varchar(50) Số điện tho ại hi ển th ị trên 
+CV 
+birthday varchar(50) Ngày sinh của ứng viên 
+gender varchar(20) Giới tính (Nam, Nữ, Khác) 
+address varchar(255) Địa chỉ nơi cư trú hiển thị 
+website varchar(255) Đường dẫn Website cá nhân / 
+Portfolio / LinkedIn 
+avatar varchar(255) Ảnh chân dung đ ại diện trên 
+mẫu CV 
+theme_color varchar(50) Mã màu thiết kế chủ đạo 
+template varchar(50) Mã giao di ện m ẫu CV 
+(modern, elegant, 
+minimal,...) 
+objective text Mục tiêu nghề nghiệp c ủa 
+ứng viên 
+experience_data longtext Dữ liệu JSON kinh nghi ệm 
+làm việc 
+education_data longtext Dữ liệu JSON quá trình h ọc 
+vấn và bằng cấp 
+skills_data longtext Dữ liệu JSON danh sách k ỹ 
+năng chuyên môn 
+projects_data longtext Dữ liệu JSON các dự án thực 
+tế đã thực hiện 
+certifications_data longtext Dữ liệu JSON chứng chỉ, giải 
+thưởng 
+is_default tinyint(1) Đánh dấu CV chính mặc định 
+(1: Có, 0: Không) 
+created_at timestamp Thời điểm tạo hồ sơ CV 
+PAGE 26
+ 
+ 
+26 
+updated_at timestamp Thời điểm cập nhật hồ sơ gần 
+nhất 
+ 
+Bảng 5. Bảng careers (Danh mục ngành nghề) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+name varchar(255) Tên danh mục ngành nghề 
+status tinyint Trạng thái hi ển th ị (1: Ho ạt 
+động, 0: Tạm dừng) 
+isPopular tinyint Ngành hot / phổ biến (1: Phổ 
+biến, 0: Thường) 
+created_at timestamp Thời điểm tạo danh mục 
+updated_at timestamp Thời đi ểm c ập nh ật danh 
+mục 
+ 
+Bảng 6. Bảng job_types (Hình thức làm việc) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+name varchar(255) Tên hình th ức (Toàn th ời 
+gian, Bán th ời gian, 
+Remote,...) 
+status tinyint Trạng thái hoạt động (1: Hoạt 
+động, 0: Khóa) 
+created_at timestamp Thời điểm tạo 
+updated_at timestamp Thời điểm cập nhật 
+ 
+Bảng 7. Bảng saved_jobs (Việc làm đã lưu) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+job_id bigint unsigned Khóa ngo ại, mã vi ệc làm 
+được lưu (liên kết jobs.id) 
+user_id bigint unsigned Khóa ngoại, mã ứng viên lưu 
+việc làm (liên kết users.id) 
+created_at timestamp Thời điểm lưu tin việc làm 
+updated_at timestamp Thời điểm cập nhật 
+ 
+Bảng 8. Bảng conversations (Cuộc hội thoại tuyển dụng) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+job_id bigint unsigned Khóa ngoại, mã việc làm liên 
+quan (liên kết jobs.id) 
+PAGE 27
+ 
+ 
+27 
+user_id bigint unsigned Khóa ngo ại, mã ứng viên 
+tham gia (liên kết users.id) 
+employer_id bigint unsigned Khóa ngo ại, mã NTD tham 
+gia (liên kết users.id) 
+last_message_at timestamp Thời điểm g ửi tin nh ắn g ần 
+nhất 
+created_at timestamp Thời điểm b ắt đầu cu ộc hội 
+thoại 
+updated_at timestamp Thời điểm cập nhật 
+ 
+Bảng 9. Bảng messages (Tin nhắn tuyển dụng) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+conversation_id bigint unsigned Khóa ngo ại, mã cu ộc h ội 
+thoại (liên k ết 
+conversations.id) 
+sender_id bigint unsigned Khóa ngo ại, ngư ời g ửi tin 
+(liên kết users.id) 
+receiver_id bigint unsigned Khóa ngo ại, ngư ời nh ận tin 
+(liên kết users.id) 
+message text Nội dung văn bản tin nhắn 
+is_read tinyint(1) Trạng thái đã đ ọc (1: Đã 
+xem, 0: Chưa xem) 
+created_at timestamp Thời điểm gửi tin nhắn 
+updated_at timestamp Thời điểm cập nhật 
+ 
+Bảng 10. Bảng support_conversations (Phiên hỗ trợ trực tuyến & Trợ lý ảo AI) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+session_id varchar(64) Mã định danh phiên chat duy 
+nhất 
+user_id bigint unsigned Khóa ngoại, tài khoản người 
+dùng nếu đã đăng nhập 
+user_name varchar(255) Tên người dùng / Khách truy 
+cập 
+user_email varchar(255) Email liên h ệ của người cần 
+hỗ trợ 
+status enum('ai_answering','human
+_takeover','resolved') 
+Trạng thái (AI trả lời, Admin 
+tiếp quản, Đã giải quyết) 
+unread_for_admin int Số tin nh ắn chưa đ ọc c ủa 
+Admin 
+unread_for_user int Số tin nh ắn chưa đ ọc c ủa 
+người dùng 
+PAGE 28
+ 
+ 
+28 
+last_message_at timestamp Thời điểm tin nhắn cuối cùng 
+created_at timestamp Thời điểm mở phiên hỗ trợ 
+updated_at timestamp Thời điểm cập nhật 
+ 
+Bảng 11. Bảng support_messages (Tin nhắn hỗ trợ Trợ lý AI & CSKH) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+support_conversation_id bigint unsigned Khóa ngoại, mã phiên hỗ trợ 
+(liên k ết 
+support_conversations.id) 
+sender_type enum('user','ai','admin') Loại người gửi: user (ngư ời 
+dùng), ai (Tr ợ lý AI), admin 
+(CSKH) 
+sender_id bigint unsigned Mã tài khoản người gửi (nếu 
+có) 
+message text Nội dung câu hỏi / câu trả lời 
+tư vấn 
+is_read tinyint(1) Trạng thái đ ọc tin nh ắn (1: 
+Đã đọc, 0: Chưa đọc) 
+created_at timestamp Thời điểm gửi tin nhắn 
+updated_at timestamp Thời điểm cập nhật 
+ 
+Bảng 12. Bảng notifications (Thông báo đa hình hệ thống) 
+Tên trường Kiểu dữ liệu Mô tả 
+id char(36) Khóa chính, mã UUID 36 ký 
+tự 
+type varchar(255) Tên lớp đối tượng thông báo 
+(Notification Class) 
+notifiable_type varchar(255) Loại thực thể nhận thông báo 
+(VD: App\Models\User) 
+notifiable_id bigint unsigned ID đối tượng nhận thông báo 
+(liên kết users.id) 
+data text Nội dung chi ti ết thông báo 
+dạng chuỗi JSON 
+read_at timestamp Thời điểm người dùng nh ấn 
+đọc thông báo 
+created_at timestamp Thời đi ểm phát sinh thông 
+báo 
+updated_at timestamp Thời điểm cập nhật 
+ 
+Bảng 13. Bảng notifications_user (Thông báo tiến trình hồ sơ Ứng viên) 
+Tên trường Kiểu dữ liệu Mô tả 
+PAGE 29
+ 
+ 
+29 
+id bigint unsigned Khóa chính, tự tăng 
+user_id bigint unsigned Khóa ngo ại, ứng viên nh ận 
+thông báo (liên kết users.id) 
+job_notification_id bigint unsigned Khóa ngoại, tin việc làm liên 
+quan (liên kết jobs.id) 
+type varchar(50) Mã loại thông báo (tiếp nhận, 
+mời phỏng vấn,...) 
+message text Nội dung thông báo g ửi đến 
+ứng viên 
+created_at timestamp Thời điểm tạo thông báo 
+updated_at timestamp Thời điểm cập nhật 
+ 
+Bảng 14. Bảng notifications_employer (Thông báo tuyển dụng cho Doanh nghiệp) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+employer_id bigint unsigned Khóa ngoại, nhà tuy ển dụng 
+nhận thông báo (liên k ết 
+users.id) 
+job_notification_id bigint unsigned Khóa ngo ại, vi ệc làm phát 
+sinh thông báo (liên k ết 
+jobs.id) 
+user_id bigint unsigned Khóa ngoại, ứng viên nộp hồ 
+sơ (liên kết users.id) 
+type enum('applied','canceled','jo
+b_expired','job_near_expirat
+ion') 
+Loại thông báo: N ộp đơn, 
+Hủy, Hết hạn tin, Sắp hết hạn 
+created_at timestamp Thời điểm tạo thông báo 
+updated_at timestamp Thời điểm cập nhật 
+ 
+Bảng 15. Bảng banners (Banner quảng cáo & Quảng bá thương hiệu) 
+Tên trường Kiểu dữ liệu Mô tả 
+id bigint unsigned Khóa chính, tự tăng 
+title varchar(255) Tiêu đ ề hoặc chú thích ảnh 
+banner 
+image varchar(255) Đường d ẫn file ảnh banner 
+trên hệ thống 
+link varchar(255) Đường dẫn URL liên kết khi 
+nhấn vào banner 
+status int Trạng thái hi ển th ị (1: Hi ển 
+thị, 0: Ẩn) 
+sort_order int Thứ tự sắp xếp hiển thị trên 
+trang chủ 
+created_at timestamp Thời điểm tải lên 
+PAGE 30
+ 
+ 
+30 
+updated_at timestamp Thời điểm cập nhật 
+ 
+Bảng 16. Bảng password_reset_tokens (Mã xác thực đặt lại mật khẩu) 
+Tên trường Kiểu dữ liệu Mô tả 
+email varchar(255) Khóa chính, email tài kho ản 
+yêu cầu cấp lại mật khẩu 
+token varchar(255) Mã xác th ực token b ảo m ật 
+ngẫu nhiên 
+created_at timestamp Thời điểm tạo mã xác thực 
+ 
+Bảng 17. Bảng migrations (Lịch sử cập nhật cấu trúc cơ sở dữ liệu) 
+Tên trường Kiểu dữ liệu Mô tả 
+id int unsigned Khóa chính, tự tăng 
+migration varchar(255) Tên file migration đã thực thi 
+vào database 
+batch int Đợt (lần) chạy migrate tương 
+ứng 
+ 
+2.4.1. Giao diện thiết kế Admin 
+Giao diện Admin được thiết kế theo dạng bảng điều khiển (Dashboard) nhằm 
+hỗ trợ quản trị viên quản lý toàn bộ hệ thống tuyển dụng một cách trực quan và 
+hiệu quả. Giao diện bao gồm menu chức năng ở bên trái giúp truy cập nhanh đến 
+các chức năng quản lý và khu vực nội dung chính hiển thị các thông tin tổng quan 
+dưới dạng số liệu và biểu đồ thống kê. 
+Thông qua giao diện này, Admin có thể theo dõi tình hình hoạt động của hệ 
+thống, quản lý người dùng, tin tuyển dụng và hồ sơ ứng tuyển. Thiết kế giao diện 
+đơn giản, hiện đại và dễ sử dụng, đáp ứng tốt nhu cầu quản lý của hệ thống. 
+ 
+PAGE 31
+ 
+ 
+31 
+ 
+ 
+Hình 2.3. Giao diện trang chủ 
+2.4.2. Giao diện thiết kế ứng viên 
+Giao diện người dùng được thiết kế hướng đến sự đơn giản, thân thiện và dễ 
+sử dụng, giúp ứng viên nhanh chóng tiếp cận thông tin tuyển dụng và thực hiện 
+các thao tác ứng tuyển một cách thuận tiện. Giao diện tập trung vào trải nghiệm 
+người dùng, hỗ trợ tìm kiếm việc làm hiệu quả và theo dõi quá trình ứng tuyển dễ 
+dàng. 
+ 
+Hình 2.5. Giao diện người dùng 
+
+PAGE 32
+ 
+ 
+32 
+CHƯƠNG 3. XÂY DỰNG WEBSITE ĐĂNG TIN TUYỂN DỤNG VÀ TÌM 
+KIẾM VIỆC LÀM 
+3.1. Môi trường và ngôn ngữ lập trình 
+3.1.1. Ngôn ngữ PHP 8.2 và Framework Laravel 10 
+PHP (Hypertext Preprocessor) là Website TopWork được phát triển trên nền 
+tảng ngôn ng ữ PHP phiên bản 8.2 k ết hợp cùng Laravel Framework phiên b ản 
+10.x – một trong những framework mã nguồn mở hiện đại, mạnh mẽ và phổ biến 
+nhất thế giới hiện nay: 
+• Kiến trúc MVC (Model - View - Controller): Giúp phân tách rõ ràng giữa 
+tầng dữ liệu nghiệp vụ (Models), tầng giao diện tương tác người dùng (Views) và 
+tầng điều khiển luồng logic (Controllers), giúp mã nguồn mạch lạc, dễ dàng bảo 
+trì và mở rộng. 
+• Eloquent ORM: Cung cấp cú pháp hướng đối tượng trực quan, an toàn để 
+thao tác với cơ sở dữ liệu quan hệ, tự động ngăn chặn hoàn toàn nguy cơ tấn công 
+SQL Injection thông qua Prepared Statements. 
+• Blade Template Engine: Cho phép kế thừa layout (Component inheritance), 
+đóng gói các thẻ giao diện tái sử dụng và xử lý dữ liệu động với tốc độ biên dịch 
+cực cao. 
+• Middleware & Security: B ảo vệ hệ thống đa tầng với cơ chế lọc request, 
+kiểm tra phiên đăng nh ập (Authentication Middleware), phân quy ền theo Role, 
+ngăn chặn tấn công giả mạo CSRF Token trên mọi biểu mẫu gửi dữ liệu.• Nhược 
+điểm: 
+3.1.2. Hệ quản trị cơ sở dữ liệu (MySQL) 
+MySQL là hệ quản trị cơ sở dữ liệu quan hệ (RDBMS) mã nguồn mở phổ 
+biến nhất thế giới web. MySQL sử dụng ngôn ngữ truy vấn có cấu trúc (SQL) để 
+quản lý dữ liệu. 
+PAGE 33
+ 
+ 
+33 
+Dữ liệu được tổ chức thành các bảng (Table) có quan hệ chặt chẽ với nhau 
+thông qua khóa chính (Primary Key) và khóa ngoại (Foreign Key). 
+- Hiệu năng cao: T ốc độ truy xuất dữ liệu nhanh, ổn định, chịu tải tốt cho 
+các website vừa và nhỏ như đồ án này. 
+- Bảo mật: Hỗ trợ cơ chế phân quyền người dùng chi tiết và mã hóa dữ liệu. 
+- Cặp bài trùng với PHP: PHP và MySQL được thiết kế để làm việc với nhau 
+cực kỳ hiệu quả (thường đi kèm trong bộ cài XAMPP/WAMP). 
+3.1.2. Hệ Tích hợp Trí tuệ nhân tạo (Google Gemini API & Smart Heuristic 
+Engine) 
+Một trong nh ững điểm sáng t ạo vượt trội của đồ án TopWork so với các đ ề tài 
+website tuyển dụng truyền thống là việc tích hợp Trí tuệ nhân tạo (AI): 
+• Google Gemini API (Generative AI): Được tích hợp thông qua GeminiService 
+để thực hiện tác vụ sinh mô tả công việc tự động (AI JD Generator) cho nhà tuyển 
+dụng và cung cấp Trợ lý ảo tư vấn định hướng nghề nghiệp (Career AI Chatbot). 
+• Smart Heuristic Engine (B ộ máy so kh ớp CV siêu t ốc): Nhằm giải quyết bài 
+toán độ trễ mạng và tránh hiện tượng nghẽn luồng xử lý trên máy chủ, hệ thống 
+được trang bị thuật toán Heuristic thông minh tính toán tương đồng về chức danh, 
+kỹ năng công nghệ cốt lõi, kinh nghiệm làm việc và học vấn trong thời gian kỷ 
+lục chỉ 0.001 giây, đem lại trải nghiệm mượt mà tức thì cho người dùng. 
+PAGE 34
+ 
+ 
+34 
+3.2. Triển khai hệ thống 
+3.2.1. Giao diện quản trị viên 
+ 
+ 
+Hình 2.6. Giao diện đăng nhập của quản trị  
+Giao diện đăng nhập được thiết kế theo phong cách hiện đại và tối giản với 
+bố cục chia làm hai phần rõ rệt, trong đó phía bên trái là biểu mẫu xác thực người 
+dùng và phía bên phải là phần nhận diện thương hiệu của hệ thống. Tại đây, quản 
+trị viên và nhà tuyển dụng có thể thực hiện truy cập vào trang quản trị bằng cách 
+cung cấp tên đăng nh ập hoặc địa chỉ email cùng mật khẩu tương ứng, đảm bảo 
+tính bảo mật thông qua các trường nhập liệu được mã hóa ký tự và nút chức năng 
+đăng nhập được bố trí trực quan ngay trung tâm. 
+
+PAGE 35
+ 
+ 
+35 
+ 
+Hình 2.7. Giao diện bảng điều khiển 
+Giao diện Bảng điều khiển cung c ấp cái nhìn t ổng thể về tình hình ho ạt 
+động của hệ thống thông qua các chỉ số thống kê trực quan.. Hệ thống menu điều 
+hướng bên trái cùng các ti ện ích như tìm ki ếm, thông báo và tùy ch ỉnh chế độ 
+sáng/tối trên thanh công cụ được bố trí khoa học, giúp tối ưu hóa thao tác quản lý 
+dữ liệu cho người dùng 
+ 
+Hình 2.10. Giao diện quản lý tài khoản 
+Giao diện "Quản lý người dùng" cung cấp một danh sách tổng thể về tất cả 
+các tài khoản hiện có trong hệ thống dưới dạng bảng biểu chuyên nghiệp, hiển thị 
+
+PAGE 36
+ 
+ 
+36 
+rõ ràng các thông tin về họ tên, email và vai trò tương ứng. Tại phân hệ này, quản 
+trị viên có th ể dễ dàng thực hiện tìm ki ếm nhanh ngư ời dùng thông qua thanh 
+công cụ thông minh hoặc sử dụng bộ lọc để phân loại tài khoản theo trạng thái. 
+Bên cạnh khả năng truy xuất thông tin, hệ thống còn tích hợp các nút chức năng 
+hành động trực quan cho phép xem chi tiết hoặc thực hiện xóa bỏ tài khoản, giúp 
+tối ưu hóa công tác kiểm soát và duy trì tính ổn định cho cơ sở dữ liệu người dùng 
+của toàn hệ thống. 
+ 
+ 
+Hình 2.11. Giao diện thống kê  
+ Giao diện Thống kê là trang t ổng quan giúp qu ản trị viên theo dõi nhanh 
+tình hình hoạt động của hệ thống thông qua các số liệu được trình bày trực quan 
+dưới dạng các thẻ thống kê. Tại đây, quản trị viên có thể biết tổng số tài khoản 
+hiện có, số lượng yêu cầu đang chờ phê duyệt, số lượng công việc đã được tạo và 
+số nội dung đã gỡ/xóa, từ đó dễ dàng nắm bắt trạng thái vận hành và xác định các 
+mục c ần x ử lý k ịp th ời. Ngoài ra, giao di ện còn có ph ần Gi ới thi ệu hi ển th ị 
+video/ảnh nhằm hỗ trợ truyền tải thông tin ho ặc hướng dẫn sử dụng hệ thống, 
+giúp việc quản lý trở nên tiện lợi hơn, giảm thao tác thủ công và nâng cao hi ệu 
+quả cũng như độ chính xác trong quá trình quản trị. 
+PAGE 37
+ 
+ 
+37 
+ 
+Hình 2.12. Giao diện quảng cáo 
+Giao diện Quảng cáo cho phép quản trị viên quản lý toàn bộ các nội dung 
+quảng cáo được hiển thị trong hệ thống một cách thuận tiện và trực quan. Tại giao 
+diện này, danh sách quảng cáo được trình bày dưới dạng bảng gồm các thông tin 
+như tên quảng cáo, mô tả, hình ảnh minh họa và các nút chức năng thao tác (chỉnh 
+sửa, xóa) giúp admin dễ dàng cập nhật nội dung khi cần. Ngoài ra, giao diện còn 
+hỗ trợ tìm kiếm và lựa chọn số lượng bản ghi hiển thị, giúp việc tra cứu và quản 
+lý quảng cáo nhanh chóng hơn, ti ết kiệm thời gian và nâng cao hi ệu quả trong 
+quá trình quản trị hệ thống. 
+
+PAGE 38
+ 
+ 
+38 
+3.2.2. Giao diện nhà tuyển dụng 
+ 
+Hình 2.12. Giao diện thêm bài tuyển dụng 
+Giao diện "Đăng bài tuyển dụng" được thiết kế dưới dạng biểu mẫu (form) 
+nhập liệu toàn diện, cho phép nhà tuyển dụng khởi tạo thông tin tuyển dụng mới 
+một cách chuyên nghiệp và đầy đủ. Các trường dữ liệu được bố trí khoa học từ 
+tiêu đề công việc, mức lương, số lượng tuyển dụng cho đến các yêu cầu chi tiết 
+về chuyên môn, địa điểm làm việc và ngành nghề cụ thể. Bên cạnh đó, tính năng 
+đính kèm hình ảnh đại diện cho công việc giúp bài đăng thêm phần trực quan và 
+thu hút. Việc tối ưu hóa các tùy ch ọn về hình thức làm việc và trình độ học vấn 
+trong giao diện giúp nhà tuyển dụng dễ dàng định hình yêu cầu công việc, từ đó 
+tiếp cận đúng đối tượng ứng viên mục tiêu trên hệ thống. 
+
+PAGE 39
+ 
+ 
+39 
+ 
+Hình 2.13. Giao diện quản lý cv 
+Giao diện "Quản lý ứng viên" dành cho nhà tuyển dụng được thiết kế nhằm 
+tối ưu hóa quy trình ti ếp nhận và x ử lý hồ sơ ứng tuyển từ người dùng trên h ệ 
+thống. Tại phân hệ này, nhà tuyển dụng có thể nắm bắt nhanh chóng số lượng hồ 
+sơ hiện có và phân loại chúng theo các trạng thái cụ thể như: Chờ xử lý, Đã chấp 
+nhận, Đã từ chối hoặc Đã phản hồi để dễ dàng quản lý tiến độ tuyển dụng. Mỗi 
+thẻ hồ sơ cung cấp đầy đủ thông tin định danh của ứng viên, vị trí ứng tuyển cụ 
+thể cùng các phương thức liên lạc trực tiếp qua email và số điện thoại, đi kèm với 
+các nút chức năng cho phép truy cập xem CV chi tiết hoặc gửi tin nhắn phản hồi 
+ngay lập tức. Việc tổ chức dữ liệu ứng viên khoa h ọc và tích h ợp các công c ụ 
+tương tác trực tiếp giúp nhà tuyển dụng đưa ra các quyết định tuyển dụng nhanh 
+chóng, nâng cao tính chuyên nghi ệp và hi ệu quả trong việc kết nối giữa doanh 
+nghiệp và người lao động. 
+
+PAGE 40
+ 
+ 
+40 
+3.2.3. Giao diện người dùng 
+ 
+ 
+Hình 2.14. Giao diện đăng nhập người dùng 
+Giao diện đăng nhập được thiết kế theo phong cách hiện đại và tối giản với 
+bố cục chia làm hai phần rõ rệt, trong đó phía bên trái là biểu mẫu xác thực người 
+dùng và phía bên phải là phần nhận diện thương hiệu của hệ thống. Tại đây người 
+dùng có thể đăng nhập bằng tài khoản có sẵn hoặc bằng Facebook và Google đảm 
+bảo tính bảo mật thông qua các trường nhập liệu được mã hóa ký tự và nút chức 
+năng đăng nhập được bố trí trực quan ngay trung tâm. 
+
+PAGE 41
+ 
+ 
+41 
+ 
+Hình 2.15. Giao diện chính 
+Hệ thống sở hữu giao diện được thiết kế theo phong cách hi ện đại và tối 
+giản, tập trung tối đa vào trải nghiệm người dùng với trang đăng nhập có bố cục 
+cân đối trên nền màu gradient tinh t ế, hỗ trợ đa dạng phương thức truy cập một 
+cách nhanh chóng. Tiếp nối là không gian trang chủ được sắp xếp khoa học, tích 
+hợp thanh tìm kiếm thông minh cùng bộ lọc địa điểm linh hoạt, kết hợp với các 
+thẻ hiển thị việc làm chi ti ết và tính năng lưu việc làm ưu thích , giúp mang l ại 
+cảm giác chuyên nghiệp, trực quan và dễ dàng tương tác trong suốt quá trình tìm 
+kiếm cơ hội nghề nghiệp. 
+
+PAGE 42
+ 
+ 
+42 
+ 
+Hình 2.16. Giao diện chi tiết bài tuyển dụng 
+Giao diện chi tiết bài tuyển dụng được thiết kế theo phong cách tối giản và 
+hiện đại, với bố cục phân mảnh khoa học giúp người dùng dễ dàng nắm bắt các 
+thông tin trọng yếu như mức lương, địa điểm và vị trí công tác ngay tại phần đầu 
+trang. Sự kết hợp hài hòa gi ữa các biểu tượng trực quan, thẻ phân loại (tags) rõ 
+ràng và nút tương tác "Ứng tuyển ngay" nổi bật trên nền trắng thanh lịch không 
+chỉ tạo nên một không gian hiển thị chuyên nghiệp, minh bạch mà còn tối ưu hóa 
+trải nghiệm người dùng, giúp ứng viên nhanh chóng tiếp cận đầy đủ mô tả công 
+việc và thông tin doanh nghiệp một cách thuận tiện nhất. 
+ 
+Hình 2.18. Giao diện việc làm đã lưu 
+
+PAGE 43
+ 
+ 
+43 
+Giao diện "Việc làm đã lưu" được thiết kế theo phong cách tối giản và trực 
+quan, hỗ trợ người dùng quản lý hiệu quả các cơ hội nghề nghiệp đã quan tâm 
+thông qua bố cục dạng thẻ (card) khoa học. Mỗi thẻ việc làm hiển thị đầy đủ các 
+thông tin trọng yếu như tên vị trí, đơn vị tuyển dụng, mức lương và địa điểm làm 
+việc, kết hợp cùng biểu tượng trái tim màu xanh đ ặc trưng giúp t ạo sự đồng bộ 
+về mặt thẩm mỹ đồng thời tối ưu hóa trải nghiệm tương tác, cho phép ứng viên 
+dễ dàng theo dõi và truy cập lại danh sách việc làm mục tiêu của mình một cách 
+nhanh chóng. 
+ 
+Hình 2.21. Giao diện danh sách công ty 
+ Ở giao diện này cho phép ngư ời dùng có th ể theo dõi các công ty có ở 
+website, giao diện phân loại các công ty theo những lĩnh vực nhất định để dễ dàng 
+chọn lựa công ty hơn nữa còn có chức năng theo dõi. Khi theo dõi người dùng sẽ 
+nhận được những thông báo tuy ển dụng của công ty s ớm nhất và không b ỏ lỡ 
+thông tin nào. 
+
+PAGE 44
+ 
+ 
+44 
+TÀI LIỆU THAM KHẢO 
+[1] Lê Văn Phùng, Kỹ nghệ phần mềm, NXB Thông tin và Truyền thông, 2014. 
+[2] Lê Văn Phùng, Lê Hương Giang, Kỹ nghệ phần mềm nâng cao, NXB Thông 
+tin và truyền thông, 2015.  
+[3] Đoàn Văn Ban, Nguyễn Thị Tĩnh, Giáo trình phân tích thiết kế hệ thống hướng 
+đối tượng bằng UML, NXB Đại học sư phạm, 2011. 
+[4] Scott Tilley, Harry J. Rosenblatt, Systems Analys and Design, Shelly Cashman 
+Series, 11th Edition, 2016. 
+ 

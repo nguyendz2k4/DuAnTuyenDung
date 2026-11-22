@@ -1,3 +1,5 @@
+import { getTabAuthToken, getTabAuthUserRaw } from "../context/tabSession";
+
 export const ROUTES = {
     USER: {
         HOME: "/",
@@ -21,6 +23,12 @@ export const ROUTES = {
         SKILL_ASSESSMENT: "/tools/skill-assessment",
         CAREER_ORIENTATION: "/tools/career-orientation",
     },
+    HANDBOOK: {
+        HOME: "/cam-nang",
+        MARKET_TRENDS: "/cam-nang/thi-truong-va-xu-huong-tuyen-dung",
+        CATEGORY: "/cam-nang/:categorySlug",
+        DETAIL: "/cam-nang/bai-viet/:slug",
+    },
     EMPLOYER: {
         HOME: "/employer",
         POST_JOB: "/employer/post-job",
@@ -42,10 +50,10 @@ export const ADMIN_DASHBOARD_URL =
 
 export const getEmployerDashboardUrl = (path = "/") => {
     const cleanPath = path.startsWith("/") ? path : `/${path}`;
-    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-    const rawUser = typeof window !== "undefined" ? localStorage.getItem("user") : null;
+    const token = getTabAuthToken();
+    const rawUser = getTabAuthUserRaw();
     if (token && rawUser) {
-        return `${ADMIN_DASHBOARD_URL}${cleanPath}?sso_token=${encodeURIComponent(token)}&sso_user=${encodeURIComponent(rawUser)}`;
+        return `${ADMIN_DASHBOARD_URL}${cleanPath}#sso_token=${encodeURIComponent(token)}&sso_user=${encodeURIComponent(rawUser)}`;
     }
-    return `${ADMIN_DASHBOARD_URL}${cleanPath}`;
+    return `${ADMIN_DASHBOARD_URL}/signin`;
 };

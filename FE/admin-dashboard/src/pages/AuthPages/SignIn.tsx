@@ -11,7 +11,20 @@ export default function SignIn() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, savedAccounts, switchAccount, removeSavedAccount } = useAuth();
+
+  const handleQuickSwitch = (acc: (typeof savedAccounts)[number]) => {
+    switchAccount(acc);
+    navigate("/");
+  };
+
+  const getRoleBadgeLabel = (role?: string) => {
+    const r = (role || "").toLowerCase();
+    if (r === "admin") return "Admin";
+    if (r === "support") return "Người hỗ trợ";
+    if (r === "employer") return "Nhà tuyển dụng";
+    return role || "User";
+  };
 
   const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -22,12 +35,12 @@ export default function SignIn() {
       const { data } = await authService.adminLogin(email, password);
 
       const role = String(data.user?.role ?? "").toLowerCase();
-      if (role !== "admin" && role !== "employer") {
-        setError("Tài khoản này không có quyền truy cập khu vực quản trị & nhà tuyển dụng.");
+      if (role !== "admin" && role !== "employer" && role !== "support") {
+        setError("Tài khoản này không có quyền truy cập khu vực quản trị, hỗ trợ & nhà tuyển dụng.");
         return;
       }
 
-      // Lưu session qua AuthContext (tự động sync localStorage)
+      // Lưu session theo tab qua AuthContext (sessionStorage cho tab hiện tại + lưu danh sách chuyển nhanh)
       login(data.token, {
         userId: (data.user?.id || data.user?.userId || "").toString(),
         fullName: data.user?.fullName ?? "",
@@ -421,7 +434,150 @@ export default function SignIn() {
             </div>
 
             <h1 className="signin-heading">Chào mừng trở lại</h1>
-            <p className="signin-sub">Đăng nhập để quản lý hệ thống</p>
+            <p className="signin-sub">Đăng nhập độc lập cho Tab hiện tại (không ảnh hưởng các Tab khác)</p>
+
+            {savedAccounts.length > 0 && (
+              <div
+                style={{
+                  marginBottom: 24,
+                  padding: "12px 14px",
+                  borderRadius: 12,
+                  background: "rgba(99, 102, 241, 0.08)",
+                  border: "1px solid rgba(99, 102, 241, 0.25)",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: "#a5b4fc",
+                    marginBottom: 8,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <span>⚡ Chọn nhanh tài khoản đã đăng nhập (trên Tab này)</span>
+                  <span style={{ fontSize: 11, color: "#818cf8" }}>
+                    {savedAccounts.length} tài khoản
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 6,
+                    maxHeight: 165,
+                    overflowY: "auto",
+                  }}
+                >
+                  {savedAccounts.map((acc) => (
+                    <div
+                      key={`${acc.role}-${acc.userId}-${acc.email}`}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                        padding: "8px 10px",
+                        borderRadius: 8,
+                        background: "rgba(255,255,255,0.04)",
+                        border: "1px solid rgba(255,255,255,0.08)",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleQuickSwitch(acc)}
+                        style={{
+                          flex: 1,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          background: "none",
+                          border: "none",
+                          color: "#fff",
+                          cursor: "pointer",
+                          textAlign: "left",
+                          minWidth: 0,
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 30,
+                            height: 30,
+                            borderRadius: "50%",
+                            background: "linear-gradient(135deg, #6366f1, #8b5cf6)",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: 12,
+                            fontWeight: 700,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {(acc.fullName || "U").charAt(0).toUpperCase()}
+                        </div>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <span
+                              style={{
+                                fontSize: 13,
+                                fontWeight: 600,
+                                color: "#f3f4f6",
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                              }}
+                            >
+                              {acc.fullName}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 600,
+                                padding: "1px 6px",
+                                borderRadius: 10,
+                                background: "rgba(99,102,241,0.25)",
+                                color: "#c7d2fe",
+                                flexShrink: 0,
+                              }}
+                            >
+                              {getRoleBadgeLabel(acc.role)}
+                            </span>
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 11,
+                              color: "#9ca3af",
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            {acc.email}
+                          </div>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeSavedAccount(acc.userId, acc.role)}
+                        title="Xóa khỏi danh sách lưu nhanh"
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: "#6b7280",
+                          cursor: "pointer",
+                          fontSize: 12,
+                          padding: "2px 6px",
+                        }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {error && (
               <div className="signin-error">

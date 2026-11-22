@@ -15,7 +15,7 @@ namespace DoAnTotNghiep.Features.admin.JobPosts
     }
 
     [ApiController]
-    [Authorize(Roles = "Admin,Employer")]
+    [Authorize(Roles = "Admin,Support,Employer")]
     [Route("api/admin/job-posts")]
     public class JobPostsController : ControllerBase
     {
@@ -43,7 +43,7 @@ namespace DoAnTotNghiep.Features.admin.JobPosts
                 if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
                     return Unauthorized();
 
-                bool isAdmin = User.IsInRole("Admin");
+                bool isAdmin = User.IsInRole("Admin") || User.IsInRole("Support");
                 bool isEmployer = User.IsInRole("Employer");
 
                 var result = await _jobPostService.CreateJobPostAsync(model, userId, isAdmin, isEmployer);
@@ -62,38 +62,41 @@ namespace DoAnTotNghiep.Features.admin.JobPosts
             }
         }
 
-        [HttpGet("/api/admin/employers"), Authorize(Roles = "Admin")]
+        [HttpGet("/api/admin/employers"), Authorize(Roles = "Admin,Support")]
         public async Task<IActionResult> Employers() => Ok(await _jobPostService.GetEmployersAsync());
 
         [HttpGet]
         public async Task<IActionResult> GetPosts()
         {
             int userId = int.Parse(User.FindFirst("UserId")!.Value);
-            bool isAdmin = User.IsInRole("Admin");
-            return Ok(await _jobPostService.GetPostsAsync(userId, isAdmin));
+            bool isAdminOrSupport = User.IsInRole("Admin") || User.IsInRole("Support");
+            return Ok(await _jobPostService.GetPostsAsync(userId, isAdminOrSupport));
         }
 
-        [HttpPut("{id:int}/remove"), Authorize(Roles = "Admin")]
-        [HttpPut("{id:int}/violate"), Authorize(Roles = "Admin")]
+        [HttpPut("{id:int}/remove"), Authorize(Roles = "Admin,Support")]
+        [HttpPut("{id:int}/violate"), Authorize(Roles = "Admin,Support")]
         public async Task<IActionResult> RemoveViolatingPost(int id, [FromBody] JobPostModerationDTO? model = null)
         {
-            var result = await _jobPostService.RemoveViolatingPostAsync(id, User.IsInRole("Admin"), model);
+            bool isAdminOrSupport = User.IsInRole("Admin") || User.IsInRole("Support");
+            var result = await _jobPostService.RemoveViolatingPostAsync(id, isAdminOrSupport, model);
             return MapResult(result);
         }
 
-        [HttpPost("{id:int}/remind"), Authorize(Roles = "Admin")]
-        [HttpPost("{id:int}/warn"), Authorize(Roles = "Admin")]
+        [HttpPost("{id:int}/remind"), Authorize(Roles = "Admin,Support")]
+        [HttpPost("{id:int}/warn"), Authorize(Roles = "Admin,Support")]
         public async Task<IActionResult> RemindEmployer(int id, [FromBody] JobPostModerationDTO? model = null)
         {
-            var result = await _jobPostService.RemindEmployerAsync(id, User.IsInRole("Admin"), model);
+            bool isAdminOrSupport = User.IsInRole("Admin") || User.IsInRole("Support");
+            var result = await _jobPostService.RemindEmployerAsync(id, isAdminOrSupport, model);
             return MapResult(result);
         }
 
-        [HttpPut("{id:int}/restore"), Authorize(Roles = "Admin")]
-        [HttpPut("{id:int}/approve"), Authorize(Roles = "Admin")]
+        [HttpPut("{id:int}/restore"), Authorize(Roles = "Admin,Support")]
+        [HttpPut("{id:int}/approve"), Authorize(Roles = "Admin,Support")]
         public async Task<IActionResult> RestoreOrApprove(int id)
         {
-            var result = await _jobPostService.RestoreOrApproveAsync(id, User.IsInRole("Admin"));
+            bool isAdminOrSupport = User.IsInRole("Admin") || User.IsInRole("Support");
+            var result = await _jobPostService.RestoreOrApproveAsync(id, isAdminOrSupport);
             return MapResult(result);
         }
 

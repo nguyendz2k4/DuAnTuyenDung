@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
+import { FiEdit3, FiEye, FiX } from "react-icons/fi";
+import { BsStars } from "react-icons/bs";
 import TopControlBar from "./components/TopControlBar";
 import LeftSidebar from "./components/LeftSidebar";
 import CanvasA4 from "./components/CanvasA4";
@@ -17,8 +19,13 @@ import {
     saveToLibrary,
     STORAGE_KEY_ACTIVE,
 } from "./utils/defaultCvData";
+import { applyReviewChanges } from "./utils/cvReview";
 import { TEMPLATES } from "../cvTemplates/templateData";
 import "./style.scss";
+
+const MOBILE_WIDTH = 760;
+const fitPaper = width => Math.min(1, Math.max(0.35, Math.floor(width / 794 * 100) / 100));
+const fitWithAssistant = width => fitPaper(width - 78 - 384 - 48);
 
 const CVBuilderPage = () => {
     const [searchParams] = useSearchParams();
@@ -81,11 +88,24 @@ const CVBuilderPage = () => {
     const [history, setHistory] = useState({ past: [], future: [] });
 
     // Drawer bên trái & Chế độ xem
-    const [activeTab, setActiveTab] = useState(tabParam || "design");
+    const [activeTab, setActiveTab] = useState(() => tabParam === "ai" ? null : tabParam || (window.innerWidth <= MOBILE_WIDTH ? null : "design"));
+    const [isAiOpen, setIsAiOpen] = useState(tabParam === "ai");
+    const [isAiMounted, setIsAiMounted] = useState(tabParam === "ai");
+    const [reviewSession, setReviewSession] = useState(0);
     const [isPreviewMode, setIsPreviewMode] = useState(false);
-    const [zoom, setZoom] = useState(1.0);
+    const [zoom, setZoom] = useState(() => {
+        const width = window.innerWidth;
+        if (width <= MOBILE_WIDTH) return fitPaper(width - 24);
+        return tabParam === "ai" ? fitWithAssistant(width) : 1;
+    });
     const [isSaving, setIsSaving] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
+    const [pageCount, setPageCount] = useState(1);
+    const [inlineRewrite, setInlineRewrite] = useState(null);
+    const resetAiReview = useCallback(() => {
+        setInlineRewrite(null);
+        setReviewSession(value => value + 1);
+    }, []);
 
     // Thanh công cụ nổi Floating Toolbar
     const [floatingToolbar, setFloatingToolbar] = useState({
@@ -99,6 +119,7 @@ const CVBuilderPage = () => {
     const updateCvState = useCallback((updater) => {
         setCvData((prev) => {
             const next = typeof updater === "function" ? updater(prev) : updater;
+            if (next === prev) return prev;
             setHistory((h) => ({
                 past: [...h.past.slice(-30), prev],
                 future: [],
@@ -157,6 +178,7 @@ const CVBuilderPage = () => {
 
     // Reset cả thảy: Khôi phục về CV mẫu gốc của mẫu đang dùng
     const handleResetToSample = useCallback(() => {
+        resetAiReview();
         updateCvState((prev) => {
             const currentTplId = prev.settings?.templateId || "standard";
             const presetKey = prev.presetKey || getPresetForTemplate(currentTplId);
@@ -172,10 +194,11 @@ const CVBuilderPage = () => {
                 },
             });
         });
-    }, [updateCvState]);
+    }, [resetAiReview, updateCvState]);
 
     // Reset cả thảy: Làm trống toàn bộ CV để tự viết lại từ đầu
     const handleResetToBlank = useCallback(() => {
+        resetAiReview();
         updateCvState((prev) => {
             const currentTplId = prev.settings?.templateId || "standard";
             return createBlankCvData({
@@ -190,11 +213,13 @@ const CVBuilderPage = () => {
                 },
             });
         });
-    }, [updateCvState]);
+    }, [resetAiReview, updateCvState]);
 
     // Phím tắt bàn phím: Ctrl+Z, Ctrl+Y, Ctrl+S
     useEffect(() => {
         const handleKeyDown = (e) => {
+            if ((e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")
+                && e.target.closest?.(".cv-ai-drawer input, .cv-ai-drawer textarea")) return;
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
                 if (e.shiftKey) {
                     e.preventDefault();
@@ -241,15 +266,15 @@ const CVBuilderPage = () => {
     };
 
     // Xuất PDF bằng vector print engine
-    const handleExportPdf = () => {
+    const handleExportPdf = async () => {
         setFloatingToolbar({ visible: false, top: 0, left: 0, text: "" });
-        setActiveTab(null);
+        if (document.fonts?.status === "loading") await document.fonts.ready;
         window.print();
     };
 
     // Zoom Handlers
     const handleZoomIn = () => setZoom((z) => Math.min(1.5, Math.round((z + 0.1) * 10) / 10));
-    const handleZoomOut = () => setZoom((z) => Math.max(0.5, Math.round((z - 0.1) * 10) / 10));
+    const handleZoomOut = () => setZoom((z) => Math.max(0.35, Math.round((z - 0.1) * 10) / 10));
     const handleZoomReset = () => setZoom(1.0);
 
     // Cập nhật cài đặt giao diện
@@ -291,6 +316,7 @@ const CVBuilderPage = () => {
     // Đổi mẫu CV bảo toàn dữ liệu (hoặc nạp luôn mẫu chuẩn nếu người dùng chọn)
     const handleSwitchTemplate = (templateId, templateConfig, alsoLoadPreset = false) => {
         if (alsoLoadPreset && templateConfig?.presetKey) {
+            resetAiReview();
             const fresh = createDefaultCvData({
                 presetKey: templateConfig.presetKey,
                 settings: {
@@ -319,6 +345,7 @@ const CVBuilderPage = () => {
 
     // Nạp dữ liệu mẫu chuyên nghiệp theo ngành nghề
     const handleLoadPreset = (presetKey) => {
+        resetAiReview();
         const fresh = createDefaultCvData({
             presetKey,
             settings: {
@@ -328,29 +355,41 @@ const CVBuilderPage = () => {
         updateCvState(fresh);
     };
 
-    // Áp dụng tóm tắt từ AI Copilot
-    const handleApplyAiSummary = (summaryText) => {
-        handleChangeData(["data", "summary"], summaryText);
+    const handleApplyAiChanges = (snapshot, changes) => {
+        if (cvData !== snapshot) return false;
+        updateCvState(prev => prev === snapshot ? applyReviewChanges(prev, changes) : prev);
+        return true;
     };
 
-    // Thêm kỹ năng từ AI Copilot
-    const handleAddAiSkill = (skillName) => {
-        updateCvState((prev) => {
-            const currentSkills = prev.data?.skills || [];
-            if (currentSkills.some((s) => s.name.toLowerCase() === skillName.toLowerCase())) {
-                return prev;
-            }
-            return {
-                ...prev,
-                data: {
-                    ...prev.data,
-                    skills: [
-                        ...currentSkills,
-                        { id: `sk-${Date.now()}`, name: skillName, level: "8/10", category: "Kỹ năng cứng" },
-                    ],
-                },
-            };
-        });
+    const showAssistant = () => {
+        const width = window.innerWidth;
+        if (width > MOBILE_WIDTH && !isAiOpen) {
+            setZoom(value => Math.min(value, fitWithAssistant(width)));
+            setActiveTab(null);
+        }
+        setIsAiMounted(true);
+        setIsAiOpen(true);
+    };
+
+    const handleOpenAi = () => {
+        setIsPreviewMode(false);
+        showAssistant();
+    };
+
+    const handleCloseAi = () => {
+        setIsAiOpen(false);
+    };
+
+    const handleMobileView = preview => {
+        handleCloseAi();
+        setIsPreviewMode(preview);
+    };
+
+    const handleOpenInlineRewrite = selection => {
+        if (document.activeElement?.isContentEditable) document.activeElement.blur();
+        setFloatingToolbar({ visible: false, top: 0, left: 0, text: "" });
+        setInlineRewrite(selection);
+        showAssistant();
     };
 
     return (
@@ -366,8 +405,9 @@ const CVBuilderPage = () => {
                 onResetToSample={handleResetToSample}
                 onResetToBlank={handleResetToBlank}
                 isPreviewMode={isPreviewMode}
-                onTogglePreview={() => setIsPreviewMode((p) => !p)}
+                onTogglePreview={() => setIsPreviewMode(value => !value)}
                 onSave={handleSave}
+                onOpenAi={handleOpenAi}
                 isSaving={isSaving}
                 isSaved={isSaved}
                 onExportPdf={handleExportPdf}
@@ -377,13 +417,27 @@ const CVBuilderPage = () => {
                 onZoomReset={handleZoomReset}
             />
 
+            <nav className="cv-studio-mobile-views" aria-label="Chế độ CV">
+                <button type="button" aria-pressed={!isAiOpen && !isPreviewMode} onClick={() => handleMobileView(false)}><FiEdit3 /> Chỉnh sửa</button>
+                <button type="button" aria-pressed={isPreviewMode} onClick={() => handleMobileView(true)}><FiEye /> Xem trước</button>
+                <button type="button" aria-pressed={isAiOpen} onClick={handleOpenAi}><BsStars /> Trợ lý AI</button>
+            </nav>
+
             {/* Studio Workspace Layout */}
-            <div className="studio-main-body">
+            <div className={`studio-main-body ${isAiOpen ? "cv-ai-open" : ""}`}>
                 {/* Left Sidebar Tools & Flyout Drawer */}
                 {!isPreviewMode && (
                     <LeftSidebar
                         activeTab={activeTab}
-                        onSelectTab={(tab) => setActiveTab((cur) => (cur === tab ? null : tab))}
+                        isAiOpen={isAiOpen}
+                        onSelectTab={(tab) => {
+                            if (tab === "ai") {
+                                if (isAiOpen) handleCloseAi();
+                                else handleOpenAi();
+                            } else {
+                                setActiveTab((cur) => (cur === tab ? null : tab));
+                            }
+                        }}
                         onCloseDrawer={() => setActiveTab(null)}
                     >
                         {activeTab === "design" && (
@@ -414,17 +468,11 @@ const CVBuilderPage = () => {
                                 onLoadPreset={handleLoadPreset}
                             />
                         )}
-                        {activeTab === "ai" && (
-                            <AiCopilotDrawer
-                                cvData={cvData}
-                                onApplySummary={handleApplyAiSummary}
-                                onAddSkill={handleAddAiSkill}
-                            />
-                        )}
                         {activeTab === "library" && (
                             <CvLibraryDrawer
                                 currentCvId={cvData.id}
                                 onLoadCv={(loaded) => {
+                                    resetAiReview();
                                     setCvData(loaded);
                                     setHistory({ past: [], future: [] });
                                 }}
@@ -437,13 +485,18 @@ const CVBuilderPage = () => {
                 {/* Center Canvas Viewport */}
                 <main
                     className="studio-canvas-area"
-                    onClick={() => setFloatingToolbar({ visible: false, top: 0, left: 0, text: "" })}
+                    onClick={() => {
+                        if (!window.getSelection()?.toString().trim()) {
+                            setFloatingToolbar({ visible: false, top: 0, left: 0, text: "" });
+                        }
+                    }}
                 >
                     <CanvasA4
                         cvData={cvData}
                         onChangeData={handleChangeData}
                         isPreviewMode={isPreviewMode}
                         zoom={zoom}
+                        onPageCountChange={setPageCount}
                         onTextSelection={setFloatingToolbar}
                     />
 
@@ -451,9 +504,27 @@ const CVBuilderPage = () => {
                     <FloatingToolbar
                         position={floatingToolbar}
                         selectedText={floatingToolbar.text}
+                        onOpenRewrite={handleOpenInlineRewrite}
                         themeColor={cvData.settings.themeColor}
                     />
                 </main>
+                {isAiMounted && (
+                    <aside className="cv-ai-drawer" aria-label="Trợ lý AI cho CV" hidden={!isAiOpen}>
+                        <header>
+                            <h2><BsStars aria-hidden="true" /> Trợ lý AI cho CV</h2>
+                            <button type="button" onClick={handleCloseAi} aria-label="Đóng trợ lý AI"><FiX size={19} /></button>
+                        </header>
+                        <div className="cv-ai-drawer-content">
+                            <AiCopilotDrawer
+                                key={reviewSession}
+                                cvData={cvData}
+                                pageCount={pageCount}
+                                inlineSelection={inlineRewrite}
+                                onApplyChanges={handleApplyAiChanges}
+                            />
+                        </div>
+                    </aside>
+                )}
             </div>
         </div>
     );

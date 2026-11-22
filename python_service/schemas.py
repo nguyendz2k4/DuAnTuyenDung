@@ -16,6 +16,8 @@ CONTENT_SECTIONS = (
     "experience", "education", "skills", "certifications", "projects",
     "activities", "awards", "hobbies", "references", "languages",
 )
+ContactField = Literal["fullName", "email", "phone", "address", "linkedin"]
+JobDescription = Annotated[str, StringConstraints(strip_whitespace=True, max_length=6000)]
 
 
 def has_content(value):
@@ -96,6 +98,7 @@ class CVData(RequestModel):
     def analysis_content(self):
         content = self.model_dump(exclude={
             "fullName", "email", "phone", "address", "linkedin", "references",
+            "jobDescription", "contactPresence", "referencesPresent",
         })
         # Presence suffices to review completeness; no need to send contact PII.
         content["contact_present"] = {
@@ -104,6 +107,49 @@ class CVData(RequestModel):
         }
         content["references_present"] = has_content(self.references)
         return content
+
+
+class AdvancedCVData(CVData):
+    jobDescription: JobDescription = ""
+    contactPresence: dict[ContactField, bool] = Field(default_factory=dict)
+    referencesPresent: bool | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_editor_document(cls, value):
+        normalized = super().normalize_editor_document(value)
+        if isinstance(value, dict) and "data" in value:
+            normalized.update({field: value[field] for field in
+                               ("jobDescription", "contactPresence", "referencesPresent") if field in value})
+            if value.get("settings", {}).get("visibleSections", {}).get("references") is False:
+                normalized["referencesPresent"] = False
+        return normalized
+
+    def analysis_content(self):
+        content = super().analysis_content()
+        content["contact_present"].update(self.contactPresence)
+        if self.referencesPresent is not None:
+            content["references_present"] = self.referencesPresent
+        return content
+
+
+DraftNote = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1800)]
+
+
+class CVDraftRequest(RequestModel):
+    targetRole: ShortText = ""
+    language: Language = "vi"
+    jobDescription: JobDescription = ""
+    summaryNotes: DraftNote = ""
+    experienceNotes: DraftNote = ""
+    projectNotes: DraftNote = ""
+    educationNotes: DraftNote = ""
+
+    @model_validator(mode="after")
+    def require_notes(self):
+        if not any((self.summaryNotes, self.experienceNotes, self.projectNotes, self.educationNotes)):
+            raise ValueError("Cần nhập thông tin thực tế cho ít nhất một mục.")
+        return self
 
 
 class RewriteRequest(RequestModel):
@@ -143,11 +189,67 @@ class AnalysisResult(AIResult):
     overall_feedback: NonEmptyText
 
 
+class CVFitRequirement(AIResult):
+    requirement: Annotated[ShortText, Field(min_length=1)]
+    status: Literal["supported", "partial", "not_evidenced"]
+    evidence: ShortText
+    action: Annotated[ShortText, Field(min_length=1)]
+
+
+class CVJobFit(AIResult):
+    requirements: list[CVFitRequirement] = Field(max_length=12)
+    overall_feedback: NonEmptyText
+
+
+class CVFitAnalysisResult(AnalysisResult):
+    job_fit: CVJobFit
+
+
+class CVDraftResult(AIResult):
+    summary: ShortText
+    experience_bullets: list[Annotated[ShortText, Field(min_length=1)]] = Field(max_length=6)
+    project_bullets: list[Annotated[ShortText, Field(min_length=1)]] = Field(max_length=6)
+    education_bullets: list[Annotated[ShortText, Field(min_length=1)]] = Field(max_length=6)
+
+
 class RewriteResult(AIResult):
     improved_text: NonEmptyText
     suggestions: list[NonEmptyText] = Field(max_length=8)
     keywords_added: list[Annotated[ShortText, Field(min_length=1)]] = Field(max_length=12)
     explanation: NonEmptyText
+
+
+CriterionId = Annotated[ShortText, Field(min_length=1, max_length=60)] | Annotated[int, Field(ge=1)]
+MAX_REVIEW_CRITERIA = 128
+
+
+class ReviewCriterion(RequestModel):
+    id: CriterionId
+    label: Annotated[ShortText, Field(min_length=1)]
+    priority: Literal["required", "preferred"]
+
+
+class ReviewInput(RequestModel):
+    criteria: list[ReviewCriterion] = Field(min_length=1, max_length=MAX_REVIEW_CRITERIA)
+    redactions: list[ShortText] = Field(default_factory=list, max_length=12)
+
+    @model_validator(mode="after")
+    def unique_criteria(self):
+        if len({str(item.id) for item in self.criteria}) != len(self.criteria):
+            raise ValueError("Mỗi tiêu chí cần mã riêng.")
+        return self
+
+
+class EvidenceResult(AIResult):
+    # Provider returns only a sequential index. Use the original criterion id,
+    # label and priority when assembling the API response.
+    index: int = Field(ge=1, le=MAX_REVIEW_CRITERIA)
+    status: Literal["evidence", "not_found", "verify"]
+    quote: Annotated[ShortText, Field(max_length=200)]
+
+
+class ReviewResult(AIResult):
+    criteria: list[EvidenceResult] = Field(min_length=1, max_length=MAX_REVIEW_CRITERIA)
 
 
 # Career tools use bounded, structured payloads and never require contact data.

@@ -1,6 +1,7 @@
 import React from "react";
 import {
     EditableField,
+    EducationDescription,
     RowHoverActions,
     SectionBlockWrapper,
     EmptySectionPrompt,
@@ -278,6 +279,11 @@ const AtsTemplate = ({ cvData, onChangeData, isPreviewMode }) => {
                                         </span>
                                     )}
                                 </div>
+                                <EducationDescription
+                                    value={edu.description}
+                                    onChange={(val) => updateItem("education", idx, "description", val)}
+                                    isEditing={isEditing}
+                                />
                                 <RowHoverActions {...getRowActionProps("education", idx)} />
                             </div>
                         ))}

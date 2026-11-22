@@ -2,6 +2,7 @@ import React from "react";
 import { FiBriefcase, FiAward, FiCpu, FiPhone, FiMail } from "react-icons/fi";
 import {
     EditableField,
+    EducationDescription,
     AvatarUploader,
     RowHoverActions,
     SectionBlockWrapper,
@@ -288,6 +289,11 @@ const FriendlyModernTemplate = ({ cvData, onChangeData, isPreviewMode }) => {
                                             isEditing={isEditing}
                                         />
                                     </div>
+                                    <EducationDescription
+                                        value={edu.description}
+                                        onChange={(val) => updateItem("education", idx, "description", val)}
+                                        isEditing={isEditing}
+                                    />
                                     <RowHoverActions {...getRowActionProps("education", idx)} />
                                 </div>
                             ))}

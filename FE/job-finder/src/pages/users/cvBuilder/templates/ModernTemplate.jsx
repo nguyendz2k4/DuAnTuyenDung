@@ -1,6 +1,7 @@
 import React from "react";
 import {
     EditableField,
+    EducationDescription,
     AvatarUploader,
     RowHoverActions,
     SectionBlockWrapper,
@@ -328,6 +329,11 @@ const ModernTemplate = ({ cvData, onChangeData, isPreviewMode }) => {
                                             isEditing={isEditing}
                                         />
                                     </small>
+                                    <EducationDescription
+                                        value={edu.description}
+                                        onChange={(val) => updateItem("education", idx, "description", val)}
+                                        isEditing={isEditing}
+                                    />
                                     <RowHoverActions {...getRowActionProps("education", idx)} />
                                 </div>
                             ))}

@@ -143,7 +143,7 @@ public class ApplicationService : IApplicationService
             return ServiceResult<CvDownloadFileDTO>.Forbidden("Không có quyền tải CV này.");
 
         var cv = await _context.CvUploads.FindAsync(application.CvId);
-        if (cv?.FilePath == null)
+        if (cv?.FilePath == null || (cv.SeekerId.HasValue && cv.SeekerId != application.SeekerId))
             return ServiceResult<CvDownloadFileDTO>.NotFound();
 
         var path = Path.Combine(_environment.ContentRootPath, "App_Data", "cvs", Path.GetFileName(cv.FilePath));

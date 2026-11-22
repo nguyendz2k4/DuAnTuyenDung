@@ -1,9 +1,8 @@
 # CV AI Service
 
-Service dành cho hai tính năng trong `FE/job-finder/CV_BUILDER_PLAN.md`, tương thích
-contract Studio trong `.agents/teamwork/PROJECT.md`:
-phân tích CV tổng thể và viết lại đoạn được chọn. Không lưu CV, không tự áp dụng
-gợi ý; frontend chỉ cập nhật canvas khi người dùng bấm **Áp dụng**.
+Flask cung cấp phân tích, viết lại và tạo bản nháp cho CV Studio, đối chiếu CV
+đã nộp với tiêu chí của nhà tuyển dụng và các công cụ hướng nghiệp. Ứng viên
+xem trước gợi ý và bấm **Áp dụng** để cập nhật CV.
 
 ## Chạy trên Windows (Python 3.10+)
 
@@ -34,6 +33,74 @@ hơn `.env`. Không đưa API key vào React hoặc commit `.env`.
 `gemini_key_set`. Health không
 gọi Gemini; có key không đồng nghĩa key/model đã được Google xác thực. Service
 vẫn khởi động khi thiếu key; hai API AI trả `503 ai_not_configured`.
+
+## Gemini 4 cho CV Studio và quản lý ứng viên
+
+.NET chuyển các thao tác đã xác thực sang bốn API nội bộ của Flask. Điền
+`AI_INTERNAL_TOKEN` giống nhau ở hai service và giữ giá trị này phía máy chủ.
+CV Studio và quản lý ứng viên dùng `gemini-4-hydrogen` theo mặc định. Để bật
+trên máy phát triển, đặt `GEMINI_HYDROGEN_ENABLED=true` trong `python_service/.env`.
+Hydrogen dùng `GEMINI_API_KEY` hiện có. Với dự án Free tier, hãy dùng hồ sơ
+giả lập. Google yêu cầu tránh gửi thông tin cá nhân, nhạy cảm hoặc bảo mật qua
+dịch vụ miễn phí. [Điều khoản Gemini API](https://aistudio.google.com/docs/terms#data-use-unpaid)
+
+Lưu `AI_INTERNAL_TOKEN` trong `python_service/.env` và User Secrets của dự án
+ASP.NET ở môi trường Development, hoặc trong biến môi trường của tiến trình
+ASP.NET. ASP.NET dùng `AI_SERVICE_URL` để kết nối Flask, mặc định là
+`http://127.0.0.1:5000`. Khởi động lại hai tiến trình sau khi sửa cấu hình.
+
+Để kiểm tra tích hợp, dùng một CV tổng hợp để gọi
+**Phân tích CV** tại `/cv/builder`. Nộp một PDF tổng hợp vào tin thử nghiệm, rồi
+chọn tin và bấm **Đối chiếu** cho hồ sơ đó ở `/application`. Hai thao tác thành
+công tương ứng hai lượt trong bộ đếm dùng chung. Google AI Studio hiển thị
+mức sử dụng Hydrogen của cả dự án.
+
+### Kiểm tra Hydrogen trước buổi báo cáo
+
+Từ thư mục gốc `TuyenDung`, chạy trong PowerShell:
+
+```powershell
+.\python_service\venv\Scripts\python.exe -X utf8 .\python_service\check_hydrogen.py
+```
+
+Lệnh chạy các route Flask trong cùng tiến trình và gọi Gemini thật bằng cấu
+hình hiện tại. Bạn có thể chạy khi chưa mở website. Lệnh gửi một bản ghi chú
+dự án và một DOCX giả lập, tối đa hai lượt trong hạn mức tháng. Thêm
+`--only draft` hoặc `--only review` để chỉ kiểm tra một chức năng.
+
+Kết quả `2/2 chức năng đạt` nghĩa là Hydrogen đã tạo được một gạch đầu dòng
+chứa SQL và trích đúng bằng chứng SQL trong DOCX ở thời điểm ghi trên màn hình.
+Nếu thấy `ai_monthly_limit`, ứng dụng đã hết 50 lượt trong tháng.
+`ai_rate_limited` là giới hạn phía Google. `ai_timeout` là đã hết thời gian
+chờ phản hồi. Khi kiểm tra giao diện trình chiếu, mở `/cv/builder`, nhập
+“Tạo ba báo cáo bằng SQL để tổng hợp số lượng đơn hàng” vào ghi chú dự án
+và chọn tạo bản nháp trong **Trợ lý AI**.
+
+| API nội bộ | Model mặc định | Dữ liệu và kết quả |
+| --- | --- | --- |
+| `POST /internal/cv/analyze` | `GEMINI_CV_MODEL=gemini-4-hydrogen` | Dữ liệu CV Studio hoặc phẳng, có thể thêm `jobDescription`. Trả `analysis` và thêm `job_fit` khi có mô tả việc làm. |
+| `POST /internal/cv/rewrite` | `GEMINI_CV_MODEL` | Hợp đồng viết lại bên dưới. |
+| `POST /internal/cv/draft` | `GEMINI_CV_MODEL` | `targetRole`, `language`, và ít nhất một trong `summaryNotes`, `experienceNotes`, `projectNotes`, `educationNotes`. Có thể thêm `jobDescription` làm ngữ cảnh. Trả tóm tắt và các gạch đầu dòng để người dùng duyệt. |
+| `POST /internal/applications/review` | `GEMINI_REVIEW_MODEL=gemini-4-hydrogen` | Multipart `file` và hai trường JSON `criteria`, `redactions`. Trả trạng thái và trích dẫn theo tiêu chí để nhà tuyển dụng kiểm tra. |
+
+Để chọn `gemini-4-neon` hoặc `gemini-4-argon` cho một chức năng, đặt biến model
+tương ứng, bật `GEMINI_PAID_ENABLED=true` và cấu hình `GEMINI_PAID_API_KEY`
+riêng sau khi xác minh thanh toán. Hai chức năng dùng chung giới hạn 50 lượt
+gọi/tháng theo giờ Việt Nam với mọi model. Mỗi lượt được ghi vào
+SQLite trước khi gửi, kể cả lượt gặp lỗi từ Gemini. Dùng cùng một đường dẫn
+`GEMINI_PAID_QUOTA_DB` trên ổ lưu trữ bền vững nếu chạy nhiều worker. Hạn mức này
+đếm yêu cầu, còn Gemini tính phí theo token. Khi thiếu cấu hình hoặc chạm giới
+hạn, trình sửa CV thủ công và quản lý hồ sơ vẫn dùng được.
+
+Phân tích hồ sơ trích văn bản PDF/DOCX tại Flask, ẩn thông tin nhận dạng thường
+gặp trước khi gửi văn bản và xác minh trích dẫn trong kết quả. Mỗi lần xử lý tối
+đa một CV đã nộp 5 MB. Flask nhận đến 128 tiêu chí để đối chiếu toàn bộ tin
+tuyển dụng. Giao diện giới hạn 20 tiêu chí tự nhập. CV scan, `.doc`,
+CV lỗi và hồ sơ không trích được văn bản cần xử lý thủ công. Kết quả phục vụ người
+duyệt hồ sơ và không cập nhật trạng thái ứng tuyển.
+
+Quy trình phân tích yêu cầu, viết dựa trên dữ kiện và tìm kỹ năng cần củng cố
+tham khảo [ai-job-search](https://github.com/ai-job-search-dev/ai-job-search#how-apply-works).
 
 Đã thay SDK cũ `google-generativeai` bằng `google-genai`. Theo tài liệu Google
 kiểm tra ngày 05/10/2026, Gemini 2.0 Flash đã ngừng phục vụ; 3.5 Flash-Lite là model
@@ -174,31 +241,16 @@ Mọi lỗi trả `{ "status": "error", "code": "...", "message": "..." }`.
 | 503 | Thiếu key, key/model không dùng được, lỗi kết nối/dịch vụ |
 | 504 | Gemini hoặc proxy xử lý quá thời gian |
 
-`cvAiService.js` dùng timeout 60 giây (lớn hơn timeout Gemini mặc định), gửi các
-mục CV/ngôn ngữ/cờ hiển thị và bỏ avatar khỏi request. Mức 8 giây trong contract
-Studio ban đầu có thể ngắt request AI quá sớm. Chế độ demo/offline hiện có ở
-frontend được giữ lại với `isOfflineFallback: true`; UI cần hiển thị rõ là dữ
-liệu mẫu, không trình bày như kết quả Gemini hoặc tự áp dụng vào CV. Python không
-tạo thêm fallback trùng lặp, mà trả lỗi để frontend quyết định cách hiển thị.
-Service không log nội dung CV hay key và response có `Cache-Control: no-store`.
+CV Studio gửi JWT tới `POST /api/cv/analyze`, `/api/cv/rewrite` và
+`/api/cv/draft` của ASP.NET, với timeout 60 giây. Trang quản lý ứng viên gọi
+`POST /api/admin/applications/{id}/ai-review`. Backend kiểm tra quyền với tin
+tuyển dụng trước khi mở tệp. Khi AI gặp lỗi, giao diện hiển thị thông báo cùng
+các công cụ chỉnh sửa hoặc xem hồ sơ thủ công. Phản hồi dùng `Cache-Control: no-store`.
 
-Plan gọi thẳng hai API Python. Route .NET cũ `POST /api/Cv/generate` nay chuyển
-tiếp tới `/api/process-cv` và trả JSON/status của Python trực tiếp, không bọc JSON
-thành chuỗi trong `data`. Route này phân tích CV, không tạo PDF. Trước khi triển
-khai internet, đặt service sau backend có xác thực/quota; CORS và ProtectedRoute
-React không thay thế xác thực server. Cấu hình mặc định chỉ lắng nghe loopback.
-
-## PDF và phạm vi còn lại
-
-Đã bỏ bộ dựng PDF ReportLab cũ: bố cục/font cố định, tự thay tóm tắt bằng AI và
-chèn kỹ năng chưa có vào CV. Route cũ `/api/generate-pdf` trả `410 pdf_export_moved`
-để caller không nhận nhầm tài liệu khác canvas.
-
-**PDF 1:1 chưa được triển khai ở service này.** Khi hoàn thành UI, chức năng xuất
-phải in/render chính HTML/CSS canvas A4, chờ font tải xong, giữ đúng nội dung đã
-được duyệt, màu, cột và kiểm tra phân trang. Không gọi AI khi xuất PDF.
-Kho mẫu, đổi layout/font, undo/redo, autosave và thư viện CV thuộc frontend hoặc
-backend lưu trữ, không cần đưa vào Python AI service.
+`POST /api/Cv/generate` là API tương thích với trình phân tích cũ tại
+`/api/process-cv`. Để xuất PDF, chọn **Tải PDF** trong CV Studio. Trình duyệt
+in trực tiếp canvas A4 theo nội dung đã duyệt. Endpoint cũ `/api/generate-pdf`
+trả `410 pdf_export_moved`.
 
 ## Kiểm thử
 

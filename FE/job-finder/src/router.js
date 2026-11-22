@@ -21,6 +21,8 @@ import CVTemplatesPage from "./pages/users/cvTemplates";
 import CVBuilderPage from "./pages/users/cvBuilder";
 import SkillAssessmentPage from "./pages/users/skillAssessment/SkillAssessmentPage";
 import CareerOrientationPage from "./pages/users/careerOrientation/CareerOrientationPage";
+import CareerHandbookPage from "./pages/users/careerHandbook/CareerHandbookPage";
+import CareerArticleDetailPage from "./pages/users/careerHandbook/CareerArticleDetailPage";
 
 // Guards
 import ProtectedRoute from "./components/common/ProtectedRoute";
@@ -77,6 +79,32 @@ const RouterCustom = () => {
                 element={
                     <PublicLayout>
                         <CVTemplatesPage />
+                    </PublicLayout>
+                }
+            />
+
+            {/* Cẩm nang nghề nghiệp & Thị trường xu hướng tuyển dụng (Công khai) */}
+            <Route
+                path={ROUTES.HANDBOOK.HOME}
+                element={
+                    <PublicLayout>
+                        <CareerHandbookPage />
+                    </PublicLayout>
+                }
+            />
+            <Route
+                path={ROUTES.HANDBOOK.DETAIL}
+                element={
+                    <PublicLayout>
+                        <CareerArticleDetailPage />
+                    </PublicLayout>
+                }
+            />
+            <Route
+                path={ROUTES.HANDBOOK.CATEGORY}
+                element={
+                    <PublicLayout>
+                        <CareerHandbookPage />
                     </PublicLayout>
                 }
             />

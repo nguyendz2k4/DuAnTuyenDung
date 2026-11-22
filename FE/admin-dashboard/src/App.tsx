@@ -17,6 +17,9 @@ import RegistrationTopcv from "./pages/topcvPro/TopCVProRegister";
 import Notify from "./components/header/AllNotificationsPage";
 import AdminJobPostsModeration from "./pages/Forms/AdminJobPostsModeration";
 import AdminPackageManagement from "./pages/Forms/AdminPackageManagement";
+import ArticleManagement from "./pages/Support/ArticleManagement";
+import SupportInbox from "./pages/Support/SupportInbox";
+import EmployerSupportPage from "./pages/Support/EmployerSupportPage";
 
 export default function App() {
   return (
@@ -28,11 +31,11 @@ export default function App() {
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<SignUp />} />
 
-        {/* Protected + Layout (Admin & Approved Employer) */}
+        {/* Protected + Layout (Admin, Support & Approved Employer) */}
         <Route
           path="/"
           element={
-            <PrivateRoute allowedRoles={["Admin", "admin", "Employer", "employer"]}>
+            <PrivateRoute allowedRoles={["Admin", "admin", "Support", "support", "Employer", "employer"]}>
               <AppLayout />
             </PrivateRoute>
           }
@@ -67,16 +70,50 @@ export default function App() {
               </PrivateRoute>
             }
           />
+          <Route
+            path="employer/support"
+            element={
+              <PrivateRoute allowedRoles={["Employer", "employer"]}>
+                <EmployerSupportPage />
+              </PrivateRoute>
+            }
+          />
 
-          {/* Admin-only routes (Nhà tuyển dụng không được truy cập) */}
+          {/* Admin & Support routes */}
           <Route
             path="admin/job-posts"
             element={
-              <PrivateRoute allowedRoles={["Admin", "admin"]}>
+              <PrivateRoute allowedRoles={["Admin", "admin", "Support", "support"]}>
                 <AdminJobPostsModeration />
               </PrivateRoute>
             }
           />
+          <Route
+            path="UserManagement"
+            element={
+              <PrivateRoute allowedRoles={["Admin", "admin", "Support", "support"]}>
+                <UserManagement />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="support/articles"
+            element={
+              <PrivateRoute allowedRoles={["Admin", "admin", "Support", "support"]}>
+                <ArticleManagement />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="support/inbox"
+            element={
+              <PrivateRoute allowedRoles={["Admin", "admin", "Support", "support"]}>
+                <SupportInbox />
+              </PrivateRoute>
+            }
+          />
+
+          {/* Admin-only routes (Chỉ Admin được truy cập) */}
           <Route
             path="admin/packages"
             element={
@@ -90,14 +127,6 @@ export default function App() {
             element={
               <PrivateRoute allowedRoles={["Admin", "admin"]}>
                 <AddAccounts />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="UserManagement"
-            element={
-              <PrivateRoute allowedRoles={["Admin", "admin"]}>
-                <UserManagement />
               </PrivateRoute>
             }
           />

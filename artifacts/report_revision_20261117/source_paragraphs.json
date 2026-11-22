@@ -1,0 +1,1247 @@
+[
+  {
+    "i": 0,
+    "style": "Normal",
+    "text": "TRƯỜNG ĐẠI HỌC VINH"
+  },
+  {
+    "i": 1,
+    "style": "Normal",
+    "text": "VIỆN KỸ THUẬT VÀ CÔNG NGHỆ"
+  },
+  {
+    "i": 2,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 3,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 4,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 5,
+    "style": "Normal",
+    "text": "BÁO CÁO HỌC PHẦN "
+  },
+  {
+    "i": 6,
+    "style": "Normal",
+    "text": "THỰC TẬP VÀ ĐỒ ÁN TỐT NGHIỆP"
+  },
+  {
+    "i": 7,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 8,
+    "style": "Normal",
+    "text": "XÂY DỰNG WEBSITE ĐĂNG TIN TUYỂN DỤNG VÀ TÌM KIẾM VIỆC LÀM"
+  },
+  {
+    "i": 9,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 10,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 11,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 12,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 13,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 14,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 15,
+    "style": "Normal",
+    "text": "Nghệ An, 11/2026"
+  },
+  {
+    "i": 16,
+    "style": "Heading 1",
+    "text": "MỞ ĐẦU"
+  },
+  {
+    "i": 17,
+    "style": "Normal",
+    "text": "Trong bối cảnh chuyển đổi số đang diễn ra mạnh mẽ ở nhiều lĩnh vực, thị trường lao động cũng có những thay đổi rõ rệt. Các hình thức tuyển dụng truyền thống như đăng báo giấy, qua trung tâm môi giới hay giới thiệu trực tiếp ngày càng bộc lộ hạn chế về chi phí, thời gian và phạm vi tiếp cận. Vì vậy, ứng dụng công nghệ thông tin vào quy trình tuyển dụng là một hướng đi cần thiết để giúp doanh nghiệp và người tìm việc đến với nhau thuận lợi hơn."
+  },
+  {
+    "i": 18,
+    "style": "Normal",
+    "text": "Xuất phát từ nhu cầu đó, em lựa chọn thực hiện đề tài “Xây dựng website đăng tin tuyển dụng và tìm kiếm việc làm”. Mục tiêu của đề tài là xây dựng một nền tảng trung gian giúp nhà tuyển dụng đăng tải nhu cầu nhân sự, đồng thời giúp ứng viên tìm kiếm và ứng tuyển vào vị trí phù hợp mà không bị giới hạn bởi khoảng cách địa lý."
+  },
+  {
+    "i": 19,
+    "style": "Normal",
+    "text": "Hệ thống được xây dựng với phần backend sử dụng .NET, phần giao diện sử dụng React.js và cơ sở dữ liệu SQL Server. Việc tách riêng backend và frontend giúp hệ thống dễ phát triển, dễ bảo trì, trong khi SQL Server đảm nhiệm việc lưu trữ và truy vấn dữ liệu một cách ổn định. Website cung cấp các chức năng chính gồm quản lý hồ sơ ứng viên, quản lý tin tuyển dụng, quản lý nhà tuyển dụng và bộ lọc tìm kiếm việc làm theo ngành nghề, địa điểm, mức lương."
+  },
+  {
+    "i": 20,
+    "style": "Normal",
+    "text": "Do thời gian thực hiện và kinh nghiệm thực tế còn hạn chế, đồ án chắc chắn vẫn còn thiếu sót. Em rất mong nhận được ý kiến đóng góp của quý Thầy, Cô để sản phẩm được hoàn thiện hơn."
+  },
+  {
+    "i": 21,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 22,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 23,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 24,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 25,
+    "style": "Heading 1",
+    "text": "LỜI CẢM ƠN"
+  },
+  {
+    "i": 26,
+    "style": "Normal",
+    "text": "Để hoàn thành đồ án này, em đã nhận được sự giúp đỡ của nhiều người, và em xin được bày tỏ lòng biết ơn trước hết đến cô Phạm Trà My, người trực tiếp hướng dẫn em trong học phần đồ án tốt nghiệp. Từ việc phân tích yêu cầu cho hệ thống đăng tin tuyển dụng và tìm kiếm việc làm, thiết kế cơ sở dữ liệu trên SQL Server, đến xây dựng API bằng .NET và giao diện bằng React.js, cô luôn theo sát, góp ý đúng chỗ em còn lúng túng và định hướng để em đi đúng hướng. Nhờ vậy, em không chỉ hoàn thành được sản phẩm mà còn hiểu hơn về cách một phần mềm được xây dựng trong thực tế."
+  },
+  {
+    "i": 27,
+    "style": "Normal",
+    "text": "Em cũng xin cảm ơn quý Thầy, Cô trong Viện Kỹ thuật và Công nghệ, Trường Đại học Vinh. Những kiến thức về lập trình, cơ sở dữ liệu và công nghệ web mà các Thầy, Cô truyền đạt trong những năm qua chính là nền tảng để em có thể tự tin bắt tay vào thực hiện đề tài này."
+  },
+  {
+    "i": 28,
+    "style": "Normal",
+    "text": "Do kiến thức và kinh nghiệm thực tế còn hạn chế, đồ án chắc chắn vẫn còn những thiếu sót. Em rất mong nhận được ý kiến đóng góp của quý Thầy, Cô để em tiếp tục hoàn thiện sản phẩm và rút kinh nghiệm cho những dự án sau."
+  },
+  {
+    "i": 29,
+    "style": "Normal",
+    "text": "Em xin chân thành cảm ơn."
+  },
+  {
+    "i": 30,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 31,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 32,
+    "style": "Heading 1",
+    "text": ""
+  },
+  {
+    "i": 33,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 34,
+    "style": "Heading 1",
+    "text": "CHƯƠNG 1. GIỚI THIỆU BÀI TOÁN"
+  },
+  {
+    "i": 35,
+    "style": "Normal",
+    "text": "Thị trường lao động hiện nay đang phát triển vô cùng sôi động, kéo theo nhu cầu kết nối giữa nhà tuyển dụng và ứng viên ngày càng tăng cao. Tuy nhiên, tại nhiều doanh nghiệp (đặc biệt là các doanh nghiệp vừa và nhỏ) và đối với nhiều người lao động, quy trình tuyển dụng và tìm kiếm việc làm vẫn còn được thực hiện theo cách thủ công, dẫn đến không ít hạn chế và bất cập. Chương 1 sẽ tập trung giới thiệu tổng quan về bài toán tìm kiếm việc làm, bao gồm việc mô tả quy trình thực hiện khi áp dụng phương pháp thủ công, từ đó nêu bật các khó khăn mà phương pháp này mang lại. Đồng thời, chương này cũng giới thiệu một số hệ thống website tìm kiếm việc làm hiện có, cùng với các yêu cầu và định hướng xây dựng một hệ thống website mới, nhằm cải thiện hiệu quả và khắc phục các nhược điểm hiện tại."
+  },
+  {
+    "i": 36,
+    "style": "Heading 2",
+    "text": "1.1. Mô tả tổng quan bài toán"
+  },
+  {
+    "i": 37,
+    "style": "Heading 2",
+    "text": "Hiện nay, việc kết nối giữa doanh nghiệp có nhu cầu tuyển dụng và ứng viên tìm việc phần lớn đã diễn ra trên môi trường trực tuyến. Các nền tảng như TopCV, VietnamWorks hay ITviec giúp việc đăng tin và nộp hồ sơ trở nên thuận tiện hơn nhiều so với trước đây. Tuy nhiên, khi số lượng tin tuyển dụng và hồ sơ ngày càng lớn, cả hai phía đều gặp những khó khăn mới."
+  },
+  {
+    "i": 38,
+    "style": "Heading 2",
+    "text": "Đối với ứng viên, đặc biệt là sinh viên mới ra trường hoặc người chưa xác định rõ hướng đi, việc tìm được vị trí phù hợp với năng lực và sở thích giữa hàng nghìn tin đăng không hề dễ dàng. Các bộ lọc thông thường theo từ khóa, ngành nghề, địa điểm hay mức lương chỉ giúp thu hẹp danh sách, mà chưa giúp ứng viên hiểu mình phù hợp với công việc nào. Hệ quả là nhiều người ứng tuyển tràn lan hoặc chọn sai hướng nghề nghiệp."
+  },
+  {
+    "i": 39,
+    "style": "Heading 2",
+    "text": "Đối với nhà tuyển dụng, số lượng hồ sơ nhận được thường rất nhiều và chất lượng không đồng đều. Việc lưu trữ, sàng lọc và theo dõi trạng thái từng hồ sơ nếu thiếu công cụ quản lý phù hợp sẽ tốn nhiều thời gian của bộ phận nhân sự, dễ xảy ra sai sót và khó đánh giá hiệu quả của từng tin tuyển dụng."
+  },
+  {
+    "i": 40,
+    "style": "Heading 2",
+    "text": "Từ thực tế đó, đề tài xây dựng một website đăng tin tuyển dụng và tìm kiếm việc làm có chức năng tương tự các nền tảng tuyển dụng hiện nay, đồng thời tích hợp AI vào chức năng trắc nghiệm nhằm gợi ý các công việc phù hợp với từng ứng viên. Giải pháp này vừa hỗ trợ ứng viên định hướng nghề nghiệp rõ ràng hơn, vừa giúp nhà tuyển dụng tiếp cận được những hồ sơ phù hợp hơn với vị trí cần tuyển."
+  },
+  {
+    "i": 41,
+    "style": "Heading 2",
+    "text": "1.2. Tìm hiểu bài toán quản lý tuyển dụng "
+  },
+  {
+    "i": 42,
+    "style": "Heading 3",
+    "text": "1.2.1. Mô tả quy trình quản lý danh mục ngành nghề"
+  },
+  {
+    "i": 43,
+    "style": "Normal (Web)",
+    "text": "Trong hệ sinh thái tuyển dụng trực tuyến, việc quản lý thông tin tin đăng tuyển dụng và hồ sơ doanh nghiệp đóng vai trò cốt lõi nhằm đảm bảo tính chính xác trong việc kết nối, sàng lọc, tìm kiếm và phân phối cơ hội việc làm đến đúng ứng viên tiềm năng. Khi chưa có hệ thống phần mềm chuyên biệt hỗ trợ, các đơn vị môi giới hoặc bộ phận nhân sự thường phải thực hiện quy trình thủ công thông qua các kênh rời rạc như mạng xã hội, email hoặc sử dụng các công cụ cơ bản như bảng tính Excel để theo dõi ứng viên và vị trí trống. Để quản lý thông tin tuyển dụng hiệu quả, quản trị viên (hoặc chuyên viên tuyển dụng) cần thu thập và lưu trữ dữ liệu chi tiết liên quan đến từng vị trí công việc. Các bước chi tiết trong quy trình nghiệp vụ thủ công như sau:"
+  },
+  {
+    "i": 44,
+    "style": "Normal (Web)",
+    "text": "1) Tiếp nhận và lưu trữ thông tin tin tuyển dụng: Ngay khi có nhu cầu nhân sự mới, quản trị viên sẽ tiếp nhận và lưu trữ thông tin chi tiết về vị trí cần tuyển từ phía đối tác (doanh nghiệp) hoặc từ kế hoạch nhân sự nội bộ. Các thông tin cơ bản của một tin tuyển dụng bao gồm: Tên vị trí, ngành nghề, mức lương, địa điểm làm việc và mô tả yêu cầu. Các thông tin này thường được gửi qua email yêu cầu, hợp đồng dịch vụ hoặc văn bản đề nghị tuyển dụng. Quản trị viên sẽ tiến hành nhập liệu thủ công vào hệ thống lưu trữ hoặc file Excel tổng hợp nhằm phục vụ cho việc phân loại tin đăng theo ngành nghề, hỗ trợ ứng viên tìm kiếm việc làm theo tiêu chí, lập báo cáo thống kê nhu cầu thị trường và đánh giá hiệu quả của chiến dịch tuyển dụng. Ví dụ sau mô tả các thông tin cơ bản của một tin đăng tuyển dụng:"
+  },
+  {
+    "i": 45,
+    "style": "Normal (Web)",
+    "text": "1) Lưu trữ thông tin Ngành nghề và Lĩnh vực tuyển dụng: Ngay từ khi tiếp nhận yêu cầu đăng tin mới hoặc ký kết hợp tác với đối tác, quản trị viên hệ thống (Admin) sẽ thu thập và chuẩn hóa thông tin về các nhóm ngành nghề, lĩnh vực chuyên môn từ phía Doanh nghiệp tuyển dụng hoặc dựa trên các xu hướng thị trường lao động mới. Các thông tin cơ bản của một nhóm ngành nghề bao gồm: Tên ngành nghề, Mã ngành và Mô tả phạm vi công việc. Các dữ liệu này thường được trích xuất từ các bản Mô tả công việc, Hợp đồng cung ứng nhân sự hoặc email yêu cầu từ đối tác. Nhân viên vận hành sẽ tiến hành nhập liệu thủ công vào hệ thống lưu trữ hoặc bảng tính Excel nhằm phục vụ cho việc phân luồng tin đăng trên trang chủ, hỗ trợ ứng viên lọc và tìm kiếm việc làm theo chuyên môn, lập báo cáo thống kê mật độ tin tuyển dụng theo ngành và đánh giá nhu cầu nhân lực của thị trường. Ví dụ sau mô tả các thông tin cơ bản của một ngành nghề tuyển dụng"
+  },
+  {
+    "i": 46,
+    "style": "Normal",
+    "text": "2) Kiểm soát và cập nhật dữ liệu: Quản trị viên định kỳ rà soát, bổ sung hoặc điều chỉnh danh mục ngành nghề và thông tin việc làm khi xuất hiện các vị trí tuyển dụng mới, loại bỏ các tin đăng đã hết hạn hoặc khi có sự thay đổi về xu hướng của thị trường lao động. Việc kiểm tra và cập nhật dữ liệu tuyển dụng cần được thực hiện thường xuyên nhằm đảm bảo thông tin trên hệ thống luôn chính xác, có tính thời sự cao và phản ánh đúng nhu cầu nhân lực thực tế của các doanh nghiệp."
+  },
+  {
+    "i": 47,
+    "style": "Heading 3",
+    "text": "1.2.2. Mô tả thông tin tuyển dụng"
+  },
+  {
+    "i": 48,
+    "style": "Normal (Web)",
+    "text": "Quá trình quản lý thông tin về tin tuyển dụng (cơ hội việc làm) là nghiệp vụ nền tảng, đảm bảo sự chính xác và đồng bộ trong việc đăng tải, sàng lọc, tìm kiếm và kết nối ứng viên với doanh nghiệp. Trong bối cảnh chưa có phần mềm chuyên dụng, quy trình quản lý thông tin tuyển dụng được thực hiện hoàn toàn thủ công, đòi hỏi sự phối hợp chặt chẽ giữa chuyên viên tuyển dụng (Recruiter), các Trưởng bộ phận chuyên môn (Hiring Managers) và Ban Giám đốc. Các bước chi tiết trong quy trình thủ công như sau:"
+  },
+  {
+    "i": 49,
+    "style": "Normal (Web)",
+    "text": "1) Lưu trữ thông tin tin đăng: Thông tin cơ bản của từng vị trí cần tuyển dụng được bộ phận nhân sự tiếp nhận từ Phiếu yêu cầu nhân sự kế hoạch tuyển dụng năm, hoặc email đề xuất từ các phòng ban chuyên môn. Các thông tin cơ bản của một tin tuyển dụng bao gồm: Tiêu đề công việc, số lượng cần tuyển, mức lương, hạn nộp hồ sơ, địa điểm làm việc, ngành nghề và mô tả công việc. Các thông tin này sẽ phục vụ cho việc hiển thị tin đăng trên bảng tin, hỗ trợ ứng viên tìm kiếm và lọc việc làm, theo dõi quy trình ứng tuyển và lập báo cáo thống kê hiệu quả tuyển dụng. Ví dụ sau mô tả các thông tin cơ bản của một tin tuyển dụng:"
+  },
+  {
+    "i": 50,
+    "style": "Normal (Web)",
+    "text": "2) Kiểm tra và cập nhật thông tin: Thủ thư định kỳ rà soát, bổ sung hoặc điều chỉnh thông tin khi có thay đổi về sách (nhập sách mới, sách hỏng/mất, thay đổi vị trí kệ hoặc cập nhật thể loại). Việc này thường xảy ra khi có đợt nhập sách mới, kiểm kê định kỳ hoặc khi có yêu cầu từ Ban Giám hiệu. Khi một đợt nhập sách hoặc kiểm kê được hoàn tất, dữ liệu cần được xác nhận và lưu trữ phục vụ cho công tác báo cáo, đánh giá mức độ sử dụng tài liệu và lập kế hoạch bổ sung sách cho các giai đoạn tiếp theo."
+  },
+  {
+    "i": 51,
+    "style": "Heading 3",
+    "text": "1.2.3. Mô tả thông tin nhà tuyển dụng (Doanh nghiệp)"
+  },
+  {
+    "i": 52,
+    "style": "Normal",
+    "text": "Trong hệ thống website tuyển dụng, việc quản lý thông tin Nhà tuyển dụng (Doanh nghiệp) là nghiệp vụ cốt lõi, thiết lập cơ sở cho việc xác thực danh tính, phân quyền đăng tin và đảm bảo uy tín của các tin tuyển dụng trên hệ thống. Tuy nhiên, trong bối cảnh chưa có phần mềm quản lý tập trung, quy trình này thường được thực hiện thủ công, yêu cầu sự phối hợp qua lại giữa Ban Quản trị website và đại diện Doanh nghiệp. Phương pháp này tiềm ẩn rủi ro cao về bảo mật thông tin, khó khăn trong việc xác minh tính pháp lý của doanh nghiệp và lãng phí thời gian khi tra cứu lịch sử hợp tác. Các bước chi tiết trong quy trình thủ công như sau:"
+  },
+  {
+    "i": 53,
+    "style": "Normal",
+    "text": "1) Lưu trữ thông tin Nhà tuyển dụng: Thông tin về Doanh nghiệp đối tác được Ban Quản trị tiếp nhận thông qua các phiếu đăng ký hồ sơ, email liên hệ hợp tác hoặc hợp đồng dịch vụ. Các thông tin cơ bản bao gồm: Tên công ty, Mã số thuế, Người liên hệ, Địa chỉ, Số điện thoại, Email doanh nghiệp và Quy mô nhân sự. Các thông tin này thường được gửi kèm theo Giấy phép kinh doanh (bản scan) để nhân viên vận hành tiến hành nhập liệu vào danh sách đối tác hoặc file Excel tổng hợp nhằm phục vụ cho việc cấp tài khoản, kích hoạt gói dịch vụ đăng tin, xuất hóa đơn và hỗ trợ kỹ thuật khi cần thiết. Ví dụ sau mô tả các thông tin cơ bản của Nhà tuyển dụng:"
+  },
+  {
+    "i": 54,
+    "style": "Normal",
+    "text": "2) Kiểm tra và cập nhật thông tin: Nhân viên quản trị hệ thống định kỳ rà soát, yêu cầu bổ sung hoặc điều chỉnh thông tin khi Doanh nghiệp có sự thay đổi về địa điểm, người đại diện hoặc trạng thái hoạt động. Khi một Doanh nghiệp ngừng hợp tác hoặc bị phát hiện có dấu hiệu lừa đảo, dữ liệu cần được cập nhật trạng thái (khóa/ẩn) và lưu trữ để phục vụ cho công tác Blacklist (Danh sách đen), bảo vệ ứng viên, lập báo cáo doanh thu và đánh giá chất lượng đối tác định kỳ."
+  },
+  {
+    "i": 55,
+    "style": "Heading 3",
+    "text": "1.2.4. Mô tả thông tin ứng viên(Người tìm việc)"
+  },
+  {
+    "i": 56,
+    "style": "Normal",
+    "text": "Trong hệ sinh thái tuyển dụng trực tuyến, Ứng viên (Người tìm việc) là đối tượng trung tâm của mọi hoạt động kết nối và cung ứng nhân lực. Việc quản lý hồ sơ ứng viên (Profile/CV) chính xác giúp hệ thống theo dõi được lịch sử ứng tuyển, đánh giá năng lực chuyên môn, đồng thời hỗ trợ việc duy trì liên lạc và gửi thông báo mời phỏng vấn kịp thời. Tuy nhiên, hiện tại quy trình này thường được thực hiện thủ công, lưu trữ chủ yếu qua các file CV rời rạc trong email hoặc nhập liệu vào bảng tính Excel. Phương pháp này tiềm ẩn rủi ro cao về thất lạc hồ sơ tiềm năng, khó khăn trong việc tra cứu lịch sử làm việc và thiếu tính đồng bộ khi ứng viên cập nhật kỹ năng mới hoặc thay đổi thông tin liên hệ. Các bước chi tiết trong quy trình thủ công như sau:"
+  },
+  {
+    "i": 57,
+    "style": "Normal",
+    "text": "1) Lưu trữ thông tin ứng viên: Thông tin ứng viên được bộ phận tuyển dụng hoặc quản trị viên tiếp nhận từ các email ứng tuyển gửi về, từ nguồn giới thiệu nội bộ hoặc qua các phiếu đăng ký hồ sơ tại các ngày hội việc làm. Các thông tin cơ bản bao gồm: Họ và tên, Email, Số điện thoại, Địa chỉ, Trình độ học vấn, Kỹ năng chuyên môn và Link hồ sơ gốc (CV đính kèm). Ví dụ sau mô tả các thông tin cơ bản của một ứng viên."
+  },
+  {
+    "i": 58,
+    "style": "Normal (Web)",
+    "text": "2) Kiểm tra và cập nhật thông tin: Quản trị viên hoặc Nhà tuyển dụng định kỳ rà soát, yêu cầu bổ sung hoặc cập nhật lại trạng thái hồ sơ khi ứng viên nộp lại CV mới hoặc thay đổi nhu cầu tìm việc. Việc cập nhật thường xuyên giúp hệ thống có dữ liệu thực tế chính xác để gợi ý việc làm phù hợp (Job Matching), gửi thông báo cơ hội việc làm mới hoặc đánh giá chất lượng nguồn nhân lực đầu vào của website."
+  },
+  {
+    "i": 59,
+    "style": "Heading 3",
+    "text": "1.2.5. Mô tả thông tin ứng tuyển"
+  },
+  {
+    "i": 60,
+    "style": "Normal",
+    "text": "Quản lý hồ sơ ứng tuyển là nghiệp vụ trung tâm trong hệ thống tuyển dụng trực tuyến, đóng vai trò ghi nhận toàn bộ quá trình ứng viên nộp hồ sơ và tham gia tuyển dụng tại doanh nghiệp. Thông tin từ hồ sơ ứng tuyển là cơ sở để nhà tuyển dụng theo dõi trạng thái ứng viên, đánh giá mức độ phù hợp, thống kê số lượng hồ sơ theo từng vị trí và hỗ trợ ra quyết định tuyển dụng hiệu quả."
+  },
+  {
+    "i": 61,
+    "style": "Normal",
+    "text": "Tuy nhiên, trên thực tế hiện nay, tại nhiều doanh nghiệp hoặc đơn vị nhỏ, việc quản lý hồ sơ ứng tuyển vẫn được thực hiện theo phương pháp thủ công thông qua email, hồ sơ giấy hoặc bảng tính Excel. Cách quản lý này dễ phát sinh sai sót như thất lạc hồ sơ, trùng lặp dữ liệu, khó theo dõi lịch sử ứng tuyển của từng ứng viên và mất nhiều thời gian trong việc tổng hợp, báo cáo tình hình tuyển dụng."
+  },
+  {
+    "i": 62,
+    "style": "Normal",
+    "text": "Quy trình quản lý hồ sơ ứng tuyển theo phương pháp thủ công thường bao gồm các bước sau:"
+  },
+  {
+    "i": 63,
+    "style": "Normal",
+    "text": "1) Lưu trữ thông tin hồ sơ ứng tuyển: Khi ứng viên nộp hồ sơ ứng tuyển, nhân sự hoặc nhà tuyển dụng sẽ tiếp nhận, kiểm tra thông tin và lưu trữ hồ sơ. Các thông tin cơ bản của hồ sơ ứng tuyển bao gồm: thông tin ứng viên, vị trí ứng tuyển, người tiếp nhận hồ sơ, ngày nộp hồ sơ, trạng thái ứng tuyển, ngày tạo hồ sơ và ngày cập nhật. Những thông tin này thường được lưu rải rác qua nhiều hình thức khác nhau như email, file Word, PDF hoặc bảng tính, gây khó khăn cho việc quản lý tập trung."
+  },
+  {
+    "i": 64,
+    "style": "Normal (Web)",
+    "text": "2) Kiểm tra và cập nhật trạng thái hồ sơ: Bộ phận nhân sự định kỳ rà soát các hồ sơ ứng tuyển để cập nhật trạng thái như: đã tiếp nhận, đang sàng lọc, mời phỏng vấn, đã phỏng vấn hoặc từ chối. Việc kiểm tra và cập nhật thường được thực hiện thủ công, đặc biệt vào các giai đoạn tuyển dụng cao điểm, dẫn đến việc chậm phản hồi cho ứng viên và thiếu chính xác trong thống kê dữ liệu."
+  },
+  {
+    "i": 65,
+    "style": "Normal (Web)",
+    "text": "Việc quản lý hồ sơ ứng tuyển theo cách thủ công không chỉ làm giảm hiệu quả tuyển dụng mà còn ảnh hưởng đến hình ảnh chuyên nghiệp của doanh nghiệp. Do đó, nhu cầu xây dựng website quản lý ứng viên và tuyển dụng trực tuyến là cần thiết nhằm tự động hóa quy trình, tập trung dữ liệu và nâng cao hiệu quả công tác tuyển dụng."
+  },
+  {
+    "i": 66,
+    "style": "Heading 3",
+    "text": "1.2.6. Mô tả thông tin chi tiết ứng tuyển"
+  },
+  {
+    "i": 67,
+    "style": "Normal",
+    "text": "Trong hệ thống tuyển dụng trực tuyến, chi tiết hồ sơ ứng tuyển là nghiệp vụ quan trọng nhằm ghi nhận đầy đủ và cụ thể các thông tin liên quan đến từng vị trí mà ứng viên ứng tuyển trong một hồ sơ. Nội dung chi tiết hồ sơ bao gồm thông tin vị trí tuyển dụng, tài liệu đính kèm, trạng thái xử lý và kết quả đánh giá ở từng giai đoạn. Tuy nhiên, trên thực tế, nhiều đơn vị vẫn quản lý các thông tin này một cách thủ công thông qua email, hồ sơ giấy hoặc bảng tính Excel, dẫn đến khó kiểm soát dữ liệu, dễ thất lạc thông tin chi tiết và mất nhiều thời gian khi cần tra cứu lịch sử ứng tuyển cho từng vị trí cụ thể."
+  },
+  {
+    "i": 68,
+    "style": "Normal",
+    "text": "Quy trình quản lý chi tiết hồ sơ ứng tuyển theo phương pháp thủ công thường bao gồm các bước sau:"
+  },
+  {
+    "i": 69,
+    "style": "Normal",
+    "text": "1) Lưu trữ thông tin chi tiết hồ sơ ứng tuyển: Khi ứng viên nộp hồ sơ, bộ phận nhân sự sẽ ghi nhận các thông tin chi tiết cho từng vị trí ứng tuyển. Các thông tin cơ bản bao gồm: thông tin ứng viên, tên vị trí tuyển dụng, phòng ban, hình thức làm việc, hồ sơ đính kèm (CV, thư ứng tuyển), ngày ứng tuyển và trạng thái ban đầu của hồ sơ. Những thông tin này thường được lưu trữ rời rạc trên nhiều nền tảng khác nhau, gây khó khăn trong việc theo dõi tập trung và đánh giá tổng thể."
+  },
+  {
+    "i": 70,
+    "style": "Normal",
+    "text": "2) Trong suốt quá trình tuyển dụng, nhân sự sẽ thường xuyên rà soát và cập nhật chi tiết hồ sơ ứng tuyển theo từng giai đoạn như: sàng lọc hồ sơ, phỏng vấn, đánh giá kết quả và ra quyết định tuyển dụng. Việc cập nhật thủ công dễ dẫn đến tình trạng chậm trễ, thiếu đồng bộ dữ liệu, ảnh hưởng đến việc thống kê hiệu quả tuyển dụng, đánh giá chất lượng ứng viên và hình ảnh chuyên nghiệp của doanh nghiệp."
+  },
+  {
+    "i": 71,
+    "style": "Normal",
+    "text": "Việc quản lý chi tiết hồ sơ ứng tuyển một cách thủ công không còn phù hợp trong bối cảnh nhu cầu tuyển dụng ngày càng lớn. Do đó, việc xây dựng website quản lý ứng viên và tuyển dụng trực tuyến là giải pháp cần thiết nhằm tự động hóa quy trình, tập trung dữ liệu chi tiết và nâng cao hiệu quả quản lý tuyển dụng."
+  },
+  {
+    "i": 72,
+    "style": "Heading 3",
+    "text": "1.2.7. Mô tả thông tin phản hồi tuyển dụng"
+  },
+  {
+    "i": 73,
+    "style": "Normal",
+    "text": "Trong hệ thống tuyển dụng trực tuyến, phản hồi tuyển dụng là nghiệp vụ quan trọng nhằm ghi nhận kết quả xử lý hồ sơ của ứng viên sau từng giai đoạn tuyển dụng, đồng thời thông báo kết quả chính thức đến ứng viên. Quy trình phản hồi giúp khép kín vòng đời của một hồ sơ ứng tuyển, thể hiện sự minh bạch, chuyên nghiệp trong công tác tuyển dụng và nâng cao trải nghiệm của ứng viên."
+  },
+  {
+    "i": 74,
+    "style": "Normal",
+    "text": "Tuy nhiên, trên thực tế hiện nay, quy trình phản hồi tuyển dụng tại nhiều đơn vị vẫn được thực hiện thủ công thông qua email cá nhân, điện thoại hoặc cập nhật rời rạc trên các bảng tính Excel. Cách làm này dễ dẫn đến tình trạng phản hồi chậm, thiếu nhất quán, thất lạc thông tin kết quả hoặc không đồng bộ trạng thái hồ sơ, gây khó khăn trong công tác thống kê và đánh giá hiệu quả tuyển dụng."
+  },
+  {
+    "i": 75,
+    "style": "Normal",
+    "text": "Quy trình phản hồi tuyển dụng thủ công thường bao gồm các bước sau:"
+  },
+  {
+    "i": 76,
+    "style": "Normal (Web)",
+    "text": "1) Lưu trữ thông tin phản hồi tuyển dụng: Sau khi hoàn tất quá trình sàng lọc hoặc phỏng vấn, bộ phận nhân sự sẽ kiểm tra hồ sơ ứng tuyển tương ứng và lập thông tin phản hồi cho ứng viên. Các thông tin cơ bản của phản hồi tuyển dụng bao gồm: ứng viên, vị trí ứng tuyển, người phản hồi, ngày phản hồi, kết quả tuyển dụng (đạt/không đạt/chờ kết quả) và nội dung phản hồi. Các thông tin này thường được lưu trữ rời rạc qua email hoặc bảng tính, gây khó khăn trong việc theo dõi tập trung."
+  },
+  {
+    "i": 77,
+    "style": "Normal (Web)",
+    "text": "2) Kiểm tra và cập nhật thông tin: Nhân sự định kỳ rà soát các phản hồi đã gửi để xác nhận tình trạng liên hệ với ứng viên, cập nhật kết quả cuối cùng và chuyển trạng thái hồ sơ ứng tuyển sang hoàn tất. Việc cập nhật kịp thời giúp doanh nghiệp có dữ liệu chính xác để thống kê tỷ lệ ứng viên đạt yêu cầu, thời gian xử lý hồ sơ và đánh giá hiệu quả của quy trình tuyển dụng."
+  },
+  {
+    "i": 78,
+    "style": "Heading 3",
+    "text": "1.2.8. Mô tả thông tin chi tiết phản hồi tuyển dụng"
+  },
+  {
+    "i": 79,
+    "style": "Normal",
+    "text": "Quản lý chi tiết phản hồi tuyển dụng là nghiệp vụ nhằm ghi nhận cụ thể kết quả đánh giá của ứng viên tại từng vòng tuyển dụng, bao gồm nhận xét của nhà tuyển dụng, kết quả phỏng vấn và quyết định cuối cùng. Thông tin chi tiết phản hồi giúp doanh nghiệp có cái nhìn toàn diện về năng lực ứng viên và làm cơ sở cho các quyết định tuyển dụng chính xác."
+  },
+  {
+    "i": 80,
+    "style": "Normal",
+    "text": "Trong thực tế, các thông tin đánh giá chi tiết này thường được ghi chú thủ công trên giấy, email hoặc file Excel, dễ dẫn đến thiếu nhất quán, sai sót trong đánh giá và khó khăn khi tra cứu lịch sử phản hồi của một ứng viên cụ thể."
+  },
+  {
+    "i": 81,
+    "style": "Normal",
+    "text": "Quy trình quản lý chi tiết phản hồi tuyển dụng thủ công bao gồm:"
+  },
+  {
+    "i": 82,
+    "style": "Normal",
+    "text": "1) Lưu trữ thông tin chi tiết phản hồi: Sau mỗi vòng tuyển dụng, nhân sự hoặc người phỏng vấn sẽ ghi nhận các thông tin chi tiết như: ứng viên, vị trí ứng tuyển, vòng tuyển dụng, ngày phản hồi, nhận xét đánh giá, kết quả vòng tuyển dụng và đề xuất (tiếp tục hoặc loại). Các thông tin này thường được lưu trữ phân tán, gây khó khăn cho việc tổng hợp và đánh giá tổng thể."
+  },
+  {
+    "i": 83,
+    "style": "Normal (Web)",
+    "text": "2) Kiểm tra và cập nhật thông tin: Bộ phận nhân sự sẽ rà soát và tổng hợp các phản hồi chi tiết để đưa ra kết quả cuối cùng, đồng thời cập nhật trạng thái hồ sơ ứng tuyển. Việc cập nhật thường xuyên giúp doanh nghiệp duy trì dữ liệu chính xác, hỗ trợ báo cáo hiệu quả tuyển dụng và cải tiến quy trình tuyển dụng trong tương lai."
+  },
+  {
+    "i": 84,
+    "style": "Heading 2",
+    "text": "1.3.  Một số ứng dụng liên quan đến đề tài"
+  },
+  {
+    "i": 85,
+    "style": "Normal",
+    "text": "Trang web TopCV.vn: Nền tảng tuyển dụng và tạo CV trực tuyến hàng đầu tại Việt Nam, hỗ trợ hiệu quả việc kết nối nhà tuyển dụng với ứng viên. TopCV cho phép ứng viên tạo CV chuyên nghiệp từ các mẫu có sẵn, tìm kiếm việc làm và nộp hồ sơ nhanh chóng, đồng thời cung cấp cho nhà tuyển dụng các công cụ quản lý tin đăng và sàng lọc ứng viên."
+  },
+  {
+    "i": 86,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 87,
+    "style": "Image",
+    "text": "Hình 1.1. Giao diện hệ thống TopCV"
+  },
+  {
+    "i": 88,
+    "style": "Normal",
+    "text": "Trang web Vieclam24h.vn: Đây là một trong những trang web tìm kiếm việc làm lâu đời và uy tín tại Việt Nam. Vieclam24h.vn cung cấp một cơ sở dữ liệu lớn về các vị trí tuyển dụng đa dạng từ nhiều ngành nghề và công ty khác nhau, đồng thời cung cấp các công cụ tìm kiếm nâng cao và tư vấn nghề nghiệp cho cả ứng viên và nhà tuyển dụng."
+  },
+  {
+    "i": 89,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 90,
+    "style": "Image",
+    "text": "Hình 1.2. Giao diện hệ thống Vieclam24h.vn "
+  },
+  {
+    "i": 91,
+    "style": "Heading 2",
+    "text": "1.4.  Các yêu cầu của hệ thống mới"
+  },
+  {
+    "i": 92,
+    "style": "Heading 3",
+    "text": "1.4.1. Yêu cầu chức năng"
+  },
+  {
+    "i": 93,
+    "style": "Heading 3",
+    "text": "1.4.2. Yêu cầu phi chức năng"
+  },
+  {
+    "i": 94,
+    "style": "Normal",
+    "text": "Bên cạnh các yêu cầu chức năng mô tả những gì hệ thống cần thực hiện, yêu cầu phi chức năng tập trung vào việc xác định chất lượng, hiệu suất và tính ổn định của hệ thống. Dưới đây là các yêu cầu phi chức năng chính của hệ thống:"
+  },
+  {
+    "i": 95,
+    "style": "List Paragraph",
+    "text": "Hệ thống phải tuân thủ các quy tắc về bảo mật và quyền riêng tư dữ liệu của người dùng;"
+  },
+  {
+    "i": 96,
+    "style": "List Paragraph",
+    "text": "Hệ thống phải ghi lại nhật ký chi tiết về các hoạt động để phục vụ việc kiểm tra khi cần;"
+  },
+  {
+    "i": 97,
+    "style": "List Paragraph",
+    "text": "Các thao tác xử lý phức tạp nên hoàn thành trong thời gian chấp nhận được;"
+  },
+  {
+    "i": 98,
+    "style": "List Paragraph",
+    "text": "Hệ thống phải hỗ trợ một số lượng lớn người dùng đồng thời mà không giảm hiệu suất đáng kể;"
+  },
+  {
+    "i": 99,
+    "style": "List Paragraph",
+    "text": "Giao diện phải trực quan, sạch sẽ và nhất quán trên tất cả các màn hình;"
+  },
+  {
+    "i": 100,
+    "style": "List Paragraph",
+    "text": "Hệ thống nên tương thích tốt trên nhiều loại thiết bị và trình duyệt khác nhau;"
+  },
+  {
+    "i": 101,
+    "style": "List Paragraph",
+    "text": "Hệ thống phải có cơ chế sao lưu dữ liệu tự động và có thể khôi phục hoàn toàn dữ liệu trong trường hợp xảy ra sự cố lớn trong một khoảng thời gian nhất định."
+  },
+  {
+    "i": 102,
+    "style": "Heading 1",
+    "text": "CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ BÀI TOÁN "
+  },
+  {
+    "i": 103,
+    "style": "Normal",
+    "text": "Chương 2 trình bày quá trình phân tích và thiết kế hệ thống quản lý ứng viên và tuyển dụng trực tuyến, giữ vai trò nền tảng cho toàn bộ quá trình phát triển phần mềm. Mục tiêu là xác định nhu cầu thực tế trong công tác quản lý, từ đó đề xuất giải pháp tự động hóa việc lưu trữ, xử lý và tra cứu thông tin thư viện một cách chính xác, nhanh chóng và thuận tiện. Nội dung chương gồm ba phần chính: phân tích yêu cầu hệ thống, thiết kế mô hình dữ liệu và chức năng, và đề xuất các yếu tố kỹ thuật phục vụ phát triển và triển khai. Hệ thống được phát triển theo phương pháp linh hoạt, chia tiến trình thành các giai đoạn nhỏ với mục tiêu cụ thể trong từng chu kỳ."
+  },
+  {
+    "i": 104,
+    "style": "Heading 2",
+    "text": "2.1. Phân tích yêu cầu và xác định các tác nhân"
+  },
+  {
+    "i": 105,
+    "style": "Heading 3",
+    "text": "2.1.1. Phân tích yêu cầu hệ thống"
+  },
+  {
+    "i": 106,
+    "style": "Normal",
+    "text": "Hệ thống quản lý ứng viên và tuyển dụng trực tuyến được xây dựng nhằm hỗ trợ doanh nghiệp trong việc lưu trữ, tra cứu và quản lý thông tin tuyển dụng một cách khoa học, chính xác và hiệu quả. Thông qua hệ thống, các hoạt động như đăng tin tuyển dụng, tiếp nhận hồ sơ ứng viên, theo dõi tiến trình tuyển dụng và phản hồi kết quả được thực hiện tập trung trên một nền tảng thống nhất, góp phần nâng cao hiệu quả và tính chuyên nghiệp trong công tác tuyển dụng."
+  },
+  {
+    "i": 107,
+    "style": "Normal",
+    "text": "Hệ thống website hỗ trợ tìm kiếm việc làm được xây dựng để hỗ trợ việc tổ chức và quản lý thông tin tuyển dụng, thông tin ứng viên một cách hiệu quả, minh bạch và dễ dàng. Dựa trên phân tích yêu cầu, các chức năng được chia thành các sprint nhằm hoàn thiện từng phần của hệ thống, từ quản lý dữ liệu cơ bản đến các chức năng nghiệp vụ."
+  },
+  {
+    "i": 108,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 109,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 110,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 111,
+    "style": "Heading 3",
+    "text": "2.1.2. Xác định các tác nhân"
+  },
+  {
+    "i": 112,
+    "style": "Normal",
+    "text": "Hệ thống website hỗ trợ tìm kiếm việc làm bao gồm ba tác nhân chính: Ứng viên (Người tìm việc), Nhà tuyển dụng (Người tuyển dụng) và Quản trị viên. Các tác nhân thực hiện các chức năng và nhiệm vụ chính như sau:"
+  },
+  {
+    "i": 113,
+    "style": "Normal",
+    "text": "- Ứng viên: sử dụng tài khoản được cung cấp (hoặc tự đăng ký) để đăng nhập vào hệ thống. Sau khi đăng nhập, ứng viên có thể tạo và quản lý hồ sơ chi tiết, tìm kiếm việc làm, thực hiện ứng tuyển vào các tin đăng và theo dõi trạng thái các công việc đã ứng tuyển của mình."
+  },
+  {
+    "i": 114,
+    "style": "Normal",
+    "text": "- Nhà tuyển dụng: có thể đăng nhập vào hệ thống để thực hiện các chức năng như quản lý thông tin công ty, tạo và quản lý tin tuyển dụng, thiết lập các yêu cầu cho vị trí. Nhà tuyển dụng cũng có thể xem danh sách hồ sơ ứng tuyển, sàng lọc, đánh giá ứng viên và cung cấp các báo cáo về kết quả tuyển dụng."
+  },
+  {
+    "i": 115,
+    "style": "Normal",
+    "text": "- Quản trị viên: có thể thực hiện các chức năng sau: quản lý tài khoản, quản lý danh mục việc làm, quản lý đăng tin, quản lý hồ sơ ứng tuyển, quản lý hợp đồng, quản lý liên hệ, thống kê và phân quyền. Quản lý tài khoản bao gồm quản lý tất cả tài khoản người dùng, phân quyền truy cập theo vai trò. Quản lý danh mục việc làm bao gồm thêm mới, chỉnh sửa, xóa các danh mục ngành nghề, địa điểm, loại hình công việc. Quản lý đăng tin bao gồm kiểm duyệt (phê duyệt, từ chối) hoặc xóa các tin tuyển dụng do Nhà tuyển dụng đăng tải. Quản lý hồ sơ ứng tuyển bao gồm theo dõi tổng quan các hồ sơ trong hệ thống và xử lý các vấn đề liên quan. Quản trị viên cũng quản lý các hợp đồng dịch vụ với Nhà tuyển dụng. Quản lý liên hệ bao gồm tiếp nhận và phản hồi các thắc mắc, khiếu nại. Quản trị viên theo dõi thống kê, bao gồm số lượng tài khoản mới, số tin đăng, số hồ sơ ứng tuyển, cung cấp báo cáo về số lượng người dùng tham gia, tỷ lệ ứng tuyển thành công và hiệu suất các ngành nghề. Thống kê theo xếp loại từ ngành nghề hot đến ít quan tâm."
+  },
+  {
+    "i": 116,
+    "style": "Heading 2",
+    "text": "2.2. Mô hình hoá yêu cầu"
+  },
+  {
+    "i": 117,
+    "style": "Heading 3",
+    "text": "2.2.1. Biều đồ Use Case tổng quát:"
+  },
+  {
+    "i": 118,
+    "style": "Normal",
+    "text": "Biểu đồ Use Case tổng quát được xây dựng nhằm mô tả cái nhìn tổng thể về các chức năng chính của hệ thống quản lý ứng viên và tuyển dụng trực tuyến, cũng như mối quan hệ tương tác giữa các tác nhân và hệ thống. Thông qua biểu đồ Use Case, các chức năng của hệ thống được thể hiện một cách trực quan, giúp làm rõ phạm vi và vai trò của từng tác nhân trong quá trình sử dụng hệ thống."
+  },
+  {
+    "i": 119,
+    "style": "Normal",
+    "text": "Trong hệ thống, ba tác nhân chính bao gồm: Quản trị viên, Nhà tuyển dụng và Ứng viên. Mỗi tác nhân được cấp quyền truy cập và thực hiện các chức năng tương ứng với vai trò của mình. Cụ thể, ứng viên thực hiện các chức năng liên quan đến tìm kiếm việc làm và nộp hồ sơ; nhà tuyển dụng thực hiện các chức năng đăng tin, quản lý và đánh giá hồ sơ; quản trị viên quản lý người dùng và giám sát toàn bộ hoạt động của hệ thống."
+  },
+  {
+    "i": 120,
+    "style": "Normal",
+    "text": "Biểu đồ Use Case tổng quát là cơ sở để phân tích chi tiết các Use Case thành phần, đồng thời hỗ trợ cho quá trình thiết kế và triển khai hệ thống quản lý ứng viên và tuyển dụng trực tuyến."
+  },
+  {
+    "i": 121,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 122,
+    "style": "Image",
+    "text": "Hình 2.1. Biểu đồ use case tổng quát "
+  },
+  {
+    "i": 123,
+    "style": "Heading 3",
+    "text": "2.2. Đặc tả Use Case chính"
+  },
+  {
+    "i": 124,
+    "style": "Heading 4",
+    "text": "2.2.2.1. Đặc tả Use Case: Quản lý đăng tin (Đăng tin tuyển dụng)"
+  },
+  {
+    "i": 125,
+    "style": "Heading 4",
+    "text": ""
+  },
+  {
+    "i": 126,
+    "style": "Heading 4",
+    "text": "2.2.2.2. Đặc tả Use Case: Ứng tuyển (Nộp hồ sơ)"
+  },
+  {
+    "i": 127,
+    "style": "Heading 4",
+    "text": "2.2.2.3. Đặc tả Use Case: Quản lý tài khoản"
+  },
+  {
+    "i": 128,
+    "style": "Table",
+    "text": ""
+  },
+  {
+    "i": 129,
+    "style": "Heading 3",
+    "text": "2.3. Thiết kế cơ sở dữ liệu"
+  },
+  {
+    "i": 130,
+    "style": "Normal",
+    "text": "Bảng 1. Bảng users (Tài khoản người dùng & Doanh nghiệp)"
+  },
+  {
+    "i": 131,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 132,
+    "style": "Normal",
+    "text": "Bảng 2. Bảng jobs (Tin tuyển dụng việc làm)"
+  },
+  {
+    "i": 133,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 134,
+    "style": "Normal",
+    "text": "Bảng 3. Bảng job_applications (Đơn ứng tuyển & Quản lý phễu phỏng vấn ATS)"
+  },
+  {
+    "i": 135,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 136,
+    "style": "Normal",
+    "text": "Bảng 4. Bảng resumes (Hồ sơ CV trực tuyến (TopWork CV Builder))"
+  },
+  {
+    "i": 137,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 138,
+    "style": "Normal",
+    "text": "Bảng 5. Bảng careers (Danh mục ngành nghề)"
+  },
+  {
+    "i": 139,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 140,
+    "style": "Normal",
+    "text": "Bảng 6. Bảng job_types (Hình thức làm việc)"
+  },
+  {
+    "i": 141,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 142,
+    "style": "Normal",
+    "text": "Bảng 7. Bảng saved_jobs (Việc làm đã lưu)"
+  },
+  {
+    "i": 143,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 144,
+    "style": "Normal",
+    "text": "Bảng 8. Bảng conversations (Cuộc hội thoại tuyển dụng)"
+  },
+  {
+    "i": 145,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 146,
+    "style": "Normal",
+    "text": "Bảng 9. Bảng messages (Tin nhắn tuyển dụng)"
+  },
+  {
+    "i": 147,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 148,
+    "style": "Normal",
+    "text": "Bảng 10. Bảng support_conversations (Phiên hỗ trợ trực tuyến & Trợ lý ảo AI)"
+  },
+  {
+    "i": 149,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 150,
+    "style": "Normal",
+    "text": "Bảng 11. Bảng support_messages (Tin nhắn hỗ trợ Trợ lý AI & CSKH)"
+  },
+  {
+    "i": 151,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 152,
+    "style": "Normal",
+    "text": "Bảng 12. Bảng notifications (Thông báo đa hình hệ thống)"
+  },
+  {
+    "i": 153,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 154,
+    "style": "Normal",
+    "text": "Bảng 13. Bảng notifications_user (Thông báo tiến trình hồ sơ Ứng viên)"
+  },
+  {
+    "i": 155,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 156,
+    "style": "Normal",
+    "text": "Bảng 14. Bảng notifications_employer (Thông báo tuyển dụng cho Doanh nghiệp)"
+  },
+  {
+    "i": 157,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 158,
+    "style": "Normal",
+    "text": "Bảng 15. Bảng banners (Banner quảng cáo & Quảng bá thương hiệu)"
+  },
+  {
+    "i": 159,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 160,
+    "style": "Normal",
+    "text": "Bảng 16. Bảng password_reset_tokens (Mã xác thực đặt lại mật khẩu)"
+  },
+  {
+    "i": 161,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 162,
+    "style": "Normal",
+    "text": "Bảng 17. Bảng migrations (Lịch sử cập nhật cấu trúc cơ sở dữ liệu)"
+  },
+  {
+    "i": 163,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 164,
+    "style": "Heading 3",
+    "text": "2.4.1. Giao diện thiết kế Admin"
+  },
+  {
+    "i": 165,
+    "style": "Normal",
+    "text": "Giao diện Admin được thiết kế theo dạng bảng điều khiển (Dashboard) nhằm hỗ trợ quản trị viên quản lý toàn bộ hệ thống tuyển dụng một cách trực quan và hiệu quả. Giao diện bao gồm menu chức năng ở bên trái giúp truy cập nhanh đến các chức năng quản lý và khu vực nội dung chính hiển thị các thông tin tổng quan dưới dạng số liệu và biểu đồ thống kê."
+  },
+  {
+    "i": 166,
+    "style": "Normal",
+    "text": "Thông qua giao diện này, Admin có thể theo dõi tình hình hoạt động của hệ thống, quản lý người dùng, tin tuyển dụng và hồ sơ ứng tuyển. Thiết kế giao diện đơn giản, hiện đại và dễ sử dụng, đáp ứng tốt nhu cầu quản lý của hệ thống."
+  },
+  {
+    "i": 167,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 168,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 169,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 170,
+    "style": "Image",
+    "text": "Hình 2.3. Giao diện trang chủ"
+  },
+  {
+    "i": 171,
+    "style": "Heading 3",
+    "text": "2.4.2. Giao diện thiết kế ứng viên"
+  },
+  {
+    "i": 172,
+    "style": "Normal",
+    "text": "Giao diện người dùng được thiết kế hướng đến sự đơn giản, thân thiện và dễ sử dụng, giúp ứng viên nhanh chóng tiếp cận thông tin tuyển dụng và thực hiện các thao tác ứng tuyển một cách thuận tiện. Giao diện tập trung vào trải nghiệm người dùng, hỗ trợ tìm kiếm việc làm hiệu quả và theo dõi quá trình ứng tuyển dễ dàng."
+  },
+  {
+    "i": 173,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 174,
+    "style": "Image",
+    "text": "Hình 2.5. Giao diện người dùng"
+  },
+  {
+    "i": 175,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 176,
+    "style": "Heading 1",
+    "text": ""
+  },
+  {
+    "i": 177,
+    "style": "Heading 1",
+    "text": "CHƯƠNG 3. XÂY DỰNG WEBSITE ĐĂNG TIN TUYỂN DỤNG VÀ TÌM KIẾM VIỆC LÀM"
+  },
+  {
+    "i": 178,
+    "style": "Heading 2",
+    "text": "3.1. Môi trường và ngôn ngữ lập trình"
+  },
+  {
+    "i": 179,
+    "style": "Heading 3",
+    "text": "3.1.1. Ngôn ngữ PHP 8.2 và Framework Laravel 10"
+  },
+  {
+    "i": 180,
+    "style": "Normal",
+    "text": "PHP (Hypertext Preprocessor) là Website TopWork được phát triển trên nền tảng ngôn ngữ PHP phiên bản 8.2 kết hợp cùng Laravel Framework phiên bản 10.x – một trong những framework mã nguồn mở hiện đại, mạnh mẽ và phổ biến nhất thế giới hiện nay:"
+  },
+  {
+    "i": 181,
+    "style": "Normal",
+    "text": "• Kiến trúc MVC (Model - View - Controller): Giúp phân tách rõ ràng giữa tầng dữ liệu nghiệp vụ (Models), tầng giao diện tương tác người dùng (Views) và tầng điều khiển luồng logic (Controllers), giúp mã nguồn mạch lạc, dễ dàng bảo trì và mở rộng."
+  },
+  {
+    "i": 182,
+    "style": "Normal",
+    "text": "• Eloquent ORM: Cung cấp cú pháp hướng đối tượng trực quan, an toàn để thao tác với cơ sở dữ liệu quan hệ, tự động ngăn chặn hoàn toàn nguy cơ tấn công SQL Injection thông qua Prepared Statements."
+  },
+  {
+    "i": 183,
+    "style": "Normal",
+    "text": "• Blade Template Engine: Cho phép kế thừa layout (Component inheritance), đóng gói các thẻ giao diện tái sử dụng và xử lý dữ liệu động với tốc độ biên dịch cực cao."
+  },
+  {
+    "i": 184,
+    "style": "Normal",
+    "text": "• Middleware & Security: Bảo vệ hệ thống đa tầng với cơ chế lọc request, kiểm tra phiên đăng nhập (Authentication Middleware), phân quyền theo Role, ngăn chặn tấn công giả mạo CSRF Token trên mọi biểu mẫu gửi dữ liệu.• Nhược điểm:"
+  },
+  {
+    "i": 185,
+    "style": "Heading 3",
+    "text": "3.1.2. Hệ quản trị cơ sở dữ liệu (MySQL)"
+  },
+  {
+    "i": 186,
+    "style": "Normal",
+    "text": "MySQL là hệ quản trị cơ sở dữ liệu quan hệ (RDBMS) mã nguồn mở phổ biến nhất thế giới web. MySQL sử dụng ngôn ngữ truy vấn có cấu trúc (SQL) để quản lý dữ liệu."
+  },
+  {
+    "i": 187,
+    "style": "Normal",
+    "text": "Dữ liệu được tổ chức thành các bảng (Table) có quan hệ chặt chẽ với nhau thông qua khóa chính (Primary Key) và khóa ngoại (Foreign Key)."
+  },
+  {
+    "i": 188,
+    "style": "List Paragraph",
+    "text": "Hiệu năng cao: Tốc độ truy xuất dữ liệu nhanh, ổn định, chịu tải tốt cho các website vừa và nhỏ như đồ án này."
+  },
+  {
+    "i": 189,
+    "style": "List Paragraph",
+    "text": "Bảo mật: Hỗ trợ cơ chế phân quyền người dùng chi tiết và mã hóa dữ liệu."
+  },
+  {
+    "i": 190,
+    "style": "List Paragraph",
+    "text": "Cặp bài trùng với PHP: PHP và MySQL được thiết kế để làm việc với nhau cực kỳ hiệu quả (thường đi kèm trong bộ cài XAMPP/WAMP)."
+  },
+  {
+    "i": 191,
+    "style": "Heading 3",
+    "text": "3.1.2. Hệ Tích hợp Trí tuệ nhân tạo (Google Gemini API & Smart Heuristic Engine)"
+  },
+  {
+    "i": 192,
+    "style": "Normal",
+    "text": "Một trong những điểm sáng tạo vượt trội của đồ án TopWork so với các đề tài website tuyển dụng truyền thống là việc tích hợp Trí tuệ nhân tạo (AI):"
+  },
+  {
+    "i": 193,
+    "style": "Normal",
+    "text": "• Google Gemini API (Generative AI): Được tích hợp thông qua GeminiService để thực hiện tác vụ sinh mô tả công việc tự động (AI JD Generator) cho nhà tuyển dụng và cung cấp Trợ lý ảo tư vấn định hướng nghề nghiệp (Career AI Chatbot)."
+  },
+  {
+    "i": 194,
+    "style": "Normal",
+    "text": "• Smart Heuristic Engine (Bộ máy so khớp CV siêu tốc): Nhằm giải quyết bài toán độ trễ mạng và tránh hiện tượng nghẽn luồng xử lý trên máy chủ, hệ thống được trang bị thuật toán Heuristic thông minh tính toán tương đồng về chức danh, kỹ năng công nghệ cốt lõi, kinh nghiệm làm việc và học vấn trong thời gian kỷ lục chỉ 0.001 giây, đem lại trải nghiệm mượt mà tức thì cho người dùng."
+  },
+  {
+    "i": 195,
+    "style": "Heading 2",
+    "text": "3.2. Triển khai hệ thống"
+  },
+  {
+    "i": 196,
+    "style": "Heading 3",
+    "text": "3.2.1. Giao diện quản trị viên"
+  },
+  {
+    "i": 197,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 198,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 199,
+    "style": "Image",
+    "text": "Hình 2.6. Giao diện đăng nhập của quản trị "
+  },
+  {
+    "i": 200,
+    "style": "Image",
+    "text": "Giao diện đăng nhập được thiết kế theo phong cách hiện đại và tối giản với bố cục chia làm hai phần rõ rệt, trong đó phía bên trái là biểu mẫu xác thực người dùng và phía bên phải là phần nhận diện thương hiệu của hệ thống. Tại đây, quản trị viên và nhà tuyển dụng có thể thực hiện truy cập vào trang quản trị bằng cách cung cấp tên đăng nhập hoặc địa chỉ email cùng mật khẩu tương ứng, đảm bảo tính bảo mật thông qua các trường nhập liệu được mã hóa ký tự và nút chức năng đăng nhập được bố trí trực quan ngay trung tâm."
+  },
+  {
+    "i": 201,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 202,
+    "style": "Image",
+    "text": "Hình 2.7. Giao diện bảng điều khiển"
+  },
+  {
+    "i": 203,
+    "style": "Image",
+    "text": "Giao diện Bảng điều khiển cung cấp cái nhìn tổng thể về tình hình hoạt động của hệ thống thông qua các chỉ số thống kê trực quan.. Hệ thống menu điều hướng bên trái cùng các tiện ích như tìm kiếm, thông báo và tùy chỉnh chế độ sáng/tối trên thanh công cụ được bố trí khoa học, giúp tối ưu hóa thao tác quản lý dữ liệu cho người dùng"
+  },
+  {
+    "i": 204,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 205,
+    "style": "Image",
+    "text": "Hình 2.10. Giao diện quản lý tài khoản"
+  },
+  {
+    "i": 206,
+    "style": "Image",
+    "text": "Giao diện \"Quản lý người dùng\" cung cấp một danh sách tổng thể về tất cả các tài khoản hiện có trong hệ thống dưới dạng bảng biểu chuyên nghiệp, hiển thị rõ ràng các thông tin về họ tên, email và vai trò tương ứng. Tại phân hệ này, quản trị viên có thể dễ dàng thực hiện tìm kiếm nhanh người dùng thông qua thanh công cụ thông minh hoặc sử dụng bộ lọc để phân loại tài khoản theo trạng thái. Bên cạnh khả năng truy xuất thông tin, hệ thống còn tích hợp các nút chức năng hành động trực quan cho phép xem chi tiết hoặc thực hiện xóa bỏ tài khoản, giúp tối ưu hóa công tác kiểm soát và duy trì tính ổn định cho cơ sở dữ liệu người dùng của toàn hệ thống."
+  },
+  {
+    "i": 207,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 208,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 209,
+    "style": "Image",
+    "text": "Hình 2.11. Giao diện thống kê "
+  },
+  {
+    "i": 210,
+    "style": "Image",
+    "text": "\tGiao diện Thống kê là trang tổng quan giúp quản trị viên theo dõi nhanh tình hình hoạt động của hệ thống thông qua các số liệu được trình bày trực quan dưới dạng các thẻ thống kê. Tại đây, quản trị viên có thể biết tổng số tài khoản hiện có, số lượng yêu cầu đang chờ phê duyệt, số lượng công việc đã được tạo và số nội dung đã gỡ/xóa, từ đó dễ dàng nắm bắt trạng thái vận hành và xác định các mục cần xử lý kịp thời. Ngoài ra, giao diện còn có phần Giới thiệu hiển thị video/ảnh nhằm hỗ trợ truyền tải thông tin hoặc hướng dẫn sử dụng hệ thống, giúp việc quản lý trở nên tiện lợi hơn, giảm thao tác thủ công và nâng cao hiệu quả cũng như độ chính xác trong quá trình quản trị."
+  },
+  {
+    "i": 211,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 212,
+    "style": "Image",
+    "text": "Hình 2.12. Giao diện quảng cáo"
+  },
+  {
+    "i": 213,
+    "style": "Image",
+    "text": "Giao diện Quảng cáo cho phép quản trị viên quản lý toàn bộ các nội dung quảng cáo được hiển thị trong hệ thống một cách thuận tiện và trực quan. Tại giao diện này, danh sách quảng cáo được trình bày dưới dạng bảng gồm các thông tin như tên quảng cáo, mô tả, hình ảnh minh họa và các nút chức năng thao tác (chỉnh sửa, xóa) giúp admin dễ dàng cập nhật nội dung khi cần. Ngoài ra, giao diện còn hỗ trợ tìm kiếm và lựa chọn số lượng bản ghi hiển thị, giúp việc tra cứu và quản lý quảng cáo nhanh chóng hơn, tiết kiệm thời gian và nâng cao hiệu quả trong quá trình quản trị hệ thống."
+  },
+  {
+    "i": 214,
+    "style": "Heading 3",
+    "text": "3.2.2. Giao diện nhà tuyển dụng"
+  },
+  {
+    "i": 215,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 216,
+    "style": "Image",
+    "text": "Hình 2.12. Giao diện thêm bài tuyển dụng"
+  },
+  {
+    "i": 217,
+    "style": "Image",
+    "text": "Giao diện \"Đăng bài tuyển dụng\" được thiết kế dưới dạng biểu mẫu (form) nhập liệu toàn diện, cho phép nhà tuyển dụng khởi tạo thông tin tuyển dụng mới một cách chuyên nghiệp và đầy đủ. Các trường dữ liệu được bố trí khoa học từ tiêu đề công việc, mức lương, số lượng tuyển dụng cho đến các yêu cầu chi tiết về chuyên môn, địa điểm làm việc và ngành nghề cụ thể. Bên cạnh đó, tính năng đính kèm hình ảnh đại diện cho công việc giúp bài đăng thêm phần trực quan và thu hút. Việc tối ưu hóa các tùy chọn về hình thức làm việc và trình độ học vấn trong giao diện giúp nhà tuyển dụng dễ dàng định hình yêu cầu công việc, từ đó tiếp cận đúng đối tượng ứng viên mục tiêu trên hệ thống."
+  },
+  {
+    "i": 218,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 219,
+    "style": "Image",
+    "text": "Hình 2.13. Giao diện quản lý cv"
+  },
+  {
+    "i": 220,
+    "style": "Image",
+    "text": "Giao diện \"Quản lý ứng viên\" dành cho nhà tuyển dụng được thiết kế nhằm tối ưu hóa quy trình tiếp nhận và xử lý hồ sơ ứng tuyển từ người dùng trên hệ thống. Tại phân hệ này, nhà tuyển dụng có thể nắm bắt nhanh chóng số lượng hồ sơ hiện có và phân loại chúng theo các trạng thái cụ thể như: Chờ xử lý, Đã chấp nhận, Đã từ chối hoặc Đã phản hồi để dễ dàng quản lý tiến độ tuyển dụng. Mỗi thẻ hồ sơ cung cấp đầy đủ thông tin định danh của ứng viên, vị trí ứng tuyển cụ thể cùng các phương thức liên lạc trực tiếp qua email và số điện thoại, đi kèm với các nút chức năng cho phép truy cập xem CV chi tiết hoặc gửi tin nhắn phản hồi ngay lập tức. Việc tổ chức dữ liệu ứng viên khoa học và tích hợp các công cụ tương tác trực tiếp giúp nhà tuyển dụng đưa ra các quyết định tuyển dụng nhanh chóng, nâng cao tính chuyên nghiệp và hiệu quả trong việc kết nối giữa doanh nghiệp và người lao động."
+  },
+  {
+    "i": 221,
+    "style": "Heading 3",
+    "text": "3.2.3. Giao diện người dùng"
+  },
+  {
+    "i": 222,
+    "style": "Normal",
+    "text": ""
+  },
+  {
+    "i": 223,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 224,
+    "style": "Image",
+    "text": "Hình 2.14. Giao diện đăng nhập người dùng"
+  },
+  {
+    "i": 225,
+    "style": "Image",
+    "text": "Giao diện đăng nhập được thiết kế theo phong cách hiện đại và tối giản với bố cục chia làm hai phần rõ rệt, trong đó phía bên trái là biểu mẫu xác thực người dùng và phía bên phải là phần nhận diện thương hiệu của hệ thống. Tại đây người dùng có thể đăng nhập bằng tài khoản có sẵn hoặc bằng Facebook và Google đảm bảo tính bảo mật thông qua các trường nhập liệu được mã hóa ký tự và nút chức năng đăng nhập được bố trí trực quan ngay trung tâm."
+  },
+  {
+    "i": 226,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 227,
+    "style": "Image",
+    "text": "Hình 2.15. Giao diện chính"
+  },
+  {
+    "i": 228,
+    "style": "Image",
+    "text": "Hệ thống sở hữu giao diện được thiết kế theo phong cách hiện đại và tối giản, tập trung tối đa vào trải nghiệm người dùng với trang đăng nhập có bố cục cân đối trên nền màu gradient tinh tế, hỗ trợ đa dạng phương thức truy cập một cách nhanh chóng. Tiếp nối là không gian trang chủ được sắp xếp khoa học, tích hợp thanh tìm kiếm thông minh cùng bộ lọc địa điểm linh hoạt, kết hợp với các thẻ hiển thị việc làm chi tiết và tính năng lưu việc làm ưu thích, giúp mang lại cảm giác chuyên nghiệp, trực quan và dễ dàng tương tác trong suốt quá trình tìm kiếm cơ hội nghề nghiệp."
+  },
+  {
+    "i": 229,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 230,
+    "style": "Image",
+    "text": "Hình 2.16. Giao diện chi tiết bài tuyển dụng"
+  },
+  {
+    "i": 231,
+    "style": "Image",
+    "text": "Giao diện chi tiết bài tuyển dụng được thiết kế theo phong cách tối giản và hiện đại, với bố cục phân mảnh khoa học giúp người dùng dễ dàng nắm bắt các thông tin trọng yếu như mức lương, địa điểm và vị trí công tác ngay tại phần đầu trang. Sự kết hợp hài hòa giữa các biểu tượng trực quan, thẻ phân loại (tags) rõ ràng và nút tương tác \"Ứng tuyển ngay\" nổi bật trên nền trắng thanh lịch không chỉ tạo nên một không gian hiển thị chuyên nghiệp, minh bạch mà còn tối ưu hóa trải nghiệm người dùng, giúp ứng viên nhanh chóng tiếp cận đầy đủ mô tả công việc và thông tin doanh nghiệp một cách thuận tiện nhất."
+  },
+  {
+    "i": 232,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 233,
+    "style": "Image",
+    "text": "Hình 2.18. Giao diện việc làm đã lưu"
+  },
+  {
+    "i": 234,
+    "style": "Image",
+    "text": "Giao diện \"Việc làm đã lưu\" được thiết kế theo phong cách tối giản và trực quan, hỗ trợ người dùng quản lý hiệu quả các cơ hội nghề nghiệp đã quan tâm thông qua bố cục dạng thẻ (card) khoa học. Mỗi thẻ việc làm hiển thị đầy đủ các thông tin trọng yếu như tên vị trí, đơn vị tuyển dụng, mức lương và địa điểm làm việc, kết hợp cùng biểu tượng trái tim màu xanh đặc trưng giúp tạo sự đồng bộ về mặt thẩm mỹ đồng thời tối ưu hóa trải nghiệm tương tác, cho phép ứng viên dễ dàng theo dõi và truy cập lại danh sách việc làm mục tiêu của mình một cách nhanh chóng."
+  },
+  {
+    "i": 235,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 236,
+    "style": "Image",
+    "text": "Hình 2.21. Giao diện danh sách công ty"
+  },
+  {
+    "i": 237,
+    "style": "Image",
+    "text": "\tỞ giao diện này cho phép người dùng có thể theo dõi các công ty có ở website, giao diện phân loại các công ty theo những lĩnh vực nhất định để dễ dàng chọn lựa công ty hơn nữa còn có chức năng theo dõi. Khi theo dõi người dùng sẽ nhận được những thông báo tuyển dụng của công ty sớm nhất và không bỏ lỡ thông tin nào."
+  },
+  {
+    "i": 238,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 239,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 240,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 241,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 242,
+    "style": "Image",
+    "text": ""
+  },
+  {
+    "i": 243,
+    "style": "Heading 1",
+    "text": "TÀI LIỆU THAM KHẢO"
+  },
+  {
+    "i": 244,
+    "style": "Normal (Web)",
+    "text": "[1] Lê Văn Phùng, Kỹ nghệ phần mềm, NXB Thông tin và Truyền thông, 2014."
+  },
+  {
+    "i": 245,
+    "style": "Normal",
+    "text": "[2] Lê Văn Phùng, Lê Hương Giang, Kỹ nghệ phần mềm nâng cao, NXB Thông tin và truyền thông, 2015. "
+  },
+  {
+    "i": 246,
+    "style": "Normal",
+    "text": "[3] Đoàn Văn Ban, Nguyễn Thị Tĩnh, Giáo trình phân tích thiết kế hệ thống hướng đối tượng bằng UML, NXB Đại học sư phạm, 2011."
+  },
+  {
+    "i": 247,
+    "style": "Normal",
+    "text": "[4] Scott Tilley, Harry J. Rosenblatt, Systems Analys and Design, Shelly Cashman Series, 11th Edition, 2016."
+  },
+  {
+    "i": 248,
+    "style": "Normal",
+    "text": ""
+  }
+]

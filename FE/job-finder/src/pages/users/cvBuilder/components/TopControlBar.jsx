@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { BsStars } from "react-icons/bs";
 import {
     FiArrowLeft,
     FiFileText,
@@ -27,6 +28,7 @@ const TopControlBar = ({
     onResetToBlank,
     isPreviewMode,
     onTogglePreview,
+    onOpenAi,
     onSave,
     isSaving,
     isSaved,
@@ -68,19 +70,13 @@ const TopControlBar = ({
         <header className="top-control-bar">
             {/* Left: Back & Editable Title */}
             <div className="top-bar-left">
-                <Link to="/cv/templates" className="btn-back" title="Quay lại danh sách mẫu">
+                <Link to="/cv/templates" className="cv-studio-back" title="Quay lại danh sách mẫu" aria-label="Quay lại danh sách mẫu">
                     <FiArrowLeft size={18} />
                 </Link>
 
                 <div className="doc-title-wrapper">
                     <FiFileText className="doc-icon" size={18} />
-                    <span
-                        className="studio-header-label"
-                        style={{ fontSize: "13px", fontWeight: "600", color: "#64748b" }}
-                    >
-                        Trình Tạo CV Online
-                    </span>
-                    <span style={{ color: "#cbd5e1" }}>|</span>
+                    <span className="studio-header-label">Trình tạo CV online</span>
                     <input
                         type="text"
                         className="doc-title-input"
@@ -199,6 +195,12 @@ const TopControlBar = ({
                 </div>
 
                 <div className="bar-divider"></div>
+
+                {onOpenAi && (
+                    <button type="button" className="btn-action-ai" onClick={onOpenAi}>
+                        <BsStars size={16} /> Trợ lý CV
+                    </button>
+                )}
 
                 {/* Preview Toggle */}
                 <button

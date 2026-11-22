@@ -1,0 +1,11 @@
+{
+  "output": "D:\\HK 1(2025-2026)\\TuyenDung\\artifacts\\report_revision_20261117\\Đồ án tốt nghiệp 2026 - đã chỉnh sửa.docx",
+  "edited": [
+    "Chapter 1 introductory paragraph",
+    "1.1",
+    "1.2 introductory paragraph",
+    "1.2.1–1.2.5"
+  ],
+  "preserved_verbatim": "Every body element from section 1.2.6 onward, including tables and figures",
+  "verified": "Canonical OOXML equality of all body elements from 1.2.6 onward before TOC refresh"
+}

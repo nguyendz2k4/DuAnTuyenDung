@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import {
   CalenderIcon,
+  ChatIcon,
   ChevronDownIcon,
+  DocsIcon,
   GridIcon,
   HorizontaLDots,
   ListIcon,
@@ -25,7 +27,10 @@ const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const { user } = useAuth();
   const location = useLocation();
-  const isEmployer = (user?.role || "").toLowerCase() === "employer";
+  const role = (user?.role || "").toLowerCase();
+  const isEmployer = role === "employer";
+  const isSupport = role === "support";
+  const isAdmin = role === "admin";
 
   const navItems: NavItem[] = useMemo(() => {
     if (isEmployer) {
@@ -42,6 +47,7 @@ const AppSidebar: React.FC = () => {
             { name: "Tạo bài tuyển dụng", path: "/form-elements", pro: false },
             { name: "Quản lý ứng viên", path: "/application", pro: false },
             { name: "Bảng giá 4 Gói dịch vụ", path: "/topcvpro-registration", pro: true },
+            { name: "Hỗ trợ trực tuyến (AI & CSKH)", path: "/employer/support", new: true },
           ],
         },
         {
@@ -57,11 +63,62 @@ const AppSidebar: React.FC = () => {
       ];
     }
 
+    if (isSupport) {
+      return [
+        {
+          icon: <GridIcon />,
+          name: "Bảng điều khiển",
+          subItems: [{ name: "Tổng quan hệ thống", path: "/", pro: false }],
+        },
+        {
+          name: "Cẩm nang & Thị trường",
+          icon: <DocsIcon />,
+          subItems: [
+            { name: "Quản lý bài viết", path: "/support/articles", new: true },
+          ],
+        },
+        {
+          name: "Trung tâm Hỗ trợ & CSKH",
+          icon: <ChatIcon />,
+          subItems: [
+            { name: "Chat Hỗ trợ & Góp ý", path: "/support/inbox", new: true },
+          ],
+        },
+        {
+          name: "Kiểm soát vận hành",
+          icon: <ListIcon />,
+          subItems: [
+            { name: "Kiểm soát bài tuyển dụng", path: "/admin/job-posts" },
+            { name: "Duyệt Nhà tuyển dụng & User", path: "/UserManagement" },
+          ],
+        },
+        {
+          icon: <CalenderIcon />,
+          name: "Calendar",
+          path: "/calendar",
+        },
+        {
+          icon: <UserCircleIcon />,
+          name: "Thông tin cá nhân",
+          path: "/profile",
+        },
+      ];
+    }
+
+    // Default / Admin (isAdmin)
     return [
       {
         icon: <GridIcon />,
         name: "Bảng điều khiển",
         subItems: [{ name: "Thống kê hệ thống", path: "/", pro: false }],
+      },
+      {
+        name: "Cẩm nang & Hỗ trợ",
+        icon: <DocsIcon />,
+        subItems: [
+          { name: "Quản lý bài viết", path: "/support/articles", new: true },
+          { name: "Trung tâm Hỗ trợ & Góp ý", path: "/support/inbox", new: true },
+        ],
       },
       {
         name: "Kiểm soát & Gói dịch vụ",
@@ -90,7 +147,7 @@ const AppSidebar: React.FC = () => {
         path: "/profile",
       },
     ];
-  }, [isEmployer]);
+  }, [isEmployer, isSupport, isAdmin]);
 
   const [openSubmenu, setOpenSubmenu] = useState<{
     type: "main" | "others";

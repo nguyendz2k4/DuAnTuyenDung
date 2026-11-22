@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DoAnTotNghiep.Features.admin.Dashboard;
 
-[ApiController, Authorize(Roles = "Admin")]
+[ApiController, Authorize(Roles = "Admin,Support")]
 [Route("api/admin/dashboard")]
 public class DashboardController : ControllerBase
 {

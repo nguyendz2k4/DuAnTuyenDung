@@ -14,12 +14,28 @@ export default function LoginForm() {
 
     const navigate = useNavigate();
     const location = useLocation();
-    const { login } = useAuth();
+    const { login, savedAccounts = [], switchAccount } = useAuth();
     const urlError = new URLSearchParams(location.search).get("error") || "";
     const displayError = error || urlError;
 
     // Nếu được redirect từ ProtectedRoute, lấy URL gốc để quay lại sau khi login
     const redirectTo = location.state?.redirectTo || ROUTES.USER.HOME;
+
+    const handleQuickSwitchAccount = (acc) => {
+        if (!acc || !acc.token) return;
+        if (switchAccount) {
+            switchAccount(acc);
+        } else {
+            login(acc.token, acc.user || acc);
+        }
+        const accUser = acc.user || acc;
+        const role = String(accUser?.role || accUser?.account_type || "").toLowerCase();
+        if (role === "employer") {
+            window.location.assign(getEmployerDashboardUrl("/"));
+        } else {
+            navigate(redirectTo);
+        }
+    };
 
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -153,6 +169,86 @@ export default function LoginForm() {
                         {loading ? "Đang xử lý..." : "Đăng nhập"}
                     </button>
                 </form>
+
+                {Array.isArray(savedAccounts) && savedAccounts.length > 0 && (
+                    <div
+                        className="saved-accounts-quick-box"
+                        data-testid="login-saved-accounts"
+                        style={{
+                            marginTop: "16px",
+                            padding: "12px",
+                            borderRadius: "10px",
+                            background: "#f8fafc",
+                            border: "1px solid #e2e8f0",
+                        }}
+                    >
+                        <div
+                            style={{
+                                fontSize: "12px",
+                                fontWeight: 700,
+                                color: "#475569",
+                                marginBottom: "8px",
+                                textTransform: "uppercase",
+                            }}
+                        >
+                            Chuyển nhanh tài khoản trên Tab này
+                        </div>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                            {savedAccounts.map((acc) => {
+                                const accUser = acc.user || acc;
+                                const accName =
+                                    acc.full_name || accUser.full_name || accUser.email || "Tài khoản";
+                                const accEmail = acc.email || accUser.email || "";
+                                const accRole = String(acc.role || accUser.role || "").toLowerCase();
+                                return (
+                                    <button
+                                        key={acc.key || `${acc.id}_${accEmail}`}
+                                        type="button"
+                                        onClick={() => handleQuickSwitchAccount(acc)}
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "10px",
+                                            padding: "8px 10px",
+                                            borderRadius: "8px",
+                                            border: "1px solid #cbd5e1",
+                                            background: "#ffffff",
+                                            cursor: "pointer",
+                                            textAlign: "left",
+                                        }}
+                                    >
+                                        <span
+                                            style={{
+                                                width: "28px",
+                                                height: "28px",
+                                                borderRadius: "50%",
+                                                background: "#00b14f",
+                                                color: "#fff",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                fontWeight: 700,
+                                                fontSize: "12px",
+                                                flexShrink: 0,
+                                            }}
+                                        >
+                                            {accName.charAt(0).toUpperCase()}
+                                        </span>
+                                        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                                            <strong style={{ fontSize: "13px", color: "#0f172a" }}>
+                                                {accName}
+                                            </strong>
+                                            <span style={{ fontSize: "11px", color: "#64748b" }}>
+                                                {accRole === "employer" ? "Nhà tuyển dụng" : "Ứng viên"}
+                                                {accEmail ? ` • ${accEmail}` : ""}
+                                            </span>
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
 
                 <div className="divider">
                     <span>Hoặc đăng nhập bằng</span>

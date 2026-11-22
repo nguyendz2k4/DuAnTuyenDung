@@ -1,6 +1,6 @@
 import { memo, useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FiBell, FiMessageCircle, FiUser, FiLogOut, FiBarChart2, FiCompass } from "react-icons/fi";
+import { FiBell, FiMessageCircle, FiUser, FiLogOut, FiBarChart2, FiCompass, FiBookOpen, FiTrendingUp, FiRefreshCw, FiUserPlus } from "react-icons/fi";
 import { BsChevronDown, BsChevronUp } from "react-icons/bs";
 import { IoIosSearch, IoIosList } from "react-icons/io";
 import { useAuth } from "../../../../context/AuthContext";
@@ -27,7 +27,21 @@ const Header = () => {
     const currentUser = auth.user || null;
     const isAuthenticated = Boolean(auth.isAuthenticated);
     const logout = auth.logout || (() => {});
+    const savedAccounts = Array.isArray(auth.savedAccounts) ? auth.savedAccounts : [];
+    const switchAccount = auth.switchAccount || (() => {});
     const avatarSrc = currentUser?.avatar || currentUser?.Avatar || null;
+
+    const otherAccounts = savedAccounts.filter((acc) => {
+        if (!acc || !acc.token) return false;
+        const accUser = acc.user || acc;
+        if (currentUser?.id && accUser?.id) {
+            return String(accUser.id) !== String(currentUser.id);
+        }
+        if (currentUser?.email && accUser?.email) {
+            return String(accUser.email).toLowerCase() !== String(currentUser.email).toLowerCase();
+        }
+        return false;
+    });
 
     useEffect(() => {
         setAvatarError(false);
@@ -43,7 +57,21 @@ const Header = () => {
         navigate = () => {};
     }
 
-    const handleLogout = () => {
+    const handleLogout = (e) => {
+        if (e?.stopPropagation) e.stopPropagation();
+        logout();
+        setShowUserMenu(false);
+        navigate(ROUTES.USER.LOGIN);
+    };
+
+    const handleSwitchAccount = (account, e) => {
+        if (e?.stopPropagation) e.stopPropagation();
+        switchAccount(account);
+        setShowUserMenu(false);
+    };
+
+    const handleLoginAnotherAccount = (e) => {
+        if (e?.stopPropagation) e.stopPropagation();
         logout();
         setShowUserMenu(false);
         navigate(ROUTES.USER.LOGIN);
@@ -108,6 +136,39 @@ const Header = () => {
                             <Link to={ROUTES.TOOLS.CAREER_ORIENTATION} className="dropdown-item" onClick={() => setShowTools(false)}><FiCompass /><span>Định hướng nghề nghiệp AI<small>Khám phá hướng đi qua trò chuyện</small></span></Link>
                         </div>
                     </div>
+
+                    <div className="nav-item nav-item--handbook">
+                        <Link to={ROUTES.HANDBOOK?.MARKET_TRENDS || "/cam-nang/thi-truong-va-xu-huong-tuyen-dung"} className="nav-title nav-title--link">
+                            Cẩm nang nghề nghiệp <BsChevronDown className="icon-down" /> <BsChevronUp className="icon-up" />
+                        </Link>
+                        <div className="dropdown-menu handbook-dropdown">
+                            <Link
+                                to={ROUTES.HANDBOOK?.MARKET_TRENDS || "/cam-nang/thi-truong-va-xu-huong-tuyen-dung"}
+                                className="dropdown-item dropdown-item--featured"
+                            >
+                                <FiTrendingUp className="item-icon" />
+                                <span>
+                                    Thị trường và xu hướng tuyển dụng
+                                    <small>Báo cáo &amp; xu hướng việc làm mới nhất</small>
+                                </span>
+                            </Link>
+                            <Link to="/cam-nang/bi-kip-tim-viec" className="dropdown-item">
+                                Bí kíp tìm việc
+                            </Link>
+                            <Link to="/cam-nang/dinh-huong-nghe-nghiep" className="dropdown-item">
+                                Định hướng nghề nghiệp
+                            </Link>
+                            <Link to="/cam-nang/che-do-luong-thuong" className="dropdown-item">
+                                Chế độ lương thưởng
+                            </Link>
+                            <Link to="/cam-nang/kien-thuc-chuyen-nganh" className="dropdown-item">
+                                Kiến thức chuyên ngành
+                            </Link>
+                            <Link to="/cam-nang/hanh-trang-nghe-nghiep" className="dropdown-item">
+                                Hành trang nghề nghiệp
+                            </Link>
+                        </div>
+                    </div>
                 </nav>
 
                 {/* KHU VỰC TÀI KHOẢN VÀ ACTION */}
@@ -140,13 +201,62 @@ const Header = () => {
                                 </div>
 
                                 {showUserMenu && (
-                                    <div className="user-dropdown">
-                                        <div className="user-dropdown-item">
+                                    <div className="user-dropdown" onClick={(e) => e.stopPropagation()}>
+                                        <div className="user-dropdown-item user-dropdown-profile">
                                             <strong>{currentUser.full_name}</strong>
                                             <div style={{ fontSize: '12px', color: '#666' }}>{currentUser.email}</div>
+                                            <div className="tab-session-badge">
+                                                Phiên độc lập trên Tab này •{" "}
+                                                {String(currentUser.role || currentUser.account_type || "").toLowerCase() === "employer"
+                                                    ? "Nhà tuyển dụng"
+                                                    : "Ứng viên"}
+                                            </div>
                                         </div>
+
+                                        {otherAccounts.length > 0 && (
+                                            <div className="user-dropdown-switch-section" data-testid="quick-switch-accounts">
+                                                <div className="switch-section-title">
+                                                    <FiRefreshCw size={12} /> Chuyển nhanh tài khoản (Theo Tab)
+                                                </div>
+                                                {otherAccounts.map((acc) => {
+                                                    const accUser = acc.user || acc;
+                                                    const accName = acc.full_name || accUser.full_name || accUser.email || "Tài khoản";
+                                                    const accEmail = acc.email || accUser.email || "";
+                                                    const accRole = String(acc.role || accUser.role || "").toLowerCase();
+                                                    return (
+                                                        <button
+                                                            type="button"
+                                                            key={acc.key || `${acc.id}_${accEmail}`}
+                                                            className="switch-account-btn"
+                                                            onClick={(e) => handleSwitchAccount(acc, e)}
+                                                            data-testid="quick-switch-account-item"
+                                                        >
+                                                            <span className="switch-account-avatar">
+                                                                {accName.charAt(0).toUpperCase()}
+                                                            </span>
+                                                            <span className="switch-account-info">
+                                                                <span className="switch-account-name">{accName}</span>
+                                                                <span className="switch-account-meta">
+                                                                    {accRole === "employer" ? "NTD" : "Ứng viên"}
+                                                                    {accEmail ? ` • ${accEmail}` : ""}
+                                                                </span>
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+
+                                        <div
+                                            className="user-dropdown-item switch-another-login"
+                                            onClick={handleLoginAnotherAccount}
+                                            data-testid="login-another-account-btn"
+                                        >
+                                            <FiUserPlus style={{ marginRight: 6 }} /> Đăng nhập tài khoản khác trên tab này
+                                        </div>
+
                                         <div className="user-dropdown-item logout" onClick={handleLogout}>
-                                            <FiLogOut style={{ marginRight: 5 }} /> Đăng xuất
+                                            <FiLogOut style={{ marginRight: 5 }} /> Đăng xuất (Chỉ tab này)
                                         </div>
                                     </div>
                                 )}
@@ -219,6 +329,12 @@ const Header = () => {
                 <Link to={ROUTES.CV.BUILDER} onClick={() => setOpenMenu(false)}>Tạo CV online</Link>
                 <Link to={ROUTES.TOOLS.SKILL_ASSESSMENT} onClick={() => setOpenMenu(false)}><FiBarChart2 /> Đánh giá năng lực chuyên môn</Link>
                 <Link to={ROUTES.TOOLS.CAREER_ORIENTATION} onClick={() => setOpenMenu(false)}><FiCompass /> Định hướng nghề nghiệp AI</Link>
+                <Link to={ROUTES.HANDBOOK?.MARKET_TRENDS || "/cam-nang/thi-truong-va-xu-huong-tuyen-dung"} onClick={() => setOpenMenu(false)}><FiTrendingUp /> Thị trường và xu hướng tuyển dụng</Link>
+                <Link to="/cam-nang/bi-kip-tim-viec" onClick={() => setOpenMenu(false)}><FiBookOpen /> Bí kíp tìm việc</Link>
+                <Link to="/cam-nang/dinh-huong-nghe-nghiep" onClick={() => setOpenMenu(false)}><FiBookOpen /> Định hướng nghề nghiệp</Link>
+                <Link to="/cam-nang/che-do-luong-thuong" onClick={() => setOpenMenu(false)}><FiBookOpen /> Chế độ lương thưởng</Link>
+                <Link to="/cam-nang/kien-thuc-chuyen-nganh" onClick={() => setOpenMenu(false)}><FiBookOpen /> Kiến thức chuyên ngành</Link>
+                <Link to="/cam-nang/hanh-trang-nghe-nghiep" onClick={() => setOpenMenu(false)}><FiBookOpen /> Hành trang nghề nghiệp</Link>
             </nav>}
 
             {/* Search bar */}

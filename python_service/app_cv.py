@@ -1,5 +1,7 @@
 """CV AI API. Run: python app_cv.py (see README.md for configuration)."""
 
+import hmac
+import json
 import os
 from pathlib import Path
 
@@ -10,8 +12,15 @@ from pydantic import ValidationError
 from werkzeug.exceptions import HTTPException
 
 from ai_service import GeminiService, ServiceError
-from schemas import (CVData, RewriteRequest, GenerateSkillQuizRequest,
-                     SkillQuizEvaluationRequest, CareerChatRequest)
+from cv_review import MAX_FILE_BYTES, review_document
+from paid_usage import reserve_paid_call
+from schemas import (AdvancedCVData, CareerChatRequest, CVData, CVDraftRequest,
+                     GenerateSkillQuizRequest, ReviewInput, RewriteRequest,
+                     SkillQuizEvaluationRequest)
+
+
+HYDROGEN_MODEL = "gemini-4-hydrogen"
+PAID_MODELS = {"gemini-4-argon", "gemini-4-neon"}
 
 
 def create_app(config=None):
@@ -22,6 +31,13 @@ def create_app(config=None):
         GEMINI_API_KEY=os.getenv("GEMINI_API_KEY", "").strip(),
         GEMINI_MODEL=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
         GEMINI_TIMEOUT_MS=int(os.getenv("GEMINI_TIMEOUT_MS", "45000")),
+        GEMINI_HYDROGEN_ENABLED=os.getenv("GEMINI_HYDROGEN_ENABLED", "").strip().lower() == "true",
+        GEMINI_PAID_ENABLED=os.getenv("GEMINI_PAID_ENABLED", "").strip().lower() == "true",
+        GEMINI_PAID_API_KEY=os.getenv("GEMINI_PAID_API_KEY", "").strip(),
+        GEMINI_CV_MODEL=os.getenv("GEMINI_CV_MODEL", HYDROGEN_MODEL).strip(),
+        GEMINI_REVIEW_MODEL=os.getenv("GEMINI_REVIEW_MODEL", HYDROGEN_MODEL).strip(),
+        GEMINI_PAID_QUOTA_DB=os.getenv("GEMINI_PAID_QUOTA_DB") or Path(app.instance_path) / "gemini-paid-usage.sqlite3",
+        AI_INTERNAL_TOKEN=os.getenv("AI_INTERNAL_TOKEN", "").strip(),
         CV_ALLOWED_ORIGINS=os.getenv(
             "CV_ALLOWED_ORIGINS",
             "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:5173,http://127.0.0.1:5173",
@@ -41,9 +57,35 @@ def create_app(config=None):
         "methods": ["GET", "POST", "OPTIONS"],
         "allow_headers": ["Content-Type", "Authorization"],
     }})
-    app.extensions["cv_ai"] = GeminiService(
-        app.config["GEMINI_API_KEY"], app.config["GEMINI_MODEL"], app.config["GEMINI_TIMEOUT_MS"],
-    )
+    legacy_key = app.config["GEMINI_API_KEY"]
+    paid_key = app.config["GEMINI_PAID_API_KEY"]
+    legacy_model = app.config["GEMINI_MODEL"]
+    if legacy_key == paid_key or legacy_model.lower().removeprefix("models/").startswith(
+        ("gemini-4-argon", "gemini-4-neon", "gemini-4-carbon")
+    ):
+        legacy_key = ""
+    timeout = app.config["GEMINI_TIMEOUT_MS"]
+    app.extensions["cv_ai"] = GeminiService(legacy_key, legacy_model, timeout)
+
+    def internal_service(model):
+        if model == HYDROGEN_MODEL and app.config["GEMINI_HYDROGEN_ENABLED"] is True:
+            api_key = app.config["GEMINI_API_KEY"]
+            if not api_key or api_key == paid_key:
+                raise ServiceError("ai_not_configured", "Hydrogen cần GEMINI_API_KEY riêng với khóa của model trả phí.", 503)
+        elif model in PAID_MODELS and app.config["GEMINI_PAID_ENABLED"] is True and paid_key:
+            api_key = paid_key
+        else:
+            raise ServiceError("ai_not_configured", "Model AI cho chức năng này chưa được kích hoạt.", 503)
+        return GeminiService(api_key, model, timeout,
+                             lambda: reserve_paid_call(app.config["GEMINI_PAID_QUOTA_DB"]))
+
+    def validate(schema, body):
+        try:
+            return schema.model_validate(body)
+        except ValidationError as error:
+            # Locations help the editor identify invalid fields, without echoing PII.
+            fields = sorted({".".join(map(str, item["loc"])) or "body" for item in error.errors()})
+            raise ServiceError("invalid_request", "Dữ liệu không hợp lệ ở: " + ", ".join(fields), 400) from None
 
     def parse_body(schema):
         if not request.is_json:
@@ -51,12 +93,17 @@ def create_app(config=None):
         body = request.get_json()
         if not isinstance(body, dict):
             raise ServiceError("invalid_request", "Dữ liệu phải là một JSON object.", 400)
-        try:
-            return schema.model_validate(body)
-        except ValidationError as error:
-            # Locations help the editor identify invalid fields, without echoing PII.
-            fields = sorted({".".join(map(str, item["loc"])) or "body" for item in error.errors()})
-            raise ServiceError("invalid_request", "Dữ liệu không hợp lệ ở: " + ", ".join(fields), 400) from None
+        return validate(schema, body)
+
+    @app.before_request
+    def protect_internal_ai():
+        if request.path.startswith("/internal/"):
+            expected = app.config["AI_INTERNAL_TOKEN"]
+            supplied = request.headers.get("X-AI-Internal-Token", "")
+            if not expected:
+                raise ServiceError("ai_not_configured", "Chưa cấu hình kết nối AI nội bộ.", 503)
+            if not hmac.compare_digest(supplied.encode(), expected.encode()):
+                raise ServiceError("forbidden", "Yêu cầu AI nội bộ không hợp lệ.", 403)
 
     @app.after_request
     def prevent_cv_caching(response):
@@ -75,6 +122,8 @@ def create_app(config=None):
             404: ("not_found", "API không tồn tại."),
             405: ("method_not_allowed", "Phương thức HTTP không được hỗ trợ."),
         }
+        if error.code == 413 and request.endpoint == "internal_application_review":
+            messages[413] = ("request_too_large", "CV hoặc dữ liệu tiêu chí vượt quá giới hạn tải lên.")
         code, message = messages.get(error.code, ("http_error", "Không thể xử lý yêu cầu."))
         return jsonify(status="error", code=code, message=message), error.code
 
@@ -101,6 +150,43 @@ def create_app(config=None):
         return jsonify(status="success", data={
             "original_text": payload.text, **result.model_dump(),
         })
+
+    @app.post("/internal/cv/analyze")
+    def internal_cv_analyze():
+        service = internal_service(app.config["GEMINI_CV_MODEL"])
+        cv = parse_body(AdvancedCVData)
+        analysis = service.analyze(cv, cv.jobDescription)
+        return jsonify(status="success", analysis=analysis.model_dump())
+
+    @app.post("/internal/cv/rewrite")
+    def internal_cv_rewrite():
+        service = internal_service(app.config["GEMINI_CV_MODEL"])
+        payload = parse_body(RewriteRequest)
+        result = service.improve(payload)
+        return jsonify(status="success", data={"original_text": payload.text, **result.model_dump()})
+
+    @app.post("/internal/cv/draft")
+    def internal_cv_draft():
+        service = internal_service(app.config["GEMINI_CV_MODEL"])
+        result = service.draft(parse_body(CVDraftRequest))
+        return jsonify(status="success", data=result.model_dump())
+
+    @app.post("/internal/applications/review")
+    def internal_application_review():
+        service = internal_service(app.config["GEMINI_REVIEW_MODEL"])
+        request.max_content_length = MAX_FILE_BYTES + 1024 * 1024
+        if request.mimetype != "multipart/form-data":
+            raise ServiceError("unsupported_media_type", "Gửi CV dưới dạng multipart/form-data.", 415)
+        file = request.files.get("file")
+        if file is None:
+            raise ServiceError("invalid_request", "Thiếu tệp CV cần đối chiếu.", 400)
+        try:
+            body = {"criteria": json.loads(request.form.get("criteria", "")),
+                    "redactions": json.loads(request.form.get("redactions", "[]"))}
+        except (json.JSONDecodeError, RecursionError):
+            raise ServiceError("invalid_request", "Tiêu chí hoặc dữ liệu ẩn danh không hợp lệ.", 400) from None
+        payload = validate(ReviewInput, body)
+        return jsonify(status="success", data=review_document(service, file, payload))
 
     @app.post("/api/ai/generate-skill-quiz")
     def generate_skill_quiz():
@@ -131,8 +217,10 @@ def create_app(config=None):
     def health():
         return jsonify(
             status="healthy", service="cv-ai-service", ai_provider="Google Gemini",
-            gemini_key_set=bool(app.config["GEMINI_API_KEY"]),
+            gemini_key_set=bool(legacy_key),
             model=app.config["GEMINI_MODEL"],
+            cv_model=app.config["GEMINI_CV_MODEL"],
+            review_model=app.config["GEMINI_REVIEW_MODEL"],
         )
 
     return app

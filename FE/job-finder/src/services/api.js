@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearCurrentTabSession, discardInvalidToken, getTabAuthToken } from '../context/tabSession';
 
 // Đọc URL từ biến môi trường (.env), tránh hardcode
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'https://localhost:7099/api';
@@ -12,10 +13,10 @@ const api = axios.create({
   },
 });
 
-// Request interceptor - Tự động gắn token vào header
+// Request interceptor - Tự động gắn token của tab hiện tại vào header
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = getTabAuthToken();
     if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -31,15 +32,13 @@ api.interceptors.response.use(
     if (error.response) {
       const { status } = error.response;
 
-      // Token hết hạn hoặc không hợp lệ → tự động logout
-      if (status === 401) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        
-        // Chỉ redirect nếu chưa ở trang login
-        if (window.location.pathname !== '/login') {
-          window.location.href = '/login';
-        }
+      // Token hết hạn hoặc không hợp lệ → chỉ đăng xuất trên tab hiện tại
+      const token = getTabAuthToken();
+      if (status === 401 && error.config?.url !== '/auth/login' && token &&
+          error.config?.headers?.Authorization === `Bearer ${token}`) {
+        clearCurrentTabSession();
+        discardInvalidToken(token);
+        window.location.replace('/login');
       }
 
       console.error(`API Error [${status}]:`, error.response.data);
