@@ -52,7 +52,7 @@ try
     var category = new JobCategory { Name = "Smoke Category" };
     var package = new ServicePackage { Name = "Smoke Pro", Price = 120000, DurationDays = 30, Features = "[]" };
     db.AddRange(employer, category, package); await db.SaveChangesAsync();
-    var job = new JobPost { EmployerId = employer.EmployerId, CategoryId = category.CategoryId, Title = "Smoke Job", Status = "active", IsApproved = 1, Deadline = DateTime.Now.AddDays(10) };
+    var job = new JobPost { EmployerId = employer.EmployerId, CategoryId = category.CategoryId, Title = "Smoke Job", SalaryRange = "10 - 15 triệu", Status = "active", IsApproved = 1, Deadline = DateTime.Now.AddDays(10) };
     db.JobPosts.Add(job); await db.SaveChangesAsync();
     var start = new ProcessStartInfo("dotnet") { WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
     start.ArgumentList.Add(Path.Combine(project, "bin/Debug/net8.0/DoAnTotNghiep.dll"));
@@ -72,6 +72,14 @@ try
     }
     Check(ready, "API starts and Swagger routes are valid");
     string seeker = Token(users[0].UserId, "JobSeeker"), owner = Token(users[1].UserId, "Employer"), other = Token(users[2].UserId, "Employer"), admin = Token(users[3].UserId, "Admin");
+    string support = Token(users[2].UserId, "Support");
+    var filtered = await Call("candidate salary band accepts the employer form format", "GET",
+        "/api/jobs?salary=" + Uri.EscapeDataString("10-15 triệu"), null, HttpStatusCode.OK);
+    Check(filtered.GetProperty("data").GetArrayLength() == 1, "matching salary returns the posted job");
+    var supportCalendar = await Call("support can open own calendar", "GET", "/api/admin/calendar", support, HttpStatusCode.OK);
+    Check(supportCalendar.GetArrayLength() == 0, "new support calendar is empty");
+    var emptyFeedback = await Call("support opens empty inbox", "GET", "/api/admin/support/feedbacks", support, HttpStatusCode.OK);
+    Check(emptyFeedback.GetProperty("data").GetArrayLength() == 0, "reading feedback never seeds candidate messages");
     await Call("anonymous applications denied", "GET", "/api/applications", null, HttpStatusCode.Unauthorized);
     await Call("candidate cannot access admin stats", "GET", "/api/admin/dashboard/stats", seeker, HttpStatusCode.Forbidden);
     await Call("categories alias", "GET", "/api/jobs/categories", null, HttpStatusCode.OK);
@@ -114,11 +122,42 @@ try
     Check(await db.EmployerPackages.CountAsync() == 1, "package activated once");
     await Call("dashboard SQL aggregates", "GET", "/api/admin/dashboard/monthly-sales", admin, HttpStatusCode.OK);
     await Call("chart SQL aggregates", "GET", "/api/admin/dashboard/revenue?filter=quarterly", admin, HttpStatusCode.OK);
+    var catalog = await Call("admin reads catalog", "GET", "/api/admin/packages", admin, HttpStatusCode.OK);
+    var standard = catalog.GetProperty("data").EnumerateArray().First(p => p.GetProperty("name").GetString() == "Standard");
+    var plus = catalog.GetProperty("data").EnumerateArray().First(p => p.GetProperty("name").GetString() == "Plus");
+    int plusId = plus.GetProperty("package_id").GetInt32();
+    await Call("admin edits Plus", "PUT", $"/api/admin/packages/{plusId}", admin, HttpStatusCode.OK,
+        new { name = "Plus", price = 510000, durationDays = 16, features = plus.GetProperty("features").GetString() });
+    var reloadedCatalog = await Call("admin reloads catalog", "GET", "/api/admin/packages", admin, HttpStatusCode.OK);
+    var updatedPlus = reloadedCatalog.GetProperty("data").EnumerateArray().Single(p => p.GetProperty("package_id").GetInt32() == plusId);
+    Check(updatedPlus.GetProperty("price").GetDecimal() == 510000 && updatedPlus.GetProperty("duration_days").GetInt32() == 16,
+        "catalog retains edited price and duration");
+    await Call("switch from paid to Standard", "POST", "/api/packages/register", owner, HttpStatusCode.OK,
+        new { packageId = standard.GetProperty("package_id").GetInt32(), paymentMethod = "free" });
+    var earned = await Call("revenue after switching packages", "GET", "/api/admin/dashboard/monthly-sales", admin, HttpStatusCode.OK);
+    Check(earned.GetProperty("data").EnumerateArray().Sum(row => row.GetProperty("amount").GetDecimal()) == 120000,
+        "paid revenue retained after downgrade");
+    var ended = await db.Transactions.AsNoTracking().SingleAsync(t => t.TransactionId == transactionId);
+    Check(ended.Status == "completed" && ended.SubscriptionEnded, "downgrade ends entitlement and preserves the receipt");
     await Call("profile update", "PUT", "/api/profile", seeker, HttpStatusCode.OK, new { fullName = "Updated", phone = "0900000001", address = "Ha Noi" });
     await Call("profile read", "GET", $"/api/profile/{users[0].UserId}", seeker, HttpStatusCode.OK);
     await Call("profile ownership", "GET", $"/api/profile/{users[1].UserId}", seeker, HttpStatusCode.Forbidden);
     await Call("employer profile update", "PUT", "/api/employer/profile", owner, HttpStatusCode.OK, new { companyName = "Updated company" });
     await Call("feedback", "POST", "/api/feedback", seeker, HttpStatusCode.OK, new { topic = "Khác", feedback = "Smoke feedback", satisfaction = "good" });
+    var inbox = await Call("support reads real feedback", "GET", "/api/admin/support/feedbacks", support, HttpStatusCode.OK);
+    int feedbackId = inbox.GetProperty("data").EnumerateArray().Single().GetProperty("feedbackId").GetInt32();
+    await Call("reply to identified feedback sender", "POST", $"/api/admin/support/feedbacks/{feedbackId}/reply", support,
+        HttpStatusCode.OK, new { replyContent = "Thank you" });
+    var refreshedInbox = await Call("admin sees confirmed reply", "GET", "/api/admin/support/feedbacks", admin, HttpStatusCode.OK);
+    Check(refreshedInbox.GetProperty("data")[0].GetProperty("replyContent").GetString() == "Thank you"
+        && await db.Notifications.AnyAsync(n => n.UserId == users[0].UserId && n.RelatedId == feedbackId && n.Type == "feedback_reply"),
+        "confirmed reply persists and reaches the original sender");
+    var unresolved = new SeekerFeedback { Comment = "Legacy feedback with unknown sender" };
+    db.SeekerFeedbacks.Add(unresolved); await db.SaveChangesAsync();
+    await Call("unidentified feedback reports delivery failure", "POST", $"/api/admin/support/feedbacks/{unresolved.FeedbackId}/reply", support,
+        HttpStatusCode.Conflict, new { replyContent = "Thank you" });
+    Check(!await db.Notifications.AnyAsync(n => n.Type == "feedback_reply" && n.RelatedId == unresolved.FeedbackId),
+        "unidentified feedback creates no notification");
     MultipartFormDataContent BuildPostForm()
     {
         var pf = new MultipartFormDataContent();

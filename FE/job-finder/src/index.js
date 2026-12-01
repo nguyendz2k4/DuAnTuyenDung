@@ -4,13 +4,13 @@ import { BrowserRouter } from 'react-router-dom';
 import RouterCustom from './router';
 import './style/style.scss';
 import { AuthProvider } from './context/AuthContext';
-import { FavoriteProvider } from './context/FavoriteContext'; 
+import { FavoriteProvider } from './context/FavoriteContext';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
     <BrowserRouter>
         <AuthProvider>
-            <FavoriteProvider>  
+            <FavoriteProvider>
                 <RouterCustom />
             </FavoriteProvider>
         </AuthProvider>

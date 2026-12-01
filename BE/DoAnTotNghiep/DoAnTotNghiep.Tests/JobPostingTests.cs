@@ -418,7 +418,8 @@ public class JobPostingTests
 
         await db.Entry(plusTx).ReloadAsync();
         await db.Entry(activePlusEmpPkg).ReloadAsync();
-        Assert.Equal("cancelled", plusTx.Status);
+        Assert.Equal("completed", plusTx.Status);
+        Assert.True(plusTx.SubscriptionEnded);
         Assert.Equal("cancelled", activePlusEmpPkg.Status);
 
         var proTx = await db.Transactions.SingleAsync(t => t.UserId == 1 && t.PackageId == proPkg.PackageId && t.Status == "completed");
@@ -449,7 +450,8 @@ public class JobPostingTests
         Assert.IsType<OkObjectResult>(await pkgController.CancelActiveSubscription());
         await db.Entry(proTx).ReloadAsync();
         await db.Entry(activeProEmpPkg).ReloadAsync();
-        Assert.Equal("cancelled", proTx.Status);
+        Assert.Equal("completed", proTx.Status);
+        Assert.True(proTx.SubscriptionEnded);
         Assert.Equal("cancelled", activeProEmpPkg.Status);
     }
 

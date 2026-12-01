@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using AutoMapper;
 using DoAnTotNghiep.Common;
 using DoAnTotNghiep.Features.users.Jobs.DTO;
@@ -124,7 +126,19 @@ namespace DoAnTotNghiep.Features.users.Jobs
 
             if (!string.IsNullOrWhiteSpace(salary) && salary != "Tất cả")
             {
-                query = query.Where(x => x.jp.SalaryRange != null && x.jp.SalaryRange.Contains(salary));
+                if (ParseSalary(salary) is not { } band)
+                {
+                    query = query.Where(x => x.jp.SalaryRange != null && x.jp.SalaryRange.Contains(salary));
+                }
+                else
+                {
+                    var ranges = await query.Select(x => x.jp.SalaryRange).Distinct().ToListAsync();
+                    bool above = salary.TrimStart().StartsWith("Trên", StringComparison.OrdinalIgnoreCase);
+                    var matching = ranges.Where(value => SalaryMatches(value, band, above)).ToArray();
+                    if (matching.Length == 0)
+                        return new PagedResult<JobListDto>(new List<JobListDto>(), page, limit, 0);
+                    query = query.Where(x => matching.Contains(x.jp.SalaryRange));
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(experience) && experience != "Tất cả")
@@ -187,6 +201,36 @@ namespace DoAnTotNghiep.Features.users.Jobs
                 .ToListAsync();
 
             return new PagedResult<JobListDto>(jobs, page, limit, totalJobs);
+        }
+
+        private static bool SalaryMatches(string? value, (decimal Low, decimal High) band, bool above)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return false;
+            if (ParseSalary(value) is not { } offered) return false;
+            var (low, high) = offered;
+            var (from, to) = band;
+            if (low == high) return (above ? low > from : low >= from) && low <= to;
+            return low < to && high > from;
+        }
+
+        // Published forms store amounts in millions, including "Từ", "Đến" and older dash variants.
+        private static (decimal Low, decimal High)? ParseSalary(string text)
+        {
+            var match = Regex.Match(text.Trim(),
+                @"^(?:(từ|trên|đến|dưới)\s*)?(\d+(?:[.,]\d+)?)\s*(?:[-–—]\s*(\d+(?:[.,]\d+)?))?\s*triệu(?:\s*(?:đồng|vnd))?$",
+                RegexOptions.IgnoreCase);
+            if (!match.Success || !decimal.TryParse(match.Groups[2].Value.Replace(',', '.'),
+                NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var first))
+                return null;
+            if (match.Groups[3].Success && decimal.TryParse(match.Groups[3].Value.Replace(',', '.'),
+                NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var last))
+                return (first, last);
+            return match.Groups[1].Value.ToLowerInvariant() switch
+            {
+                "từ" or "trên" => (first, decimal.MaxValue),
+                "đến" or "dưới" => (0, first),
+                _ => (first, first)
+            };
         }
 
         public async Task<ServiceResult<JobDto>> GetJobDetailAsync(int id)

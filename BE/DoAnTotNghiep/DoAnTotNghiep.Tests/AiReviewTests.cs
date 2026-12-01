@@ -114,6 +114,8 @@ public class AiReviewTests
     [Fact]
     public void PaidActionsRequireTheirRolesAndRejectInvalidRubrics()
     {
+        Assert.Equal("JobSeeker,Candidate", typeof(CareerAiController)
+            .GetCustomAttribute<AuthorizeAttribute>()!.Roles);
         Assert.Equal("JobSeeker,Candidate", typeof(CvController).GetMethod("Studio")!
             .GetCustomAttribute<AuthorizeAttribute>()!.Roles);
         Assert.Equal("Employer", typeof(ApplicationsController).GetMethod("Review")!
@@ -136,6 +138,21 @@ public class AiReviewTests
                 Content = new StringContent("""{"status":"error","code":"monthly_quota"}""", Encoding.UTF8, "application/json")
             };
         }
+    }
+
+    [Theory]
+    [InlineData("generate-skill-quiz")]
+    [InlineData("evaluate-skill-quiz")]
+    [InlineData("career-chat")]
+    public async Task CareerOperationsForwardToInternalService(string operation)
+    {
+        using var http = new HttpClient(new QuotaHandler($"/internal/career/{operation}")) { BaseAddress = new Uri("http://localhost") };
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            { ["AI_INTERNAL_TOKEN"] = "test-token" }).Build();
+        var controller = new CareerAiController(new InternalAiClient(http, config));
+        var response = Assert.IsType<ContentResult>(await controller.Post(operation,
+            JsonSerializer.SerializeToElement(new { text = "React" }), default));
+        Assert.Equal(429, response.StatusCode);
     }
 
     [Theory]

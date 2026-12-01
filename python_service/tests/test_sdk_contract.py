@@ -36,19 +36,19 @@ class SDKContractTests(unittest.TestCase):
             return_value=response,
         ) as transport:
             result = GeminiService(
-                "offline-test-key", "gemini-3.5-flash-lite", 45000,
+                "offline-test-key", "gemini-3.1-flash-lite", 45000,
             ).generate("Return the requested CV result.", content, result_type)
 
         transport.assert_called_once()
         _, method, path, body, _ = transport.call_args.args
         self.assertEqual(method, "post")
-        self.assertEqual(path, "models/gemini-3.5-flash-lite:generateContent")
+        self.assertEqual(path, "models/gemini-3.1-flash-lite:generateContent")
         self.assertEqual(
             json.loads(body["contents"][0]["parts"][0]["text"]), content,
         )
         self.assertEqual(body["generationConfig"]["responseMimeType"], "application/json")
         self.assertEqual(result.model_dump(), output)
-        return body["generationConfig"]["responseSchema"]
+        return body["generationConfig"]["responseJsonSchema"]
 
     def test_analysis_schema_and_unicode_result_cross_sdk_boundary(self):
         output = {
@@ -71,9 +71,9 @@ class SDKContractTests(unittest.TestCase):
         properties = schema["properties"]
         self.assertEqual(properties["cv_score"]["minimum"], 0)
         self.assertEqual(properties["cv_score"]["maximum"], 100)
-        self.assertEqual(int(properties["content_suggestions"]["max_items"]), 12)
+        self.assertNotIn("maxItems", properties["content_suggestions"])
         self.assertEqual(
-            properties["missing_skills"]["items"]["properties"]["importance"]["enum"],
+            schema["$defs"]["MissingSkill"]["properties"]["importance"]["enum"],
             ["Cao", "Trung bình", "Thấp"],
         )
 
@@ -87,8 +87,9 @@ class SDKContractTests(unittest.TestCase):
         self.assertEqual(set(schema["required"]), {
             "improved_text", "suggestions", "keywords_added", "explanation",
         })
-        self.assertEqual(int(schema["properties"]["improved_text"]["min_length"]), 1)
-        self.assertEqual(int(schema["properties"]["improved_text"]["max_length"]), 12000)
+        self.assertNotIn("maxLength", schema["properties"]["improved_text"])
+        with self.assertRaises(ValueError):
+            RewriteResult(improved_text="x" * 12001, suggestions=[], keywords_added=[], explanation="ok")
 
 
 if __name__ == "__main__":

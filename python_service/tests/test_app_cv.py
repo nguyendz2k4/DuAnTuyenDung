@@ -277,6 +277,16 @@ class CVServiceTests(unittest.TestCase):
                 self.assertNotIn("PRIVATE_PROVIDER_DETAIL", response.get_data(as_text=True))
         self.assertEqual(self.client_factory.return_value.__exit__.call_count, 8)
 
+    @patch("ai_service.sleep")
+    def test_google_503_retries_once_within_request_timeout(self, backoff):
+        unavailable = errors.APIError(503, {"error": {"message": "Temporary provider overload"}})
+        self.generate.side_effect = [unavailable, self.generate.return_value]
+        response = self.client.post("/api/process-cv", json=self.cv)
+        self.assertEqual(response.status_code, 200)
+        backoff.assert_called_once_with(1)
+        self.assertEqual(self.generate.call_count, 2)
+        self.assertLessEqual(self.client_factory.call_args.kwargs["http_options"].timeout, 12345)
+
     def test_network_errors_are_mapped_without_exposing_details(self):
         for error, status, code in (
             (httpx.ReadTimeout("PRIVATE_NETWORK_DETAIL"), 504, "ai_timeout"),

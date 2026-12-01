@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="760" viewBox="0 0 1160 760">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .frame { fill: #FFFFFF; stroke: #000000; stroke-width: 2; }
+      .header-bg { fill: #F3F4F6; stroke: #000000; stroke-width: 1.5; }
+      .divider { stroke: #000000; stroke-width: 1.5; }
+      .title-text { font-family: "Times New Roman", Times, serif; font-size: 19px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .lane-text { font-family: "Times New Roman", Times, serif; font-size: 16px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; rx: 8; ry: 8; }
+      .error-box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; stroke-dasharray: 5, 3; rx: 8; ry: 8; }
+      .diamond { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; }
+      .node-text { font-family: "Times New Roman", Times, serif; font-size: 13.5px; fill: #000000; text-anchor: middle; }
+      .node-bold { font-family: "Times New Roman", Times, serif; font-size: 14px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .node-small { font-family: "Times New Roman", Times, serif; font-size: 12.5px; fill: #111827; text-anchor: middle; }
+      .guard { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .guard-left { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: start; }
+      .line { fill: none; stroke: #000000; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#000000" />
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1160" height="760" />
+  <rect class="frame" x="16" y="16" width="1128" height="728" />
+  <line class="divider" x1="16" y1="62" x2="1144" y2="62" />
+  <text class="title-text" x="580" y="45">BIỂU ĐỒ HOẠT ĐỘNG: CHỨC NĂNG QUẢN LÝ BÀI VIẾT</text>
+
+  <rect class="header-bg" x="16" y="62" width="296" height="42" />
+  <rect class="header-bg" x="312" y="62" width="548" height="42" />
+  <rect class="header-bg" x="860" y="62" width="284" height="42" />
+  <text class="lane-text" x="164" y="88">Quản trị viên / Hỗ trợ</text>
+  <text class="lane-text" x="586" y="88">Hệ thống (Frontend &amp; Backend)</text>
+  <text class="lane-text" x="1002" y="88">Cơ sở dữ liệu (SQL Server)</text>
+  <line class="divider" x1="312" y1="62" x2="312" y2="744" />
+  <line class="divider" x1="860" y1="62" x2="860" y2="744" />
+
+  <!-- LANE 1 -->
+  <circle cx="176" cy="124" r="10" fill="#000000" />
+  <line class="line" x1="176" y1="134" x2="176" y2="150" marker-end="url(#arrow)" />
+
+  <rect class="box" x="62" y="150" width="228" height="52" />
+  <text class="node-bold" x="176" y="171">Mở Quản lý bài viết &amp; lọc</text>
+  <text class="node-small" x="176" y="189">Tìm từ khóa, lọc danh mục, trạng thái</text>
+
+  <line class="line" x1="176" y1="202" x2="176" y2="230" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="176,230 274,264 176,298 78,264" />
+  <text class="node-text" x="176" y="260">Chọn thao tác</text>
+  <text class="node-text" x="176" y="276">bài viết?</text>
+
+  <!-- Branch 1: Gắn nổi bật -->
+  <line class="line" x1="274" y1="264" x2="394" y2="264" marker-end="url(#arrow)" />
+  <text class="guard" x="353" y="248">[Gắn / Bỏ</text>
+  <text class="guard" x="353" y="278">nổi bật]</text>
+
+  <!-- Branch 2: Thêm / Sửa -->
+  <line class="line" x1="176" y1="298" x2="176" y2="334" marker-end="url(#arrow)" />
+  <text class="guard-left" x="184" y="320">[Thêm / Sửa]</text>
+
+  <rect class="box" x="62" y="334" width="228" height="58" />
+  <text class="node-bold" x="176" y="355">Soạn / chỉnh sửa bài viết</text>
+  <text class="node-small" x="176" y="372">Tiêu đề, danh mục, tóm tắt, nội dung,</text>
+  <text class="node-small" x="176" y="386">ảnh bìa, nổi bật &amp; trạng thái đăng</text>
+
+  <!-- Error box -->
+  <rect class="error-box" x="68" y="424" width="222" height="48" />
+  <text class="node-bold" x="179" y="445">Hiển thị thông báo lỗi</text>
+  <text class="node-small" x="179" y="463">Tiêu đề trống hoặc bài viết không tồn tại</text>
+  <polyline class="line" points="68,448 54,448 54,363 62,363" marker-end="url(#arrow)" />
+
+  <!-- Branch 3: Xóa bài viết via clean outer left channel x=38 -->
+  <polyline class="line" points="78,264 38,264 38,530 62,530" marker-end="url(#arrow)" />
+  <text class="guard" x="28" y="397" transform="rotate(-90 28 397)">[Xóa bài]</text>
+
+  <rect class="box" x="62" y="506" width="228" height="48" />
+  <text class="node-bold" x="176" y="527">Chọn bài viết cần xóa</text>
+  <text class="node-small" x="176" y="545">Xác nhận xóa khỏi Cẩm nang</text>
+
+  <!-- Result -->
+  <rect class="box" x="62" y="618" width="228" height="48" />
+  <text class="node-bold" x="176" y="639">Xem danh sách bài viết mới</text>
+  <text class="node-small" x="176" y="657">Đồng bộ hiển thị lên Cẩm nang</text>
+
+  <line class="line" x1="176" y1="666" x2="176" y2="696" marker-end="url(#arrow)" />
+  <circle cx="176" cy="712" r="13.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+  <circle cx="176" cy="712" r="8.5" fill="#000000" />
+
+  <!-- LANE 2 -->
+  <line class="line" x1="290" y1="176" x2="380" y2="176" marker-end="url(#arrow)" />
+  <rect class="box" x="380" y="150" width="414" height="52" />
+  <text class="node-bold" x="587" y="171">Tải danh sách bài viết (GET /api/admin/articles)</text>
+  <text class="node-small" x="587" y="189">Xác thực quyền Admin / Support &amp; lọc theo danh mục, từ khóa</text>
+
+  <rect class="box" x="394" y="238" width="400" height="52" />
+  <text class="node-bold" x="594" y="259">Đổi trạng thái nổi bật (PUT .../toggle-featured)</text>
+  <text class="node-small" x="594" y="277">Đảo cờ IsFeatured &amp; cập nhật thời gian chỉnh sửa</text>
+
+  <!-- D_Val -->
+  <line class="line" x1="290" y1="363" x2="472" y2="363" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="587,329 702,363 587,397 472,363" />
+  <text class="node-text" x="587" y="359">Tiêu đề hợp lệ &amp;</text>
+  <text class="node-text" x="587" y="375">bài viết tồn tại?</text>
+
+  <polyline class="line" points="587,397 587,414 344,414 344,448 290,448" marker-end="url(#arrow)" />
+  <text class="guard" x="456" y="409">[Không hợp lệ]</text>
+
+  <!-- Delete handler -->
+  <line class="line" x1="290" y1="530" x2="380" y2="530" marker-end="url(#arrow)" />
+  <rect class="box" x="380" y="504" width="414" height="52" />
+  <text class="node-bold" x="587" y="525">Xử lý xóa bài viết (DELETE /api/admin/articles/{id})</text>
+  <text class="node-small" x="587" y="543">Kiểm tra tồn tại bài viết &amp; thực thi xóa khỏi hệ thống</text>
+
+  <!-- S_Done -->
+  <rect class="box" x="380" y="616" width="414" height="52" />
+  <text class="node-bold" x="587" y="637">Cập nhật danh sách &amp; hiển thị thông báo thành công</text>
+  <text class="node-small" x="587" y="655">Sắp xếp ưu tiên bài nổi bật &amp; mới cập nhật lên đầu</text>
+  <line class="line" x1="380" y1="642" x2="290" y2="642" marker-end="url(#arrow)" />
+
+  <!-- LANE 3 -->
+  <line class="line" x1="794" y1="176" x2="880" y2="176" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="150" width="244" height="52" />
+  <text class="node-bold" x="1002" y="171">Truy vấn bài viết</text>
+  <text class="node-small" x="1002" y="189">CareerArticles + ArticleCategories</text>
+
+  <line class="line" x1="794" y1="264" x2="880" y2="264" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="238" width="244" height="52" />
+  <text class="node-bold" x="1002" y="259">Cập nhật IsFeatured</text>
+  <text class="node-small" x="1002" y="277">Lưu trạng thái nổi bật &amp; UpdatedAt</text>
+
+  <line class="line" x1="702" y1="363" x2="880" y2="363" marker-end="url(#arrow)" />
+  <text class="guard" x="794" y="355">[Hợp lệ]</text>
+  <rect class="box" x="880" y="335" width="244" height="56" />
+  <text class="node-bold" x="1002" y="356">Sinh Slug &amp; lưu bài viết</text>
+  <text class="node-small" x="1002" y="374">Thêm / cập nhật bảng CareerArticles</text>
+
+  <line class="line" x1="794" y1="530" x2="880" y2="530" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="504" width="244" height="52" />
+  <text class="node-bold" x="1002" y="525">Xóa bản ghi bài viết</text>
+  <text class="node-small" x="1002" y="543">Xóa khỏi bảng CareerArticles</text>
+
+  <!-- Merge all DB writes right edge x=1134 -> S_Done -->
+  <polyline class="line" points="1124,264 1134,264 1134,642 794,642" marker-end="url(#arrow)" />
+  <line class="line" x1="1124" y1="363" x2="1134" y2="363" />
+  <line class="line" x1="1124" y1="530" x2="1134" y2="530" />
+</svg>

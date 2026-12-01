@@ -1,9 +1,8 @@
 import api from './api';
 import { CAREER_QUESTIONS, DIMENSIONS, getLocalQuiz, QUESTION_BANK, SPECIALTIES } from './careerQuizData';
 import { careerOrientationChat, evaluateSkillQuiz, generateSkillQuiz, gradeQuiz, matchJobs, offlineCareerAnalysis } from './careerAiService';
-jest.mock('./api', () => ({ get: jest.fn(), put: jest.fn() }));
-beforeEach(() => { jest.clearAllMocks(); global.fetch = jest.fn().mockRejectedValue(new Error('offline')); api.get.mockResolvedValue({ data: [] }); });
-afterEach(() => { delete global.fetch; });
+jest.mock('./api', () => ({ get: jest.fn(), put: jest.fn(), post: jest.fn() }));
+beforeEach(() => { jest.clearAllMocks(); api.post.mockRejectedValue(new Error('offline')); api.get.mockResolvedValue({ data: [] }); });
 
 test.each(Object.keys(SPECIALTIES))('bank %s contains twenty valid and unique questions, with balanced sampling up to 20', key => {
   const bank = QUESTION_BANK[key];
@@ -27,7 +26,7 @@ test('unanswered questions count as incorrect; perfect answers and dimension sco
 });
 test('AI generation failure and malformed output fall back to the local bank', async () => {
   expect((await generateSkillQuiz('backend', 15, 'ai')).source).toBe('fallback');
-  fetch.mockResolvedValue({ ok: true, json: async () => ({ status: 'success', data: { questions: [{}] } }) });
+  api.post.mockResolvedValue({ status: 'success', data: { questions: [{}] } });
   expect((await generateSkillQuiz('frontend', 10, 'ai')).questions).toHaveLength(10);
 });
 test('job matcher does not invent jobs or match unrelated roles', () => {
@@ -48,7 +47,7 @@ test('evaluation failure uses real answers and preserves unavailable job state',
 });
 test('hallucinated and duplicate IDs are filtered, and full job descriptions are not saved', async () => {
   api.get.mockResolvedValue({ data: [{ id: 1, title: 'Frontend', skills: 'React\nJavaScript', responsibilities: 'Private large content' }] });
-  fetch.mockResolvedValue({ ok: true, json: async () => ({ status: 'success', data: { summary: 'Review', strengths: [], improvements: [], roadmap: [{ title: 'Learn', description: 'Practice' }], jobMatches: [{ id: 999, score: 99, reason: 'Fake' }, { id: 1, score: 75, reason: 'React' }, { id: 1, score: 70, reason: 'Duplicate' }] } }) });
+  api.post.mockResolvedValue({ status: 'success', data: { summary: 'Review', strengths: [], improvements: [], roadmap: [{ title: 'Learn', description: 'Practice' }], jobMatches: [{ id: 999, score: 99, reason: 'Fake' }, { id: 1, score: 75, reason: 'React' }, { id: 1, score: 70, reason: 'Duplicate' }] } });
   const report = await evaluateSkillQuiz('frontend', getLocalQuiz('frontend', 10), {});
   expect(report.jobMatches).toHaveLength(1); expect(report.jobMatches[0].id).toBe(1); expect(report.jobMatches[0].responsibilities).toBeUndefined(); expect(report.score).toBe(0);
 });
@@ -58,13 +57,15 @@ test('all twelve questions are evaluated; free text without evidence yields no f
   const unknown = offlineCareerAnalysis([{ text: '...', code: null }]); expect(Object.values(unknown.riasec)).toEqual([0, 0, 0, 0, 0, 0]); expect(unknown.jobMatches).toEqual([]);
 });
 
-test('a hung AI request times out and still yields a usable quiz', async () => {
-  jest.useFakeTimers('modern');
-  try {
-    fetch.mockImplementation((_url, { signal }) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new Error('timeout')))));
-    const pending = generateSkillQuiz('frontend', 10, 'ai');
-    jest.advanceTimersByTime(50000);
-    const quiz = await pending;
-    expect(quiz.source).toBe('fallback'); expect(quiz.questions).toHaveLength(10);
-  } finally { jest.useRealTimers(); }
+test('quiz uses the candidate API and reports the cause of fallback', async () => {
+  const questions = getLocalQuiz('frontend', 10);
+  api.post.mockResolvedValueOnce({ status: 'success', data: { questions } });
+  expect(await generateSkillQuiz('frontend', 10, 'ai')).toEqual({ source: 'gemini', questions });
+  expect(api.post).toHaveBeenCalledWith('/career-ai/generate-skill-quiz', { specialty: 'frontend', count: 10 }, { timeout: 95000 });
+  api.post.mockRejectedValueOnce({ code: 'ECONNABORTED' });
+  const quiz = await generateSkillQuiz('frontend', 10, 'ai');
+  expect(quiz.source).toBe('fallback'); expect(quiz.questions).toHaveLength(10);
+  expect(quiz.fallbackReason).toMatch(/quá lâu/);
+  api.post.mockRejectedValueOnce({ response: { data: { status: 'error', message: 'Đã hết hạn mức.' } } });
+  expect((await careerOrientationChat([])).fallbackReason).toBe('Đã hết hạn mức.');
 });

@@ -3,11 +3,13 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import DetailJob, { transformJobData } from "./detailJob";
 import jobService from "../../../services/jobService";
 
-jest.mock(
-  "react-router-dom",
-  () => ({ useNavigate: () => jest.fn(), useParams: () => ({ id: "10" }) }),
-  { virtual: true },
-);
+import { MemoryRouter, Routes, Route } from "react-router-dom";
+
+function renderJob() {
+  return render(<MemoryRouter initialEntries={["/job/10"]}>
+    <Routes><Route path="/job/:id" element={<DetailJob />} /></Routes>
+  </MemoryRouter>);
+}
 jest.mock("../../../context/AuthContext", () => ({
   useAuth: () => ({ isAuthenticated: true }),
 }));
@@ -39,7 +41,7 @@ test("detail uses real benefits and deadline, and places supplementary summaries
     tags: ["Backend"],
     relatedCategories: [{ categoryId: 1, name: "Công nghệ thông tin" }],
   });
-  render(<DetailJob />);
+  renderJob();
   await screen.findByRole("heading", { name: "Backend .NET" });
   const requirements = screen
     .getByRole("heading", { name: "Yêu cầu ứng viên" })
@@ -88,7 +90,7 @@ test("legacy records have honest empty states and retain existing text", () => {
 test("saving retains the main checkout favorite handler", async () => {
   mockToggleFavorite.mockClear();
   jobService.getJobDetail.mockResolvedValue({ title: "Tin được lưu", companyName: "Công ty A" });
-  render(<DetailJob />);
+  renderJob();
   fireEvent.click(await screen.findByRole("button", { name: "Đã lưu tin" }));
   expect(mockToggleFavorite).toHaveBeenCalledWith(10);
 });

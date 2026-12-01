@@ -29,7 +29,11 @@ Dịch vụ AI, từ `python_service`:
 .\venv\Scripts\python.exe app_cv.py
 ```
 
-Thiết lập `GEMINI_API_KEY`, `GEMINI_MODEL` trong `python_service/.env` theo `.env.example`; key chỉ ở backend. `/health` cho biết `gemini_key_set`. Thiếu key, quota, timeout hoặc phản hồi sai cấu trúc sẽ chuyển sang phân tích dự phòng. Dự phòng hoạt động khi AI mất kết nối nhưng vẫn cần API .NET để lấy tin và lưu tài khoản; không giả lập việc làm hoặc thông báo đã lưu khi backend lỗi.
+Trắc nghiệm và hướng nghiệp gọi cùng API ASP.NET đã đăng nhập với CV Studio. Đặt
+`AI_INTERNAL_TOKEN` giống nhau cho ASP.NET và Flask. Chọn model bằng
+`GEMINI_MODEL` trong `python_service/.env` (mặc định `gemini-3.1-flash-lite`).
+Khi Gemini gặp lỗi, giao diện hiển thị lý do và dùng kết quả dự phòng. Xem
+[hướng dẫn kết nối dự án Google trả phí](python_service/README.md#bật-dự-án-trả-phí).
 
 Frontend, từ `FE/job-finder` (cổng 3001 khi 3000 không khả dụng):
 
@@ -38,20 +42,19 @@ $env:PORT='3001'
 $env:HOST='127.0.0.1'
 $env:REACT_APP_API_BASE_URL='http://localhost:5042/api'
 $env:REACT_APP_API_HOST='http://localhost:5042'
-$env:REACT_APP_AI_SERVICE_URL='http://127.0.0.1:5000'
 $env:BROWSER='none'
 npm start
 ```
 
-Mở `http://127.0.0.1:3001/tools/skill-assessment`, đăng nhập ứng viên. CORS hỗ trợ localhost/127.0.0.1 ở 3000 và 3001. Nếu cấu hình `CV_ALLOWED_ORIGINS` riêng, thêm đúng origin của frontend.
+Mở `http://127.0.0.1:3001/tools/skill-assessment`, đăng nhập ứng viên. CORS hỗ trợ localhost/127.0.0.1 ở 3000 và 3001.
 
 ## API mới
 
 | API | Mục đích |
 | --- | --- |
-| `POST :5000/api/ai/generate-skill-quiz` | Sinh đề có cấu trúc, đúng số câu và ba nhóm năng lực |
-| `POST :5000/api/ai/evaluate-skill-quiz` | Phân tích đáp án và gợi ý tin được cung cấp |
-| `POST :5000/api/ai/career-chat` | Câu tiếp theo hoặc báo cáo sau đủ 12 câu |
+| `POST :5042/api/career-ai/generate-skill-quiz` | Sinh đề có cấu trúc, đúng số câu và ba nhóm năng lực |
+| `POST :5042/api/career-ai/evaluate-skill-quiz` | Phân tích đáp án và gợi ý tin được cung cấp |
+| `POST :5042/api/career-ai/career-chat` | Câu tiếp theo hoặc báo cáo sau đủ 12 câu |
 | `GET :5042/api/jobs/matching` | Tin mở với trách nhiệm, yêu cầu, kỹ năng và cấp bậc |
 | `GET :5042/api/career-results?kind=skill` | Báo cáo của ứng viên đang đăng nhập (`orientation` cho chat) |
 | `PUT :5042/api/career-results/{uuid}` | Lưu báo cáo theo claims; không nhận userId từ client |

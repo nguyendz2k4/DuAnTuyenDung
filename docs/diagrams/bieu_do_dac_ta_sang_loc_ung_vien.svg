@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="780" viewBox="0 0 1160 780">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .frame { fill: #FFFFFF; stroke: #000000; stroke-width: 2; }
+      .header-bg { fill: #F3F4F6; stroke: #000000; stroke-width: 1.5; }
+      .divider { stroke: #000000; stroke-width: 1.5; }
+      .title-text { font-family: "Times New Roman", Times, serif; font-size: 19px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .lane-text { font-family: "Times New Roman", Times, serif; font-size: 16px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; rx: 8; ry: 8; }
+      .error-box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; stroke-dasharray: 5, 3; rx: 8; ry: 8; }
+      .diamond { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; }
+      .node-text { font-family: "Times New Roman", Times, serif; font-size: 13.5px; fill: #000000; text-anchor: middle; }
+      .node-bold { font-family: "Times New Roman", Times, serif; font-size: 14px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .node-small { font-family: "Times New Roman", Times, serif; font-size: 12.5px; fill: #111827; text-anchor: middle; }
+      .guard { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .guard-left { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: start; }
+      .line { fill: none; stroke: #000000; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#000000" />
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1160" height="780" />
+  <rect class="frame" x="16" y="16" width="1128" height="748" />
+  <line class="divider" x1="16" y1="62" x2="1144" y2="62" />
+  <text class="title-text" x="580" y="45">BIỂU ĐỒ HOẠT ĐỘNG: CHỨC NĂNG SÀNG LỌC ỨNG VIÊN</text>
+
+  <rect class="header-bg" x="16" y="62" width="296" height="42" />
+  <rect class="header-bg" x="312" y="62" width="548" height="42" />
+  <rect class="header-bg" x="860" y="62" width="284" height="42" />
+  <text class="lane-text" x="164" y="88">Nhà tuyển dụng (Employer)</text>
+  <text class="lane-text" x="586" y="88">Hệ thống (Frontend &amp; Backend)</text>
+  <text class="lane-text" x="1002" y="88">Dịch vụ AI &amp; CSDL</text>
+  <line class="divider" x1="312" y1="62" x2="312" y2="764" />
+  <line class="divider" x1="860" y1="62" x2="860" y2="764" />
+
+  <!-- LANE 1 -->
+  <circle cx="176" cy="124" r="10" fill="#000000" />
+  <line class="line" x1="176" y1="134" x2="176" y2="150" marker-end="url(#arrow)" />
+
+  <rect class="box" x="62" y="150" width="228" height="54" />
+  <text class="node-bold" x="176" y="171">Mở danh sách hồ sơ &amp; lọc</text>
+  <text class="node-small" x="176" y="189">Chọn tin đăng, trạng thái, từ khóa</text>
+
+  <line class="line" x1="176" y1="204" x2="176" y2="232" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="176,232 276,266 176,300 76,266" />
+  <text class="node-text" x="176" y="262">Chạy sàng lọc</text>
+  <text class="node-text" x="176" y="278">CV bằng AI?</text>
+
+  <!-- [Có] -> U_Criteria -->
+  <line class="line" x1="176" y1="300" x2="176" y2="332" marker-end="url(#arrow)" />
+  <text class="guard-left" x="184" y="320">[Có]</text>
+
+  <rect class="box" x="62" y="332" width="228" height="58" />
+  <text class="node-bold" x="176" y="353">Chọn tiêu chí &amp; lô hồ sơ</text>
+  <text class="node-small" x="176" y="370">Tiêu chí tin đăng hoặc tự nhập</text>
+  <text class="node-small" x="176" y="384">(1–20 yêu cầu) &amp; chạy đối chiếu</text>
+
+  <!-- [Không] left bypass to U_Manual -->
+  <polyline class="line" points="76,266 42,266 42,504 62,504" marker-end="url(#arrow)" />
+  <text class="guard" x="31" y="385" transform="rotate(-90 31 385)">[Xem thủ công]</text>
+
+  <!-- U_Manual / Review Result -->
+  <rect class="box" x="62" y="476" width="228" height="56" />
+  <text class="node-bold" x="176" y="497">Đánh giá hồ sơ ứng viên</text>
+  <text class="node-small" x="176" y="515">Xem kết quả AI / tải CV gốc &amp; lọc</text>
+
+  <line class="line" x1="176" y1="532" x2="176" y2="564" marker-end="url(#arrow)" />
+
+  <!-- U_Decide -->
+  <rect class="box" x="62" y="564" width="228" height="54" />
+  <text class="node-bold" x="176" y="585">Quyết định &amp; phản hồi</text>
+  <text class="node-small" x="176" y="603">Chấp nhận / Từ chối / Nhắn tin UV</text>
+
+  <rect class="box" x="62" y="646" width="228" height="44" />
+  <text class="node-bold" x="176" y="666">Hoàn tất sàng lọc hồ sơ</text>
+  <text class="node-small" x="176" y="682">Cập nhật tiến trình tuyển dụng</text>
+
+  <line class="line" x1="176" y1="690" x2="176" y2="714" marker-end="url(#arrow)" />
+  <circle cx="176" cy="730" r="13.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+  <circle cx="176" cy="730" r="8.5" fill="#000000" />
+
+  <!-- LANE 2 -->
+  <line class="line" x1="290" y1="177" x2="376" y2="177" marker-end="url(#arrow)" />
+  <rect class="box" x="376" y="150" width="418" height="54" />
+  <text class="node-bold" x="585" y="171">Tải hồ sơ &amp; tiêu chí (GET /api/admin/applications)</text>
+  <text class="node-small" x="585" y="189">Xác thực quyền Employer &amp; nạp danh sách ứng viên theo tin</text>
+
+  <!-- Arrow U_Criteria -> S_AiReq -->
+  <line class="line" x1="290" y1="361" x2="376" y2="361" marker-end="url(#arrow)" />
+  <rect class="box" x="376" y="330" width="418" height="62" />
+  <text class="node-bold" x="585" y="351">Chuẩn bị &amp; gửi AI Review (POST .../ai-review)</text>
+  <text class="node-small" x="585" y="369">Kiểm tra quyền sở hữu, kiểm tra tệp PDF/DOCX ≤ 5MB</text>
+  <text class="node-small" x="585" y="384">&amp; ẩn danh thông tin cá nhân (PII redaction) trước khi gửi AI</text>
+
+  <line class="line" x1="585" y1="392" x2="585" y2="412" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="585,412 703,444 585,476 467,444" />
+  <text class="node-text" x="585" y="440">Tệp CV hợp lệ &amp;</text>
+  <text class="node-text" x="585" y="456">AI chấm thành công?</text>
+
+  <polyline class="line" points="467,444 344,444 344,492 290,492" marker-end="url(#arrow)" />
+  <text class="guard" x="404" y="437">[Thiếu tệp / Lỗi]</text>
+
+  <line class="line" x1="585" y1="476" x2="585" y2="490" marker-end="url(#arrow)" />
+  <text class="guard-left" x="593" y="486">[Thành công]</text>
+
+  <rect class="box" x="376" y="490" width="418" height="50" />
+  <text class="node-bold" x="585" y="510">Hiển thị kết quả đối chiếu theo từng tiêu chí</text>
+  <text class="node-small" x="585" y="528">Gắn nhãn reviewed / manual &amp; cho phép lọc ứng viên phù hợp</text>
+  <line class="line" x1="376" y1="515" x2="290" y2="515" marker-end="url(#arrow)" />
+
+  <!-- Arrow U_Decide -> S_Save -->
+  <line class="line" x1="290" y1="591" x2="376" y2="591" marker-end="url(#arrow)" />
+  <rect class="box" x="376" y="564" width="418" height="54" />
+  <text class="node-bold" x="585" y="585">Lưu quyết định (PUT .../status hoặc POST /api/messages)</text>
+  <text class="node-small" x="585" y="603">Cập nhật trạng thái hồ sơ &amp; đồng bộ thông báo cho Ứng viên</text>
+
+  <line class="line" x1="585" y1="618" x2="585" y2="668" />
+  <line class="line" x1="585" y1="668" x2="290" y2="668" marker-end="url(#arrow)" />
+
+  <!-- LANE 3 -->
+  <line class="line" x1="794" y1="177" x2="880" y2="177" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="150" width="244" height="54" />
+  <text class="node-bold" x="1002" y="171">Truy vấn Applications</text>
+  <text class="node-small" x="1002" y="189">Applications + JobPosts + Seekers</text>
+
+  <line class="line" x1="794" y1="361" x2="880" y2="361" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="330" width="244" height="62" />
+  <text class="node-bold" x="1002" y="351">Dịch vụ AI chấm lọc CV</text>
+  <text class="node-small" x="1002" y="369">POST /internal/applications/review</text>
+  <text class="node-small" x="1002" y="384">Đối chiếu nội dung CV với tiêu chí</text>
+  <polyline class="line" points="1002,392 1002,444 703,444" marker-end="url(#arrow)" />
+
+  <line class="line" x1="794" y1="591" x2="880" y2="591" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="564" width="244" height="54" />
+  <text class="node-bold" x="1002" y="585">Lưu CSDL &amp; Thông báo</text>
+  <text class="node-small" x="1002" y="603">Applications, Messages, Notifications</text>
+  <polyline class="line" points="1002,618 1002,668 585,668" />
+</svg>

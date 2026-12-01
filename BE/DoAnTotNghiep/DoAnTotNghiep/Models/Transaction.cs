@@ -10,6 +10,9 @@ namespace DoAnTotNghiep.Models;
 [Index("TransactionId", Name = "transactions$transaction_id", IsUnique = true)]
 public partial class Transaction
 {
+    [Column("subscription_ended")]
+    public bool SubscriptionEnded { get; set; }
+
     [Key]
     [Column("transaction_id")]
     public int TransactionId { get; set; }

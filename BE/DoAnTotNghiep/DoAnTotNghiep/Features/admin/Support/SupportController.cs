@@ -577,39 +577,10 @@ public class SupportController : ControllerBase
     [HttpGet("api/admin/support/feedbacks")]
     public async Task<IActionResult> GetFeedbacks()
     {
-        if (!await _context.SeekerFeedbacks.AnyAsync())
-        {
-            var firstSeeker = await _context.JobSeekers.AsNoTracking().FirstOrDefaultAsync();
-            _context.SeekerFeedbacks.AddRange(
-                new SeekerFeedback
-                {
-                    SeekerId = firstSeeker?.SeekerId,
-                    Rating = 5,
-                    Comment = "[Công cụ tạo CV] Mẫu CV hiện đại, xuất PDF sắc nét và gợi ý nội dung rất hữu ích cho sinh viên mới ra trường.",
-                    CreatedAt = DateTime.Now.AddDays(-2)
-                },
-                new SeekerFeedback
-                {
-                    SeekerId = firstSeeker?.SeekerId,
-                    Rating = 4,
-                    Comment = "[Tìm kiếm việc làm] Bộ lọc việc làm theo tỉnh thành và mức lương rất nhanh, mong hệ thống bổ sung thêm nhiều việc làm Remote IT.",
-                    CreatedAt = DateTime.Now.AddDays(-1)
-                },
-                new SeekerFeedback
-                {
-                    SeekerId = firstSeeker?.SeekerId,
-                    Rating = 3,
-                    Comment = "[Hỗ trợ ứng viên] Cần chuyên viên tư vấn thêm về cách phỏng vấn vị trí Content Marketing trong thời đại AI.",
-                    CreatedAt = DateTime.Now.AddHours(-5)
-                }
-            );
-            await _context.SaveChangesAsync();
-        }
-
         var rawFeedbacks = await (from f in _context.SeekerFeedbacks.AsNoTracking()
                                   join s in _context.JobSeekers.AsNoTracking() on f.SeekerId equals s.SeekerId into sj
                                   from seeker in sj.DefaultIfEmpty()
-                                  join u in _context.DomainUsers.AsNoTracking() on seeker.UserId equals u.UserId into uj
+                                  join u in _context.DomainUsers.AsNoTracking() on (f.SenderUserId ?? (int?)seeker.UserId) equals u.UserId into uj
                                   from domainUser in uj.DefaultIfEmpty()
                                   join idUser in _context.Users.AsNoTracking() on domainUser.IdentityUserId equals idUser.Id into iuj
                                   from identityUser in iuj.DefaultIfEmpty()
@@ -623,7 +594,10 @@ public class SupportController : ControllerBase
                                       f.CreatedAt,
                                       UserId = (int?)domainUser.UserId,
                                       FullName = domainUser.FullName ?? seeker.FullName ?? "Ứng viên TopJob",
-                                      Email = identityUser.Email ?? "ungvien@topjob.vn",
+                                      Email = identityUser.Email ?? "",
+                                      ReplyContent = _context.Notifications
+                                          .Where(n => n.Type == "feedback_reply" && n.RelatedId == f.FeedbackId && n.UserId == domainUser.UserId)
+                                          .OrderByDescending(n => n.NotificationId).Select(n => n.Content).FirstOrDefault(),
                                       Phone = seeker.Phone
                                   }).ToListAsync();
 
@@ -650,6 +624,7 @@ public class SupportController : ControllerBase
                 topic,
                 comment = cleanComment,
                 rawComment = f.Comment,
+                replyContent = f.ReplyContent,
                 createdAt = f.CreatedAt
             };
         }).ToList();
@@ -674,37 +649,23 @@ public class SupportController : ControllerBase
             return NotFound(new { success = false, message = "Không tìm thấy góp ý này." });
         }
 
-        int? targetUserId = null;
-        if (feedback.SeekerId.HasValue)
-        {
-            var seeker = await _context.JobSeekers.AsNoTracking()
-                .FirstOrDefaultAsync(s => s.SeekerId == feedback.SeekerId.Value);
-            targetUserId = seeker?.UserId;
-        }
+        var targetUserId = feedback.SenderUserId ?? await _context.JobSeekers
+            .Where(s => s.SeekerId == feedback.SeekerId)
+            .Select(s => (int?)s.UserId).FirstOrDefaultAsync();
+        if (targetUserId == null || !await _context.DomainUsers.AnyAsync(u => u.UserId == targetUserId && u.Status == 1))
+            return Conflict(new { success = false, message = "Không xác định được tài khoản đang hoạt động của người gửi góp ý." });
 
-        if (!targetUserId.HasValue)
+        _context.Notifications.Add(new Notification
         {
-            var fallbackUser = await _context.DomainUsers.AsNoTracking()
-                .Where(u => u.Status == 1)
-                .OrderByDescending(u => u.UserId)
-                .FirstOrDefaultAsync();
-            targetUserId = fallbackUser?.UserId;
-        }
-
-        if (targetUserId.HasValue)
-        {
-            _context.Notifications.Add(new Notification
-            {
-                UserId = targetUserId.Value,
-                Type = "feedback_reply",
-                Title = "Phản hồi góp ý từ Bộ phận Hỗ trợ TopJob",
-                Content = request.ReplyContent.Trim(),
-                RelatedId = feedback.FeedbackId,
-                IsRead = 0,
-                CreatedAt = DateTime.Now
-            });
-            await _context.SaveChangesAsync();
-        }
+            UserId = targetUserId.Value,
+            Type = "feedback_reply",
+            Title = "Phản hồi góp ý từ Bộ phận Hỗ trợ TopJob",
+            Content = request.ReplyContent.Trim(),
+            RelatedId = feedback.FeedbackId,
+            IsRead = 0,
+            CreatedAt = DateTime.Now
+        });
+        await _context.SaveChangesAsync();
 
         return Ok(new
         {

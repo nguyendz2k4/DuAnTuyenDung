@@ -1,89 +1,46 @@
 import { useState } from "react";
 import { FiHeart, FiUserPlus, FiShield, FiMessageSquare, FiHeadphones } from "react-icons/fi";
-import { useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useFavorite } from "../../../../context/FavoriteContext";
+import { ROUTES } from "../../../../utils/router";
 import SupportPopup from "./SupportPopup";
 import FeedbackPopup from "./FeedbackPopup";
-
 import "./style.scss";
 
 export default function RightSidebar() {
     const [showSupport, setShowSupport] = useState(false);
     const [showFeedback, setShowFeedback] = useState(false);
-    const favoriteContext = useFavorite();
-    const favoriteCount = favoriteContext?.favoriteCount || 0;
-    const navigate = useNavigate();
-
-    const handleHeartClick = () => {
-        navigate("/favorite-jobs");
-    };
+    const favoriteCount = useFavorite()?.favoriteCount || 0;
 
     return (
         <>
-            <div className="right-sidebar">
+            <nav className="right-sidebar" aria-label="Tiện ích nhanh">
                 <div className="icon-group">
-                    <div
-                        className="icon-item-wrapper"
-                        onClick={handleHeartClick}
-                        title="Việc làm đã lưu"
-                    >
-                        <div
-                            className="icon-item"
-                            {...(favoriteCount > 0 ? { "data-badge": favoriteCount } : {})}
-                        >
-                            <FiHeart />
-                            {favoriteCount > 0 && (
-                                <span className="badge">{favoriteCount}</span>
-                            )}
-                        </div>
-                    </div>
-
-                    <a href="/suggest-friends" className="icon-item" title="Giới thiệu bạn bè">
-                        <FiUserPlus />
-                    </a>
-                    <a href="/security" className="icon-item" title="Bảo mật tài khoản">
-                        <FiShield />
-                    </a>
+                    <NavLink to={ROUTES.CANDIDATE.FAVORITE_JOBS} className="icon-item" title="Việc làm đã lưu"
+                        aria-label={favoriteCount ? `Việc làm đã lưu (${favoriteCount})` : "Việc làm đã lưu"}>
+                        <FiHeart aria-hidden="true" />
+                        {favoriteCount > 0 && <span className="favorite-count" aria-hidden="true">{favoriteCount}</span>}
+                    </NavLink>
+                    <NavLink to="/suggest-friends" className="icon-item" title="Giới thiệu bạn bè" aria-label="Giới thiệu bạn bè">
+                        <FiUserPlus aria-hidden="true" />
+                    </NavLink>
+                    <NavLink to="/security" className="icon-item" title="Bảo mật tài khoản" aria-label="Bảo mật tài khoản">
+                        <FiShield aria-hidden="true" />
+                    </NavLink>
                 </div>
-
                 <div className="bottom-group">
-                    <div
-                        className="text-item"
-                        onClick={() => setShowFeedback(true)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => e.key === "Enter" && setShowFeedback(true)}
-                    >
-                        <div className="icon-wrapper">
-                            <FiMessageSquare />
-                        </div>
-                        <span className="label">Góp ý</span>
-                    </div>
-
-                    <div
-                        className="text-item"
-                        onClick={() => setShowSupport(true)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => e.key === "Enter" && setShowSupport(true)}
-                    >
-                        <div className="icon-wrapper">
-                            <FiHeadphones />
-                        </div>
-                        <span className="label">Hỗ trợ</span>
-                    </div>
+                    <button type="button" className="text-item" aria-expanded={showFeedback} onClick={() => setShowFeedback(true)}>
+                        <span className="icon-wrapper"><FiMessageSquare aria-hidden="true" /></span>
+                        <span>Góp ý</span>
+                    </button>
+                    <button type="button" className="text-item" aria-expanded={showSupport} onClick={() => setShowSupport(true)}>
+                        <span className="icon-wrapper"><FiHeadphones aria-hidden="true" /></span>
+                        <span>Hỗ trợ</span>
+                    </button>
                 </div>
-            </div>
-
-            {/* POPUP GÓP Ý */}
-            {showFeedback && (
-                <FeedbackPopup onClose={() => setShowFeedback(false)} />
-            )}
-
-            {/* POPUP HỖ TRỢ */}
-            {showSupport && (
-                <SupportPopup onClose={() => setShowSupport(false)} />
-            )}
+            </nav>
+            {showFeedback && <FeedbackPopup onClose={() => setShowFeedback(false)} />}
+            {showSupport && <SupportPopup onClose={() => setShowSupport(false)} />}
         </>
     );
 }

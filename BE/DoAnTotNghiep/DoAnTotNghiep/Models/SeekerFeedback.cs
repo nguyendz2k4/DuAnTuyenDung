@@ -16,6 +16,9 @@ public partial class SeekerFeedback
     [Column("feedback_id")]
     public int FeedbackId { get; set; }
 
+    [Column("sender_user_id")]
+    public int? SenderUserId { get; set; }
+
     [Column("employer_id")]
     public int? EmployerId { get; set; }
 

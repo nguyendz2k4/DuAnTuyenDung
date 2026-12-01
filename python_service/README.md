@@ -24,73 +24,65 @@ hơn `.env`. Không đưa API key vào React hoặc commit `.env`.
 | Cấu hình | Mặc định | Ý nghĩa |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Rỗng | Key Gemini API phía server |
-| `PORT` | `5000` | Cổng Flask, cần khớp URL frontend/proxy khi thay đổi |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Có thể đổi theo model tài khoản được phép dùng |
-| `GEMINI_TIMEOUT_MS` | `45000` | Timeout request Gemini, đơn vị mili giây, không tự retry |
+| `PORT` | `5000` | Cổng Flask, cần khớp AI_SERVICE_URL của ASP.NET |
+| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Có thể đổi theo model tài khoản được phép dùng |
+| `GEMINI_TIMEOUT_MS` | `75000` | Tổng thời gian chờ Gemini (ms). Thử lại một lần khi Google trả 503 và còn thời gian |
 | `CV_ALLOWED_ORIGINS` | localhost/127.0.0.1 cổng 3000 và 5173 | Các origin được CORS cho phép, phân cách bằng dấu phẩy |
 
-`GET /health` trả `status: "healthy"`, `service: "cv-ai-service"`, model và
-`gemini_key_set`. Health không
-gọi Gemini; có key không đồng nghĩa key/model đã được Google xác thực. Service
-vẫn khởi động khi thiếu key; hai API AI trả `503 ai_not_configured`.
+## Kết nối Gemini cho trắc nghiệm và sàng lọc CV
 
-## Gemini 4 cho CV Studio và quản lý ứng viên
+Trình duyệt gọi ASP.NET bằng phiên đăng nhập hiện tại. ASP.NET dùng
+`AI_SERVICE_URL` (mặc định `http://127.0.0.1:5000`) để chuyển tiếp sang Flask.
+Đặt cùng một giá trị `AI_INTERNAL_TOKEN` trong `python_service/.env` và ASP.NET
+User Secrets ở môi trường Development, hoặc trong biến môi trường của hai dịch vụ.
 
-.NET chuyển các thao tác đã xác thực sang bốn API nội bộ của Flask. Điền
-`AI_INTERNAL_TOKEN` giống nhau ở hai service và giữ giá trị này phía máy chủ.
-CV Studio và quản lý ứng viên dùng `gemini-4-hydrogen` theo mặc định. Để bật
-trên máy phát triển, đặt `GEMINI_HYDROGEN_ENABLED=true` trong `python_service/.env`.
-Hydrogen dùng `GEMINI_API_KEY` hiện có. Với dự án Free tier, hãy dùng hồ sơ
-giả lập. Google yêu cầu tránh gửi thông tin cá nhân, nhạy cảm hoặc bảo mật qua
-dịch vụ miễn phí. [Điều khoản Gemini API](https://aistudio.google.com/docs/terms#data-use-unpaid)
+| Chức năng | API của ứng dụng | Biến model |
+| --- | --- | --- |
+| Sinh đề, chấm trắc nghiệm, chat hướng nghiệp | `POST /api/career-ai/{generate-skill-quiz,evaluate-skill-quiz,career-chat}` | `GEMINI_MODEL` |
+| Phân tích, viết lại, tạo nháp CV Studio | `POST /api/cv/{analyze,rewrite,draft}` | `GEMINI_CV_MODEL` |
+| Đối chiếu hồ sơ đã nộp với tiêu chí của tin | `POST /api/admin/applications/{id}/ai-review` | `GEMINI_REVIEW_MODEL` |
 
-Lưu `AI_INTERNAL_TOKEN` trong `python_service/.env` và User Secrets của dự án
-ASP.NET ở môi trường Development, hoặc trong biến môi trường của tiến trình
-ASP.NET. ASP.NET dùng `AI_SERVICE_URL` để kết nối Flask, mặc định là
-`http://127.0.0.1:5000`. Khởi động lại hai tiến trình sau khi sửa cấu hình.
+Ba biến mặc định là `gemini-3.1-flash-lite`. Để thử với CV giả lập, đặt
+`GEMINI_API_KEY` và `GEMINI_DEMO_ENABLED=true`. Cấu hình cũ dùng
+`GEMINI_HYDROGEN_ENABLED=true` với `gemini-4-hydrogen` vẫn được hỗ trợ.
+[Điều khoản sử dụng dữ liệu của Google](https://aistudio.google.com/docs/terms#data-use-unpaid)
 
-Để kiểm tra tích hợp, dùng một CV tổng hợp để gọi
-**Phân tích CV** tại `/cv/builder`. Nộp một PDF tổng hợp vào tin thử nghiệm, rồi
-chọn tin và bấm **Đối chiếu** cho hồ sơ đó ở `/application`. Hai thao tác thành
-công tương ứng hai lượt trong bộ đếm dùng chung. Google AI Studio hiển thị
-mức sử dụng Hydrogen của cả dự án.
+### Bật dự án trả phí
 
-### Kiểm tra Hydrogen trước buổi báo cáo
+1. Chọn dự án trong Google AI Studio, bấm **Set up billing** và hoàn tất bước
+   thanh toán mà Google hiển thị. Có thể nâng cấp chính dự án đang cấp khóa.
+   [Quản lý dự án](https://aistudio.google.com/projects) · [Hướng dẫn thanh toán](https://aistudio.google.com/docs/billing)
+2. Trong `python_service/.env`, đặt khóa của dự án đó vào `GEMINI_PAID_API_KEY`,
+   đặt `GEMINI_PAID_ENABLED=true` và để trống `GEMINI_API_KEY` khi chỉ dùng dự án
+   trả phí. Nếu nâng cấp dự án hiện tại, chuyển khóa hiện có sang biến trả phí.
+   [Quản lý API key](https://aistudio.google.com/api-keys)
+3. Khởi động lại Flask. `GET /health` hiển thị các model, `paid_enabled` và
+   `paid_key_set`. Các cờ này cho biết cấu hình cục bộ. Để xác minh bằng một
+   yêu cầu thật, chạy lệnh bên dưới hoặc chọn **Đề mới từ Gemini AI** khi làm bài.
 
-Từ thư mục gốc `TuyenDung`, chạy trong PowerShell:
+TopJob có thể dùng `GEMINI_MODEL=gemini-3.6-flash` cho trắc nghiệm và hướng nghiệp,
+`GEMINI_CV_MODEL=gemini-3.5-flash-lite` cho CV Studio và
+`GEMINI_REVIEW_MODEL=gemini-4-hydrogen` cho đối chiếu hồ sơ. Chế độ trả phí cũng
+hỗ trợ `gemini-3.1-flash-lite`, `gemini-3.8-flash`, `gemini-4-argon` và
+`gemini-4-neon`. Các API nội bộ dùng khóa trả phí và chung
+bộ đếm `GEMINI_MONTHLY_REQUEST_LIMIT` (mặc định 50 lượt/tháng theo giờ Việt Nam).
+Ở chế độ demo, bộ đếm này áp dụng cho CV Studio và đối chiếu hồ sơ. Mỗi lần
+gửi yêu cầu tới Google chiếm một lượt, kể cả lần thử lại sau lỗi 503. Dùng
+`GEMINI_PAID_QUOTA_DB` trên ổ bền vững chung cho các worker. Google tính phí
+theo token đầu vào và đầu ra. [Bảng giá Gemini API](https://aistudio.google.com/docs/pricing)
+
+### Kiểm tra CV giả lập với model đã cấu hình
+
+Từ thư mục gốc, chạy trong PowerShell
 
 ```powershell
 .\python_service\venv\Scripts\python.exe -X utf8 .\python_service\check_hydrogen.py
 ```
 
-Lệnh chạy các route Flask trong cùng tiến trình và gọi Gemini thật bằng cấu
-hình hiện tại. Bạn có thể chạy khi chưa mở website. Lệnh gửi một bản ghi chú
-dự án và một DOCX giả lập, tối đa hai lượt trong hạn mức tháng. Thêm
-`--only draft` hoặc `--only review` để chỉ kiểm tra một chức năng.
-
-Kết quả `2/2 chức năng đạt` nghĩa là Hydrogen đã tạo được một gạch đầu dòng
-chứa SQL và trích đúng bằng chứng SQL trong DOCX ở thời điểm ghi trên màn hình.
-Nếu thấy `ai_monthly_limit`, ứng dụng đã hết 50 lượt trong tháng.
-`ai_rate_limited` là giới hạn phía Google. `ai_timeout` là đã hết thời gian
-chờ phản hồi. Khi kiểm tra giao diện trình chiếu, mở `/cv/builder`, nhập
-“Tạo ba báo cáo bằng SQL để tổng hợp số lượng đơn hàng” vào ghi chú dự án
-và chọn tạo bản nháp trong **Trợ lý AI**.
-
-| API nội bộ | Model mặc định | Dữ liệu và kết quả |
-| --- | --- | --- |
-| `POST /internal/cv/analyze` | `GEMINI_CV_MODEL=gemini-4-hydrogen` | Dữ liệu CV Studio hoặc phẳng, có thể thêm `jobDescription`. Trả `analysis` và thêm `job_fit` khi có mô tả việc làm. |
-| `POST /internal/cv/rewrite` | `GEMINI_CV_MODEL` | Hợp đồng viết lại bên dưới. |
-| `POST /internal/cv/draft` | `GEMINI_CV_MODEL` | `targetRole`, `language`, và ít nhất một trong `summaryNotes`, `experienceNotes`, `projectNotes`, `educationNotes`. Có thể thêm `jobDescription` làm ngữ cảnh. Trả tóm tắt và các gạch đầu dòng để người dùng duyệt. |
-| `POST /internal/applications/review` | `GEMINI_REVIEW_MODEL=gemini-4-hydrogen` | Multipart `file` và hai trường JSON `criteria`, `redactions`. Trả trạng thái và trích dẫn theo tiêu chí để nhà tuyển dụng kiểm tra. |
-
-Để chọn `gemini-4-neon` hoặc `gemini-4-argon` cho một chức năng, đặt biến model
-tương ứng, bật `GEMINI_PAID_ENABLED=true` và cấu hình `GEMINI_PAID_API_KEY`
-riêng sau khi xác minh thanh toán. Hai chức năng dùng chung giới hạn 50 lượt
-gọi/tháng theo giờ Việt Nam với mọi model. Mỗi lượt được ghi vào
-SQLite trước khi gửi, kể cả lượt gặp lỗi từ Gemini. Dùng cùng một đường dẫn
-`GEMINI_PAID_QUOTA_DB` trên ổ lưu trữ bền vững nếu chạy nhiều worker. Hạn mức này
-đếm yêu cầu, còn Gemini tính phí theo token. Khi thiếu cấu hình hoặc chạm giới
-hạn, trình sửa CV thủ công và quản lý hồ sơ vẫn dùng được.
+Lệnh thử tạo bản nháp từ ghi chú và đối chiếu một DOCX với tiêu chí SQL bằng
+Gemini thật. Thêm `--only review` để chỉ thử sàng lọc CV. Kết quả
+đạt khi trích dẫn SQL xuất hiện nguyên văn trong tài liệu. Trên website, nhà
+tuyển dụng mở `/application`, chọn tin rồi bấm **Đối chiếu** trên hồ sơ đã nộp.
 
 Phân tích hồ sơ trích văn bản PDF/DOCX tại Flask, ẩn thông tin nhận dạng thường
 gặp trước khi gửi văn bản và xác minh trích dẫn trong kết quả. Mỗi lần xử lý tối
@@ -101,13 +93,6 @@ duyệt hồ sơ và không cập nhật trạng thái ứng tuyển.
 
 Quy trình phân tích yêu cầu, viết dựa trên dữ kiện và tìm kỹ năng cần củng cố
 tham khảo [ai-job-search](https://github.com/ai-job-search-dev/ai-job-search#how-apply-works).
-
-Đã thay SDK cũ `google-generativeai` bằng `google-genai`. Theo tài liệu Google
-kiểm tra ngày 05/10/2026, Gemini 2.0 Flash đã ngừng phục vụ; 3.5 Flash-Lite là model
-ổn định, được đề xuất cho dự án mới. Tham khảo
-[danh sách model](https://ai.google.dev/gemini-api/docs/models),
-[lịch ngừng model](https://ai.google.dev/gemini-api/docs/deprecations),
-[SDK Python](https://googleapis.github.io/python-genai/).
 
 ## 1. Phân tích CV
 
@@ -242,7 +227,7 @@ Mọi lỗi trả `{ "status": "error", "code": "...", "message": "..." }`.
 | 504 | Gemini hoặc proxy xử lý quá thời gian |
 
 CV Studio gửi JWT tới `POST /api/cv/analyze`, `/api/cv/rewrite` và
-`/api/cv/draft` của ASP.NET, với timeout 60 giây. Trang quản lý ứng viên gọi
+`/api/cv/draft` của ASP.NET, với timeout 95 giây. Trang quản lý ứng viên gọi
 `POST /api/admin/applications/{id}/ai-review`. Backend kiểm tra quyền với tin
 tuyển dụng trước khi mở tệp. Khi AI gặp lỗi, giao diện hiển thị thông báo cùng
 các công cụ chỉnh sửa hoặc xem hồ sơ thủ công. Phản hồi dùng `Cache-Control: no-store`.

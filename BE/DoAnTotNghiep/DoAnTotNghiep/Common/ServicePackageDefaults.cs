@@ -60,11 +60,7 @@ namespace DoAnTotNghiep.Common
                     context.ServicePackages.Add(item);
                     changed = true;
                 }
-                else if (forceOverwrite ||
-                         found.Price != item.Price ||
-                         found.DurationDays != item.DurationDays ||
-                         string.IsNullOrWhiteSpace(found.Features) ||
-                         !found.Features.Contains("topMatchingRecommend"))
+                else if (forceOverwrite)
                 {
                     found.Name = item.Name;
                     found.Price = item.Price;

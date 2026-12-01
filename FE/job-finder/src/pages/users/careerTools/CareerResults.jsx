@@ -45,7 +45,7 @@ export default function CareerResults({ report, kind, onRestart }) {
   useEffect(() => { if (!report.persisted) persist(); }, [persist, report.persisted]);
   return <div className="ct-results">
     <div className="ct-result-heading"><div><span className="ct-eyebrow">BÁO CÁO CÁ NHÂN</span><h1>{kind === 'skill' ? 'Hiểu năng lực. Chọn bước tiếp theo.' : 'Khám phá hướng đi của bạn.'}</h1><p>{title}</p></div><SourceNotice source={report.source} /></div>
-    {report.source === 'fallback' && <p className="ct-notice" role="status">Gemini chưa khả dụng. Kết quả được phân tích bằng quy tắc dự phòng từ câu trả lời của bạn; chưa có nhận xét từ AI.</p>}
+    {report.source === 'fallback' && <p className="ct-notice" role="status">{report.fallbackReason || 'Gemini chưa khả dụng.'} Kết quả được phân tích bằng quy tắc dự phòng từ câu trả lời của bạn; chưa có nhận xét từ AI.</p>}
     <div className="ct-result-grid">
       <section className="ct-card ct-score-card">
         {kind === 'skill' ? <><div className="ct-gauge" style={{ '--score': `${report.score}%` }}><div><strong>{report.score}</strong><span>/ 100 điểm</span></div></div><span className="ct-level"><FiAward />{report.level}</span><p>{report.correct}/{report.total} câu trả lời đúng</p><small>Cấp bậc tham khảo theo bài thi ngắn, cần đối chiếu kinh nghiệm thực tế.</small></> : <><div className="ct-holland"><FiBookmark /><strong>{report.holland}</strong><span>Mã Holland nổi bật</span></div><p>Khám phá sở thích nghề nghiệp</p><small>Khung RIASEC dùng để tham khảo; đây chưa phải bài đo tâm lý được chuẩn hóa.</small></>}

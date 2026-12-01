@@ -1,7 +1,6 @@
 import api from './api';
 import { CAREER_QUESTIONS, DIMENSIONS, getLocalQuiz, RIASEC, SPECIALTIES } from './careerQuizData';
 
-const AI_BASE = (process.env.REACT_APP_AI_SERVICE_URL || 'http://127.0.0.1:5000').replace(/\/$/, '');
 const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 const containsSkill = (text, keyword) => {
   const key = normalize(keyword);
@@ -28,15 +27,16 @@ const validAnalysis = data => data && typeof data.summary === 'string' && string
     && Number.isInteger(m.score) && m.score >= 0 && m.score <= 100 && typeof m.reason === 'string');
 
 async function callAI(path, payload, validate) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 50000);
-  try {
-    const response = await fetch(`${AI_BASE}/api/ai/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
-    if (!response.ok) throw new Error('AI unavailable');
-    const result = await response.json();
-    if (result.status !== 'success' || !validate(result.data)) throw new Error('Invalid AI response');
-    return result.data;
-  } finally { clearTimeout(timeout); }
+  const result = await api.post(`/career-ai/${path}`, payload, { timeout: 95000 });
+  if (result?.status !== 'success' || !validate(result.data)) throw new Error('Invalid AI response');
+  return result.data;
+}
+
+function fallbackReason(error) {
+  const body = error.response?.data;
+  if (body?.status === 'error' && typeof body.message === 'string') return body.message;
+  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') return 'Gemini phản hồi quá lâu.';
+  return 'Gemini chưa khả dụng.';
 }
 
 export async function loadMatchingJobs() {
@@ -120,14 +120,14 @@ export async function generateSkillQuiz(specialty, count, source) {
         && Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < 4 && DIMENSIONS.includes(q.dimension))
       && DIMENSIONS.every(dim => d.questions.filter(q => q.dimension === dim).length >= minPerDim));
     return { questions: data.questions, source: 'gemini' };
-  } catch { return { questions: getLocalQuiz(specialty, count), source: 'fallback' }; }
+  } catch (error) { return { questions: getLocalQuiz(specialty, count), source: 'fallback', fallbackReason: fallbackReason(error) }; }
 }
 export async function evaluateSkillQuiz(specialty, questions, answers) {
   const grade = gradeQuiz(questions, answers);
   const pool = await loadMatchingJobs();
   let analysis; let source = 'gemini';
   try { analysis = await callAI('evaluate-skill-quiz', { specialty, count: questions.length, questions, answers, jobs: pool.jobs }, validAnalysis); }
-  catch { analysis = offlineSkillAnalysis(specialty, grade, pool.jobs); source = 'fallback'; }
+  catch (error) { analysis = { ...offlineSkillAnalysis(specialty, grade, pool.jobs), fallbackReason: fallbackReason(error) }; source = 'fallback'; }
   const feedback = Array.isArray(analysis.questionFeedback) ? analysis.questionFeedback : [];
   return { ...analysis, ...grade, review: grade.review.map(q => ({ ...q, feedback: feedback.find(f => f.id === q.id && typeof f.feedback === 'string')?.feedback || '' })), specialty, source, jobsAvailable: pool.available, jobMatches: attachJobs(analysis.jobMatches, pool.jobs) };
 }
@@ -186,7 +186,7 @@ export async function careerOrientationChat(answers) {
     try {
       const data = await callAI('career-chat', { answers, nextQuestion: { text: question.text, quickReplies: question.options.map(o => o.text) } }, d => typeof d?.message === 'string' && d.message.trim());
       return { message: data.message, source: 'gemini' };
-    } catch { return { message: question.text, source: 'fallback' }; }
+    } catch (error) { return { message: question.text, source: 'fallback', fallbackReason: fallbackReason(error) }; }
   }
   const pool = await loadMatchingJobs();
   let analysis; let source = 'gemini';
@@ -195,7 +195,7 @@ export async function careerOrientationChat(answers) {
       && Object.keys(RIASEC).every(k => Number.isInteger(d.riasec?.[k]) && d.riasec[k] >= 0 && d.riasec[k] <= 100)
       && Array.isArray(d.careers) && d.careers.length >= 3 && d.careers.length <= 5
       && d.careers.every(c => SPECIALTIES[c.specialty] && typeof c.name === 'string' && typeof c.reason === 'string' && Number.isInteger(c.score) && c.score >= 0 && c.score <= 100));
-  } catch { analysis = offlineCareerAnalysis(answers, pool.jobs); source = 'fallback'; }
+  } catch (error) { analysis = { ...offlineCareerAnalysis(answers, pool.jobs), fallbackReason: fallbackReason(error) }; source = 'fallback'; }
   const holland = Object.keys(RIASEC).filter(k => analysis.riasec[k] > 0).sort((a, b) => analysis.riasec[b] - analysis.riasec[a]).slice(0, 3).join('');
   return { ...analysis, holland: Object.values(analysis.riasec).some(v => v > 0) ? holland : '—', source, jobsAvailable: pool.available, jobMatches: attachJobs(analysis.jobMatches, pool.jobs) };
 }

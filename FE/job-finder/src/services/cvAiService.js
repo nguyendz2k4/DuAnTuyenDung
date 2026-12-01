@@ -1,7 +1,7 @@
 import api from "./api";
 import { contactMetadata, cvAnalysisContent } from "../pages/users/cvBuilder/utils/cvReview";
 
-const REQUEST_TIMEOUT_MS = 60000;
+const REQUEST_TIMEOUT_MS = 95000;
 
 async function request(path, payload, signal) {
     try {

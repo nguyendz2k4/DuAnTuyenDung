@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
@@ -70,32 +71,19 @@ const formatFullVietnameseDateTime = (dateStr) => {
  */
 const processHtmlWithToc = (rawHtml = "") => {
     if (!rawHtml) return { html: "", toc: [] };
+    const fragment = DOMPurify.sanitize(rawHtml, {
+        USE_PROFILES: { html: true }, FORBID_TAGS: ["style"], FORBID_ATTR: ["style"],
+        RETURN_DOM_FRAGMENT: true,
+    });
     const toc = [];
-    let index = 0;
-
-    const processedHtml = rawHtml.replace(
-        /<(h[23])([^>]*)>([\s\S]*?)<\/\1>/gi,
-        (match, tagName, attrs, innerHtml) => {
-            const level = tagName.toLowerCase() === "h2" ? 2 : 3;
-            const plainText = innerHtml
-                .replace(/<[^>]+>/g, "")
-                .replace(/&amp;/g, "&")
-                .replace(/&nbsp;/g, " ")
-                .trim();
-            const headingId = `toc-heading-${index++}`;
-            if (plainText) {
-                toc.push({
-                    id: headingId,
-                    text: plainText,
-                    level,
-                });
-            }
-            const cleanAttrs = attrs.replace(/\sid=["'][^"']*["']/i, "");
-            return `<${tagName}${cleanAttrs} id="${headingId}">${innerHtml}</${tagName}>`;
-        }
-    );
-
-    return { html: processedHtml, toc };
+    fragment.querySelectorAll("h2, h3").forEach((heading, index) => {
+        heading.id = `toc-heading-${index}`;
+        const text = heading.textContent.trim();
+        if (text) toc.push({ id: heading.id, text, level: heading.tagName === "H2" ? 2 : 3 });
+    });
+    const container = document.createElement("div");
+    container.append(fragment);
+    return { html: container.innerHTML, toc };
 };
 
 const SUPPORT_DOCS = [

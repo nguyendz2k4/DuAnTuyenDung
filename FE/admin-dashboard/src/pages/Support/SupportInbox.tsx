@@ -160,6 +160,7 @@ const SupportInbox: React.FC = () => {
   // Tab 2 State: Seeker Feedbacks Management
   // =============================================
   const [feedbacks, setFeedbacks] = useState<SeekerFeedbackItem[]>([]);
+  const [feedbackLoadError, setFeedbackLoadError] = useState(false);
   const [loadingFeedbacks, setLoadingFeedbacks] = useState<boolean>(true);
   const [ratingFilter, setRatingFilter] = useState<number | "all">("all");
   const [topicFilter, setTopicFilter] = useState<string>("Tất cả");
@@ -195,11 +196,12 @@ const SupportInbox: React.FC = () => {
 
   const fetchFeedbacksList = async () => {
     setLoadingFeedbacks(true);
+    setFeedbackLoadError(false);
     try {
       const res = await supportRealtimeService.getFeedbacks();
       setFeedbacks(Array.isArray(res.data) ? res.data : []);
     } catch {
-      setFeedbacks([]);
+      setFeedbackLoadError(true);
     } finally {
       setLoadingFeedbacks(false);
     }
@@ -997,6 +999,10 @@ const SupportInbox: React.FC = () => {
             {loadingFeedbacks ? (
               <div className="p-8 text-center text-sm text-gray-500">
                 Đang tải danh sách góp ý sản phẩm...
+              </div>
+            ) : feedbackLoadError ? (
+              <div role="alert" className="p-8 text-center text-sm">Không thể tải góp ý.{" "}
+                <button className="underline" onClick={fetchFeedbacksList}>Thử lại</button>
               </div>
             ) : filteredFeedbacks.length === 0 ? (
               <div className="p-8 text-center text-sm text-gray-500">

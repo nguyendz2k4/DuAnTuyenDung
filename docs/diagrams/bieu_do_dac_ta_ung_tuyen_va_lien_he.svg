@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="820" viewBox="0 0 1160 820">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .frame { fill: #FFFFFF; stroke: #000000; stroke-width: 2; }
+      .header-bg { fill: #F3F4F6; stroke: #000000; stroke-width: 1.5; }
+      .divider { stroke: #000000; stroke-width: 1.5; }
+      .title-text { font-family: "Times New Roman", Times, serif; font-size: 18.5px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .lane-text { font-family: "Times New Roman", Times, serif; font-size: 16px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; rx: 8; ry: 8; }
+      .error-box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; stroke-dasharray: 5, 3; rx: 8; ry: 8; }
+      .diamond { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; }
+      .node-text { font-family: "Times New Roman", Times, serif; font-size: 13.5px; fill: #000000; text-anchor: middle; }
+      .node-bold { font-family: "Times New Roman", Times, serif; font-size: 14px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .node-small { font-family: "Times New Roman", Times, serif; font-size: 12.5px; fill: #111827; text-anchor: middle; }
+      .guard { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .guard-left { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: start; }
+      .line { fill: none; stroke: #000000; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#000000" />
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1160" height="820" />
+  <rect class="frame" x="16" y="16" width="1128" height="788" />
+  <line class="divider" x1="16" y1="62" x2="1144" y2="62" />
+  <text class="title-text" x="580" y="45">BIỂU ĐỒ HOẠT ĐỘNG: CHỨC NĂNG ỨNG TUYỂN VÀ LIÊN HỆ NHÀ TUYỂN DỤNG</text>
+
+  <rect class="header-bg" x="16" y="62" width="296" height="42" />
+  <rect class="header-bg" x="312" y="62" width="548" height="42" />
+  <rect class="header-bg" x="860" y="62" width="284" height="42" />
+  <text class="lane-text" x="164" y="88">Ứng viên (JobSeeker)</text>
+  <text class="lane-text" x="586" y="88">Hệ thống (Frontend, Backend &amp; CSDL)</text>
+  <text class="lane-text" x="1002" y="88">Nhà tuyển dụng (Employer)</text>
+  <line class="divider" x1="312" y1="62" x2="312" y2="804" />
+  <line class="divider" x1="860" y1="62" x2="860" y2="804" />
+
+  <!-- LANE 1 -->
+  <circle cx="176" cy="124" r="10" fill="#000000" />
+  <line class="line" x1="176" y1="134" x2="176" y2="148" marker-end="url(#arrow)" />
+
+  <rect class="box" x="62" y="148" width="228" height="58" />
+  <text class="node-bold" x="176" y="169">Nộp hồ sơ ứng tuyển</text>
+  <text class="node-small" x="176" y="186">Nhập thông tin, thư giới thiệu</text>
+  <text class="node-small" x="176" y="200">&amp; tải CV (PDF/DOC/DOCX ≤ 5MB)</text>
+
+  <rect class="error-box" x="62" y="242" width="228" height="50" />
+  <text class="node-bold" x="176" y="263">Hiển thị thông báo lỗi</text>
+  <text class="node-small" x="176" y="281">Tin đóng, CV sai hoặc đã nộp trùng</text>
+  <polyline class="line" points="62,267 40,267 40,177 62,177" marker-end="url(#arrow)" />
+  <text class="guard" x="30" y="222" transform="rotate(-90 30 222)">Kiểm tra lại</text>
+
+  <rect class="box" x="62" y="464" width="228" height="58" />
+  <text class="node-bold" x="176" y="485">Theo dõi trạng thái hồ sơ</text>
+  <text class="node-small" x="176" y="502">Nhận thông báo &amp; lọc Chờ xử lý /</text>
+  <text class="node-small" x="176" y="516">Chấp nhận / Từ chối / Đã phản hồi</text>
+
+  <line class="line" x1="176" y1="522" x2="176" y2="544" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="176,544 270,576 176,608 82,576" />
+  <text class="node-text" x="176" y="572">Liên hệ nhắn</text>
+  <text class="node-text" x="176" y="588">tin với NTD?</text>
+
+  <rect class="box" x="62" y="656" width="228" height="52" />
+  <text class="node-bold" x="176" y="677">Nhắn tin trực tuyến với NTD</text>
+  <text class="node-small" x="176" y="695">Trao đổi phỏng vấn qua ApplicationChat</text>
+
+  <polyline class="line" points="82,576 42,576 42,742 176,742" />
+  <text class="guard" x="31" y="658" transform="rotate(-90 31 658)">[Không]</text>
+
+  <line class="line" x1="176" y1="708" x2="176" y2="758" marker-end="url(#arrow)" />
+  <circle cx="176" cy="774" r="13.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+  <circle cx="176" cy="774" r="8.5" fill="#000000" />
+
+  <!-- LANE 2 -->
+  <line class="line" x1="290" y1="177" x2="372" y2="177" marker-end="url(#arrow)" />
+  <rect class="box" x="372" y="150" width="428" height="54" />
+  <text class="node-bold" x="586" y="171">Tiếp nhận hồ sơ (POST /api/applications)</text>
+  <text class="node-small" x="586" y="189">Kiểm tra tin còn mở, định dạng CV ≤ 5MB &amp; chống nộp trùng</text>
+
+  <line class="line" x1="586" y1="204" x2="586" y2="226" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="586,226 704,258 586,290 468,258" />
+  <text class="node-text" x="586" y="255">Hồ sơ hợp lệ &amp;</text>
+  <text class="node-text" x="586" y="271">chưa nộp trùng?</text>
+
+  <polyline class="line" points="468,258 340,258 340,267 290,267" marker-end="url(#arrow)" />
+  <text class="guard" x="402" y="251">[Lỗi 400/409]</text>
+
+  <line class="line" x1="586" y1="290" x2="586" y2="314" marker-end="url(#arrow)" />
+  <text class="guard-left" x="594" y="306">[Hợp lệ]</text>
+
+  <rect class="box" x="364" y="314" width="444" height="58" />
+  <text class="node-bold" x="586" y="335">Lưu CV &amp; tạo hồ sơ (Serializable Transaction)</text>
+  <text class="node-small" x="586" y="352">Lưu CvUploads, Applications (Status = "pending")</text>
+  <text class="node-small" x="586" y="366">&amp; gửi thông báo Notifications (new_application) tới NTD</text>
+
+  <rect class="box" x="364" y="464" width="444" height="58" />
+  <text class="node-bold" x="586" y="485">Cập nhật trạng thái (PUT /api/admin/applications/{id}/status)</text>
+  <text class="node-small" x="586" y="502">Cập nhật Status (approved / rejected / responded)</text>
+  <text class="node-small" x="586" y="516">&amp; gửi Notifications (application_status) cho Ứng viên</text>
+
+  <line class="line" x1="364" y1="493" x2="290" y2="493" marker-end="url(#arrow)" />
+
+  <line class="line" x1="270" y1="576" x2="364" y2="576" marker-end="url(#arrow)" />
+  <text class="guard" x="334" y="568">[Có]</text>
+
+  <rect class="box" x="364" y="550" width="444" height="52" />
+  <text class="node-bold" x="586" y="571">Xác thực hội thoại (GET / POST /api/messages)</text>
+  <text class="node-small" x="586" y="589">Kiểm tra đúng Ứng viên &amp; NTD của ApplicationId, Status = 1</text>
+
+  <line class="line" x1="586" y1="602" x2="586" y2="654" marker-end="url(#arrow)" />
+  <text class="guard-left" x="594" y="632">[Hợp lệ]</text>
+
+  <rect class="box" x="364" y="654" width="444" height="56" />
+  <text class="node-bold" x="586" y="675">Lưu tin nhắn &amp; đồng bộ liên hệ hai chiều</text>
+  <text class="node-small" x="586" y="693">Ghi bảng Messages &amp; gửi Notifications (new_message)</text>
+
+  <line class="line" x1="364" y1="682" x2="290" y2="682" marker-end="url(#arrow)" />
+  <line class="line" x1="808" y1="682" x2="880" y2="682" marker-end="url(#arrow)" />
+
+  <!-- LANE 3 -->
+  <line class="line" x1="808" y1="343" x2="880" y2="343" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="314" width="244" height="58" />
+  <text class="node-bold" x="1002" y="335">Xem hồ sơ &amp; Đánh giá CV</text>
+  <text class="node-small" x="1002" y="352">Nhận thông báo, tải CV</text>
+  <text class="node-small" x="1002" y="366">&amp; chạy AI Review (nếu cần)</text>
+
+  <line class="line" x1="1002" y1="372" x2="1002" y2="394" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="1002,394 1106,426 1002,458 898,426" />
+  <text class="node-text" x="1002" y="422">Cập nhật</text>
+  <text class="node-text" x="1002" y="438">trạng thái?</text>
+
+  <polyline class="line" points="1002,458 1002,493 808,493" marker-end="url(#arrow)" />
+  <text class="guard-left" x="1010" y="482">[Chấp nhận / Từ chối</text>
+  <text class="guard-left" x="1010" y="497">/ Phản hồi]</text>
+
+  <rect class="box" x="880" y="654" width="244" height="56" />
+  <text class="node-bold" x="1002" y="675">Phản hồi &amp; trao đổi ứng viên</text>
+  <text class="node-small" x="1002" y="693">Nhắn tin hẹn phỏng vấn / kết quả</text>
+
+  <polyline class="line" points="1124,682 1134,682 1134,576 808,576" marker-end="url(#arrow)" />
+  <text class="guard" x="1002" y="568">[Gửi tin nhắn phản hồi]</text>
+</svg>

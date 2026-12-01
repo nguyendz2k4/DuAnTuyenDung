@@ -76,7 +76,6 @@ export interface SendMessagePayload {
 const CHANNEL_NAME = "topjob_support_realtime";
 const LOCAL_SESSIONS_KEY = "topjob_support_sessions_cache";
 const LOCAL_MESSAGES_PREFIX = "topjob_support_messages_";
-const LOCAL_FEEDBACK_REPLIES_KEY = "topjob_support_feedback_replies";
 
 // Firebase Firestore REST configuration (optional, enabled when env vars are set)
 const envObj = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
@@ -920,97 +919,60 @@ export const resolveSession = async (sessionKey: string) => {
   }
 };
 
-const getLocalFeedbackReplies = (): Record<number, string> => {
-  try {
-    const raw = localStorage.getItem(LOCAL_FEEDBACK_REPLIES_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-};
-
-const saveLocalFeedbackReply = (feedbackId: number, replyContent: string) => {
-  try {
-    const current = getLocalFeedbackReplies();
-    current[feedbackId] = replyContent;
-    localStorage.setItem(LOCAL_FEEDBACK_REPLIES_KEY, JSON.stringify(current));
-  } catch {
-    // ignore
-  }
-};
-
 export const getFeedbacks = async (): Promise<{
   success: boolean;
   data: SeekerFeedbackItem[];
 }> => {
-  const localReplies = getLocalFeedbackReplies();
-  try {
-    const res = await api.get(`${API_BASE_URL}/api/admin/support/feedbacks`);
-    const data = res.data || {};
-    const rawList = Array.isArray(data.data)
-      ? data.data
-      : Array.isArray(data.feedbacks)
-      ? data.feedbacks
-      : Array.isArray(data)
-      ? data
-      : [];
+  const res = await api.get(`${API_BASE_URL}/api/admin/support/feedbacks`);
+  const data = res.data || {};
+  const rawList = Array.isArray(data.data)
+    ? data.data
+    : Array.isArray(data.feedbacks)
+    ? data.feedbacks
+    : Array.isArray(data)
+    ? data
+    : [];
 
-    const items: SeekerFeedbackItem[] = rawList.map((item: any, idx: number) => {
-      const feedbackId = Number(item.feedbackId ?? item.FeedbackId ?? item.id ?? idx + 1);
-      const rawComment = item.comment ?? item.Comment ?? item.feedback ?? "";
-      const parsed = parseFeedbackComment(rawComment, item.topic ?? item.Topic);
-      const replyContent = item.replyContent || localReplies[feedbackId] || undefined;
-
-      return {
-        feedbackId,
-        seekerId: item.seekerId ?? item.SeekerId ?? null,
-        userId: item.userId ?? item.UserId ?? null,
-        userName:
-          item.userName ??
-          item.UserName ??
-          item.fullName ??
-          item.FullName ??
-          item.seekerName ??
-          `Ứng viên #${item.seekerId ?? feedbackId}`,
-        userEmail: item.userEmail ?? item.UserEmail ?? item.email ?? item.Email ?? "",
-        rating: Number(item.rating ?? item.Rating ?? 4) || 4,
-        topic: parsed.topic,
-        comment: parsed.comment,
-        rawComment,
-        createdAt: item.createdAt ?? item.CreatedAt ?? new Date().toISOString(),
-        replied: Boolean(item.replied || replyContent),
-        replyContent,
-      };
-    });
+  const items: SeekerFeedbackItem[] = rawList.map((item: any, idx: number) => {
+    const feedbackId = Number(item.feedbackId ?? item.FeedbackId ?? item.id ?? idx + 1);
+    const rawComment = item.comment ?? item.Comment ?? item.feedback ?? "";
+    const parsed = parseFeedbackComment(rawComment, item.topic ?? item.Topic);
+    const replyContent = item.replyContent || undefined;
 
     return {
-      success: true,
-      data: items,
+      feedbackId,
+      seekerId: item.seekerId ?? item.SeekerId ?? null,
+      userId: item.userId ?? item.UserId ?? null,
+      userName:
+        item.userName ??
+        item.UserName ??
+        item.fullName ??
+        item.FullName ??
+        item.seekerName ??
+        `Ứng viên #${item.seekerId ?? feedbackId}`,
+      userEmail: item.userEmail ?? item.UserEmail ?? item.email ?? item.Email ?? "",
+      rating: Number(item.rating ?? item.Rating ?? 4) || 4,
+      topic: parsed.topic,
+      comment: parsed.comment,
+      rawComment,
+      createdAt: item.createdAt ?? item.CreatedAt ?? new Date().toISOString(),
+      replied: Boolean(item.replied || replyContent),
+      replyContent,
     };
-  } catch {
-    return {
-      success: true,
-      data: [],
-    };
-  }
+  });
+
+  return {
+    success: true,
+    data: items,
+  };
 };
 
 export const replyFeedback = async (feedbackId: number, replyContent: string) => {
-  saveLocalFeedbackReply(feedbackId, replyContent);
-  try {
-    const res = await api.post(
-      `${API_BASE_URL}/api/admin/support/feedbacks/${feedbackId}/reply`,
-      { replyContent }
-    );
-    return {
-      success: true,
-      message:
-        res.data?.message || "Đã gửi phản hồi trực tiếp tới chuông thông báo của ứng viên!",
-      ...res.data,
-    };
-  } catch (error: any) {
-    throw error;
-  }
+  const { data } = await api.post(
+    `${API_BASE_URL}/api/admin/support/feedbacks/${feedbackId}/reply`,
+    { replyContent }
+  );
+  return data;
 };
 
 export interface SessionRealtimeUpdate {

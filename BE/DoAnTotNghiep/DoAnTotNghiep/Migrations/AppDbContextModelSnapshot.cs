@@ -1323,6 +1323,10 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnName("seeker_id")
                         .HasDefaultValueSql("(NULL)");
 
+                    b.Property<int?>("SenderUserId")
+                        .HasColumnType("int")
+                        .HasColumnName("sender_user_id");
+
                     b.HasKey("FeedbackId")
                         .HasName("PK_seeker_feedback_feedback_id");
 
@@ -1425,6 +1429,10 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnType("int")
                         .HasColumnName("user_id")
                         .HasDefaultValueSql("(NULL)");
+
+                    b.Property<bool>("SubscriptionEnded")
+                        .HasColumnType("bit")
+                        .HasColumnName("subscription_ended");
 
                     b.HasKey("TransactionId")
                         .HasName("PK_transactions_transaction_id");

@@ -417,4 +417,24 @@ describe("Employer Portal (Cổng Nhà Tuyển Dụng) Redesign", () => {
     ).toBeInTheDocument();
     expect(authService.registerEmployer).not.toHaveBeenCalled();
   });
+  test("failed consultation keeps the form for retry and confirms only after delivery", async () => {
+    authService.submitEmployerInquiry.mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ success: true, message: "Đã gửi yêu cầu thử nghiệm" });
+    const { container } = renderAtRoute("/nha-tuyen-dung/lien-he");
+    await screen.findByRole("option", { name: "Hà Nội" });
+    const field = id => container.querySelector("#contact-" + id);
+    const fill = (id, value) => fireEvent.change(field(id), { target: { value } });
+    fill("fullName", "Nguyễn An");
+    fill("email", "test@example.test");
+    fill("phone", "0901234567");
+    fill("province", "Hà Nội");
+    fill("inquiry", field("inquiry").options[1].value);
+    fireEvent.submit(field("fullName").form);
+    expect(await screen.findByText(/Chưa gửi được yêu cầu tư vấn/)).toBeInTheDocument();
+    expect(field("fullName")).toHaveValue("Nguyễn An");
+    fireEvent.submit(field("fullName").form);
+    expect(await screen.findByText("Đã gửi yêu cầu thử nghiệm")).toBeInTheDocument();
+    expect(field("fullName")).toHaveValue("");
+  });
+
 });

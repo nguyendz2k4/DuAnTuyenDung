@@ -2,21 +2,18 @@ import React, { useState, useEffect } from "react";
 import { FiCopy, FiTrash2, FiExternalLink, FiPlus } from "react-icons/fi";
 import {
     getSavedLibrary,
-    STORAGE_KEY_LIBRARY,
-    STORAGE_KEY_ACTIVE,
-    createDefaultCvData,
 } from "../../utils/defaultCvData";
 
-const CvLibraryDrawer = ({ currentCvId, onLoadCv, onResetNewCv }) => {
+const CvLibraryDrawer = ({ storageKeys, currentCvId, onLoadCv, onResetNewCv }) => {
     const [library, setLibrary] = useState([]);
 
     const refreshLibrary = () => {
-        setLibrary(getSavedLibrary());
+        setLibrary(getSavedLibrary(storageKeys));
     };
 
     useEffect(() => {
-        refreshLibrary();
-    }, []);
+        setLibrary(getSavedLibrary(storageKeys));
+    }, [storageKeys]);
 
     const handleDuplicate = (item) => {
         const newItem = {
@@ -26,19 +23,19 @@ const CvLibraryDrawer = ({ currentCvId, onLoadCv, onResetNewCv }) => {
             updatedAt: new Date().toISOString(),
         };
         const updatedLib = [newItem, ...library];
-        localStorage.setItem(STORAGE_KEY_LIBRARY, JSON.stringify(updatedLib));
+        localStorage.setItem(storageKeys.library, JSON.stringify(updatedLib));
         refreshLibrary();
     };
 
     const handleDelete = (id) => {
         if (!window.confirm("Bạn có chắc chắn muốn xóa bản CV này?")) return;
         const updatedLib = library.filter((item) => item.id !== id);
-        localStorage.setItem(STORAGE_KEY_LIBRARY, JSON.stringify(updatedLib));
+        localStorage.setItem(storageKeys.library, JSON.stringify(updatedLib));
         refreshLibrary();
     };
 
     const handleOpen = (item) => {
-        localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(item));
+        localStorage.setItem(storageKeys.draft, JSON.stringify(item));
         onLoadCv(item);
     };
 

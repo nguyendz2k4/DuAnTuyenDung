@@ -38,13 +38,15 @@ export const EDUCATION_VALUES = ["Đại học", "Cao đẳng"];
 // APPLICATION STATUS - Dùng cho trang AppliedJobs
 // =============================================
 
-export const APPLICATION_FILTERS = [
-  { key: "all", label: "Tất cả" },
-  { key: "pending", label: "Đang xử lý" },
-  { key: "viewed", label: "NTD đã xem" },
-  { key: "accepted", label: "Phù hợp" },
-  { key: "rejected", label: "Từ chối" },
+export const APPLICATION_STATUSES = [
+  { key: "pending", label: "Chờ xử lý" },
+  { key: "viewed", label: "Nhà tuyển dụng đã xem" },
+  { key: "responded", label: "Đã phản hồi" },
+  { key: "approved", label: "Đã chấp nhận" },
+  { key: "rejected", label: "Đã từ chối" },
 ];
+
+export const APPLICATION_FILTERS = [{ key: "all", label: "Tất cả" }, ...APPLICATION_STATUSES];
 
 // =============================================
 // PAGINATION

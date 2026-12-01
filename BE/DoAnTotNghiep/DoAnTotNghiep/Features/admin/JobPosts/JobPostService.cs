@@ -77,7 +77,7 @@ namespace DoAnTotNghiep.Features.admin.JobPosts
                 .Include(t => t.ServicePackage)
                 .Where(t =>
                     t.UserId == employer.UserId &&
-                    t.Status == "completed" &&
+                    t.Status == "completed" && !t.SubscriptionEnded &&
                     t.Amount > 0 &&
                     t.ServicePackage != null &&
                     t.CreatedAt.HasValue &&

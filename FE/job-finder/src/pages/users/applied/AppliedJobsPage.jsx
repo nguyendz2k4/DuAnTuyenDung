@@ -3,9 +3,10 @@ import { useAuth } from "../../../context/AuthContext";
 import applicationService from "../../../services/applicationService";
 import { getImageUrl, logo_default } from "../../../utils/imageUtils";
 import { APPLICATION_FILTERS, APPLIED_JOBS_PAGE_SIZE } from "../../../utils/constants";
-import { getStatusLabel } from "../../../utils/formatters";
+import { getApplicationStatus } from "../../../utils/formatters";
 import "./style.scss";
 import { Link } from "react-router-dom";
+import { FiEye, FiMessageCircle } from "react-icons/fi";
 import ApplicationChat from "../../../components/common/ApplicationChat";
 import {
     FaSearch,
@@ -16,6 +17,11 @@ import {
     FaChevronLeft,
     FaChevronRight
 } from "react-icons/fa";
+
+function ApplicationStatus({ value }) {
+    const { key, label } = getApplicationStatus(value);
+    return <span className="application-status" data-application-status={key}>{label}</span>;
+}
 
 export default function AppliedJobsPage() {
     const { user } = useAuth();
@@ -87,6 +93,8 @@ export default function AppliedJobsPage() {
                                 <button
                                     key={f.key}
                                     className={status === f.key ? "chip active" : "chip"}
+                                    data-application-status={f.key}
+                                    aria-pressed={status === f.key}
                                     onClick={() => { setStatus(f.key); setPage(1); }}
                                     type="button"
                                 >
@@ -99,7 +107,15 @@ export default function AppliedJobsPage() {
 
                 {/* RIGHT LIST */}
                 <main className="applied-right">
-                    {chat && <ApplicationChat applicationId={chat.application_id} receiverId={chat.employer_user_id} onClose={() => setChat(null)} />}
+                    {chat && (
+                        <ApplicationChat
+                            applicationId={chat.application_id || chat.applicationId}
+                            receiverId={chat.employer_user_id || chat.employerUserId}
+                            company={chat.company_name || chat.companyName}
+                            jobTitle={chat.title}
+                            onClose={() => setChat(null)}
+                        />
+                    )}
                     <div className="list-head">
                         <div>Kết quả: <b>{pagination.total}</b></div>
                         <div>Trang <b>{pagination.page}</b>/<b>{pagination.totalPages}</b></div>
@@ -146,15 +162,18 @@ export default function AppliedJobsPage() {
                                             <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                                 <FaCalendarAlt /> Đã ứng tuyển: {it.applied_at || it.appliedAt || "—"}
                                             </span>
-                                            <span className={`badge badge-${it.apply_status || it.applyStatus || "pending"}`}>
-                                                {getStatusLabel(it.apply_status || it.applyStatus)}
-                                            </span>
+                                            <ApplicationStatus value={it.apply_status || it.applyStatus} />
                                         </div>
                                     </div>
 
                                     <div className="job-actions">
-                                        <Link className="btn-outline" to={`/job/${it.job_id}`}>Xem tin</Link>
-                                        <button type="button" className="btn-primary" onClick={() => setChat(it)}>Liên hệ</button>
+                                        <Link className="application-action application-action--view" to={`/job/${it.job_id || it.jobId}`}>
+                                            <FiEye aria-hidden="true" /> Xem tin
+                                        </Link>
+                                        <button type="button" className="application-action application-action--contact"
+                                            aria-haspopup="dialog" onClick={() => setChat(it)}>
+                                            <FiMessageCircle aria-hidden="true" /> Liên hệ
+                                        </button>
                                     </div>
                                 </div>
                             ))}

@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import PageMeta from "../../components/common/PageMeta";
 import articleAdminService, {
@@ -47,6 +48,12 @@ interface TocItem {
   text: string;
   level: 2 | 3;
 }
+
+const sanitizeArticle = (html: string) => DOMPurify.sanitize(html, {
+  USE_PROFILES: { html: true },
+  FORBID_TAGS: ["style"],
+  FORBID_ATTR: ["style"],
+});
 
 const extractTocFromHtml = (html: string): TocItem[] => {
   const regex = /<h([23])[^>]*>(.*?)<\/h\1>/gi;
@@ -251,6 +258,7 @@ const ArticleManagement: React.FC = () => {
     const payload: UpsertArticlePayload = {
       ...formData,
       slug: finalSlug,
+      content: sanitizeArticle(formData.content),
     };
 
     try {
@@ -1027,7 +1035,7 @@ const ArticleManagement: React.FC = () => {
 
                   <div
                     className="admin-article-preview"
-                    dangerouslySetInnerHTML={{ __html: formData.content }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeArticle(formData.content) }}
                   />
                 </div>
               )}

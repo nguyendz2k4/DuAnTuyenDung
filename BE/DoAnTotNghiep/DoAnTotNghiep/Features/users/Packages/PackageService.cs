@@ -217,7 +217,7 @@ public class PackageService : IPackageService
             .Include(t => t.ServicePackage)
             .Where(t =>
                 t.UserId == userId &&
-                t.Status == "completed" &&
+                t.Status == "completed" && !t.SubscriptionEnded &&
                 t.Amount > 0 &&
                 t.ServicePackage != null &&
                 t.CreatedAt.HasValue &&
@@ -349,6 +349,7 @@ public class PackageService : IPackageService
 
     public async Task<ServiceResult<object>> CancelActiveSubscriptionAsync(int userId)
     {
+        await using var change = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var now = DateTime.Now;
         var employer = await _context.Employers.FirstOrDefaultAsync(e => e.UserId == userId);
 
@@ -356,7 +357,7 @@ public class PackageService : IPackageService
             .Include(t => t.ServicePackage)
             .Where(t =>
                 t.UserId == userId &&
-                t.Status == "completed" &&
+                t.Status == "completed" && !t.SubscriptionEnded &&
                 t.Amount > 0 &&
                 t.ServicePackage != null &&
                 t.CreatedAt.HasValue &&
@@ -380,7 +381,7 @@ public class PackageService : IPackageService
 
         foreach (var tx in activePaidTxs)
         {
-            tx.Status = "cancelled";
+            tx.SubscriptionEnded = true;
         }
 
         foreach (var ptx in pendingTxs)
@@ -417,6 +418,7 @@ public class PackageService : IPackageService
         }
 
         await _context.SaveChangesAsync();
+        await change.CommitAsync();
 
         return ServiceResult<object>.Ok(new
         {
@@ -451,11 +453,12 @@ public class PackageService : IPackageService
         var now = DateTime.Now;
 
         var oldTransactions = await _context.Transactions
-            .Where(t => t.UserId == uid && (t.Status == "pending" || (t.Status == "completed" && t.PackageId != packageId)))
+            .Where(t => t.UserId == uid && (t.Status == "pending" || (t.Status == "completed" && !t.SubscriptionEnded && t.PackageId != packageId)))
             .ToListAsync();
         foreach (var oldTx in oldTransactions)
         {
-            oldTx.Status = "cancelled";
+            if (oldTx.Status == "completed") oldTx.SubscriptionEnded = true;
+            else oldTx.Status = "cancelled";
         }
         if (oldTransactions.Count > 0)
         {
@@ -466,7 +469,7 @@ public class PackageService : IPackageService
         var transaction = await _context.Transactions.FirstOrDefaultAsync(t =>
             t.UserId == uid &&
             t.PackageId == packageId &&
-            t.Status == targetStatus &&
+            t.Status == targetStatus && !t.SubscriptionEnded &&
             t.CreatedAt.HasValue &&
             t.CreatedAt.Value.AddDays(package.DurationDays.Value) >= now);
 
@@ -513,11 +516,6 @@ public class PackageService : IPackageService
                     Status = "active",
                     CreatedAt = now
                 });
-            }
-            else
-            {
-                existingActivePkg.StartDate = now;
-                existingActivePkg.EndDate = now.AddDays(package.DurationDays.Value);
             }
 
             await _context.SaveChangesAsync();

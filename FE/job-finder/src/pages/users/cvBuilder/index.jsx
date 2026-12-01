@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useAuth } from "../../../context/AuthContext";
 import { useSearchParams } from "react-router-dom";
 import { FiEdit3, FiEye, FiX } from "react-icons/fi";
 import { BsStars } from "react-icons/bs";
@@ -17,7 +18,7 @@ import {
     createBlankCvData,
     getPresetForTemplate,
     saveToLibrary,
-    STORAGE_KEY_ACTIVE,
+    cvStorageKeys,
 } from "./utils/defaultCvData";
 import { applyReviewChanges } from "./utils/cvReview";
 import { TEMPLATES } from "../cvTemplates/templateData";
@@ -28,6 +29,13 @@ const fitPaper = width => Math.min(1, Math.max(0.35, Math.floor(width / 794 * 10
 const fitWithAssistant = width => fitPaper(width - 78 - 384 - 48);
 
 const CVBuilderPage = () => {
+    const { user } = useAuth();
+    if (!user?.id) return null;
+    return <AccountCvBuilder key={user.id} userId={user.id} />;
+};
+
+const AccountCvBuilder = ({ userId }) => {
+    const keys = React.useMemo(() => cvStorageKeys(userId), [userId]);
     const [searchParams] = useSearchParams();
     const templateParam = searchParams.get("template");
     const colorParam = searchParams.get("color");
@@ -61,7 +69,7 @@ const CVBuilderPage = () => {
 
         if (modeParam === "restore" || (!modeParam && !templateParam)) {
             try {
-                const cached = localStorage.getItem(STORAGE_KEY_ACTIVE);
+                const cached = localStorage.getItem(keys.draft);
                 if (cached) {
                     const parsed = JSON.parse(cached);
                     if (templateParam) parsed.settings.templateId = templateParam;
@@ -215,6 +223,21 @@ const CVBuilderPage = () => {
         });
     }, [resetAiReview, updateCvState]);
 
+    // Lưu CV vào Thư viện tài khoản
+    const handleSave = useCallback(() => {
+        setIsSaving(true);
+        try {
+            const saved = saveToLibrary(cvData, keys);
+            if (!cvData.id) setCvData(saved);
+            setIsSaved(true);
+            setTimeout(() => setIsSaved(false), 3000);
+        } catch {
+            window.alert("Không thể lưu CV vào bộ nhớ trình duyệt. Vui lòng kiểm tra dung lượng trống.");
+        } finally {
+            setIsSaving(false);
+        }
+    }, [cvData, keys]);
+
     // Phím tắt bàn phím: Ctrl+Z, Ctrl+Y, Ctrl+S
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -239,31 +262,19 @@ const CVBuilderPage = () => {
 
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [handleUndo, handleRedo]);
+    }, [handleUndo, handleRedo, handleSave]);
 
     // Tự động lưu bản nháp vào LocalStorage
     useEffect(() => {
         const timeout = setTimeout(() => {
             try {
-                localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(cvData));
+                localStorage.setItem(keys.draft, JSON.stringify(cvData));
             } catch {
                 // storage full
             }
         }, 800);
         return () => clearTimeout(timeout);
-    }, [cvData]);
-
-    // Lưu CV vào Thư viện tài khoản
-    const handleSave = () => {
-        setIsSaving(true);
-        try {
-            saveToLibrary(cvData);
-            setIsSaved(true);
-            setTimeout(() => setIsSaved(false), 3000);
-        } finally {
-            setIsSaving(false);
-        }
-    };
+    }, [cvData, keys]);
 
     // Xuất PDF bằng vector print engine
     const handleExportPdf = async () => {
@@ -470,6 +481,7 @@ const CVBuilderPage = () => {
                         )}
                         {activeTab === "library" && (
                             <CvLibraryDrawer
+                                storageKeys={keys}
                                 currentCvId={cvData.id}
                                 onLoadCv={(loaded) => {
                                     resetAiReview();

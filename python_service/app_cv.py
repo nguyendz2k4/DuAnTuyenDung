@@ -13,14 +13,18 @@ from werkzeug.exceptions import HTTPException
 
 from ai_service import GeminiService, ServiceError
 from cv_review import MAX_FILE_BYTES, review_document
-from paid_usage import reserve_paid_call
+from paid_usage import MONTHLY_LIMIT, reserve_paid_call
 from schemas import (AdvancedCVData, CareerChatRequest, CVData, CVDraftRequest,
                      GenerateSkillQuizRequest, ReviewInput, RewriteRequest,
                      SkillQuizEvaluationRequest)
 
 
 HYDROGEN_MODEL = "gemini-4-hydrogen"
-PAID_MODELS = {"gemini-4-argon", "gemini-4-neon"}
+DEFAULT_MODEL = "gemini-3.1-flash-lite"
+PAID_MODELS = {
+    DEFAULT_MODEL, "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash",
+    HYDROGEN_MODEL, "gemini-4-argon", "gemini-4-neon",
+}
 
 
 def create_app(config=None):
@@ -29,14 +33,16 @@ def create_app(config=None):
     app.json.ensure_ascii = False
     app.config.from_mapping(
         GEMINI_API_KEY=os.getenv("GEMINI_API_KEY", "").strip(),
-        GEMINI_MODEL=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
-        GEMINI_TIMEOUT_MS=int(os.getenv("GEMINI_TIMEOUT_MS", "45000")),
+        GEMINI_MODEL=os.getenv("GEMINI_MODEL", DEFAULT_MODEL).strip(),
+        GEMINI_TIMEOUT_MS=int(os.getenv("GEMINI_TIMEOUT_MS", "75000")),
         GEMINI_HYDROGEN_ENABLED=os.getenv("GEMINI_HYDROGEN_ENABLED", "").strip().lower() == "true",
+        GEMINI_DEMO_ENABLED=os.getenv("GEMINI_DEMO_ENABLED", "").strip().lower() == "true",
         GEMINI_PAID_ENABLED=os.getenv("GEMINI_PAID_ENABLED", "").strip().lower() == "true",
         GEMINI_PAID_API_KEY=os.getenv("GEMINI_PAID_API_KEY", "").strip(),
-        GEMINI_CV_MODEL=os.getenv("GEMINI_CV_MODEL", HYDROGEN_MODEL).strip(),
-        GEMINI_REVIEW_MODEL=os.getenv("GEMINI_REVIEW_MODEL", HYDROGEN_MODEL).strip(),
+        GEMINI_CV_MODEL=os.getenv("GEMINI_CV_MODEL", DEFAULT_MODEL).strip(),
+        GEMINI_REVIEW_MODEL=os.getenv("GEMINI_REVIEW_MODEL", DEFAULT_MODEL).strip(),
         GEMINI_PAID_QUOTA_DB=os.getenv("GEMINI_PAID_QUOTA_DB") or Path(app.instance_path) / "gemini-paid-usage.sqlite3",
+        GEMINI_MONTHLY_REQUEST_LIMIT=int(os.getenv("GEMINI_MONTHLY_REQUEST_LIMIT", str(MONTHLY_LIMIT))),
         AI_INTERNAL_TOKEN=os.getenv("AI_INTERNAL_TOKEN", "").strip(),
         CV_ALLOWED_ORIGINS=os.getenv(
             "CV_ALLOWED_ORIGINS",
@@ -51,6 +57,8 @@ def create_app(config=None):
         raise ValueError("GEMINI_MODEL phải có giá trị và GEMINI_TIMEOUT_MS phải lớn hơn 0.")
     if not 1 <= app.config["PORT"] <= 65535:
         raise ValueError("PORT phải nằm trong khoảng 1–65535.")
+    if app.config["GEMINI_MONTHLY_REQUEST_LIMIT"] < 1:
+        raise ValueError("GEMINI_MONTHLY_REQUEST_LIMIT phải lớn hơn 0.")
 
     CORS(app, resources={r"/(?:api/.*|health)": {
         "origins": [origin.strip() for origin in app.config["CV_ALLOWED_ORIGINS"].split(",") if origin.strip()],
@@ -60,24 +68,32 @@ def create_app(config=None):
     legacy_key = app.config["GEMINI_API_KEY"]
     paid_key = app.config["GEMINI_PAID_API_KEY"]
     legacy_model = app.config["GEMINI_MODEL"]
-    if legacy_key == paid_key or legacy_model.lower().removeprefix("models/").startswith(
-        ("gemini-4-argon", "gemini-4-neon", "gemini-4-carbon")
-    ):
+    public_model = legacy_model.lower().removeprefix("models/")
+    if (legacy_key == paid_key or (app.config["GEMINI_PAID_ENABLED"] and not paid_key)
+            or public_model.startswith(("gemini-4-argon", "gemini-4-neon", "gemini-4-carbon"))):
         legacy_key = ""
     timeout = app.config["GEMINI_TIMEOUT_MS"]
     app.extensions["cv_ai"] = GeminiService(legacy_key, legacy_model, timeout)
 
     def internal_service(model):
-        if model == HYDROGEN_MODEL and app.config["GEMINI_HYDROGEN_ENABLED"] is True:
-            api_key = app.config["GEMINI_API_KEY"]
-            if not api_key or api_key == paid_key:
-                raise ServiceError("ai_not_configured", "Hydrogen cần GEMINI_API_KEY riêng với khóa của model trả phí.", 503)
-        elif model in PAID_MODELS and app.config["GEMINI_PAID_ENABLED"] is True and paid_key:
+        if app.config["GEMINI_PAID_ENABLED"]:
+            if model not in PAID_MODELS or not paid_key:
+                raise ServiceError("ai_not_configured", "Hãy kiểm tra GEMINI_PAID_API_KEY và model trong cấu hình máy chủ.", 503)
             api_key = paid_key
         else:
-            raise ServiceError("ai_not_configured", "Model AI cho chức năng này chưa được kích hoạt.", 503)
+            demo = model in (DEFAULT_MODEL, HYDROGEN_MODEL) and app.config["GEMINI_DEMO_ENABLED"]
+            hydrogen = model == HYDROGEN_MODEL and app.config["GEMINI_HYDROGEN_ENABLED"]
+            api_key = app.config["GEMINI_API_KEY"]
+            if not (demo or hydrogen) or not api_key or api_key == paid_key:
+                raise ServiceError("ai_not_configured", "Model AI cho chức năng này chưa được kích hoạt.", 503)
         return GeminiService(api_key, model, timeout,
-                             lambda: reserve_paid_call(app.config["GEMINI_PAID_QUOTA_DB"]))
+                             lambda: reserve_paid_call(app.config["GEMINI_PAID_QUOTA_DB"],
+                                                       app.config["GEMINI_MONTHLY_REQUEST_LIMIT"]))
+
+    def career_service():
+        if request.path.startswith("/internal/") and app.config["GEMINI_PAID_ENABLED"]:
+            return internal_service(app.config["GEMINI_MODEL"])
+        return app.extensions["cv_ai"]
 
     def validate(schema, body):
         try:
@@ -189,18 +205,21 @@ def create_app(config=None):
         return jsonify(status="success", data=review_document(service, file, payload))
 
     @app.post("/api/ai/generate-skill-quiz")
+    @app.post("/internal/career/generate-skill-quiz")
     def generate_skill_quiz():
-        result = app.extensions["cv_ai"].generate_skill_quiz(parse_body(GenerateSkillQuizRequest))
+        result = career_service().generate_skill_quiz(parse_body(GenerateSkillQuizRequest))
         return jsonify(status="success", data=result.model_dump())
 
     @app.post("/api/ai/evaluate-skill-quiz")
+    @app.post("/internal/career/evaluate-skill-quiz")
     def evaluate_skill_quiz():
-        result = app.extensions["cv_ai"].evaluate_skill_quiz(parse_body(SkillQuizEvaluationRequest))
+        result = career_service().evaluate_skill_quiz(parse_body(SkillQuizEvaluationRequest))
         return jsonify(status="success", data=result.model_dump())
 
     @app.post("/api/ai/career-chat")
+    @app.post("/internal/career/career-chat")
     def career_chat():
-        result = app.extensions["cv_ai"].career_orientation_chat(parse_body(CareerChatRequest))
+        result = career_service().career_orientation_chat(parse_body(CareerChatRequest))
         return jsonify(status="success", data=result.model_dump())
 
     @app.post("/api/generate-pdf")
@@ -218,6 +237,8 @@ def create_app(config=None):
         return jsonify(
             status="healthy", service="cv-ai-service", ai_provider="Google Gemini",
             gemini_key_set=bool(legacy_key),
+            paid_enabled=app.config["GEMINI_PAID_ENABLED"],
+            paid_key_set=bool(paid_key),
             model=app.config["GEMINI_MODEL"],
             cv_model=app.config["GEMINI_CV_MODEL"],
             review_model=app.config["GEMINI_REVIEW_MODEL"],

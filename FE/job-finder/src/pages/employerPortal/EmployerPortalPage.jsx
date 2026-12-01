@@ -290,6 +290,7 @@ export default function EmployerPortalPage() {
     setContactStatus({ loading: true, error: "", success: "" });
     try {
       const res = await authService.submitEmployerInquiry(contactForm);
+      if (!res?.success) throw new Error(res?.message);
       setContactStatus({
         loading: false,
         error: "",
@@ -308,14 +309,12 @@ export default function EmployerPortalPage() {
         note: "",
       });
     } catch {
-      // Fallback friendly confirmation if backend is offline in demo mode
       setContactStatus({
         loading: false,
-        error: "",
-        success:
-          lang === "vi"
-            ? "Đã ghi nhận thông tin liên hệ tư vấn! Đội ngũ tư vấn tuyển dụng sẽ phản hồi bạn sớm nhất."
-            : "Consultation request recorded! Our advisory team will reach out to you shortly.",
+        success: "",
+        error: lang === "vi"
+          ? "Chưa gửi được yêu cầu tư vấn. Vui lòng thử lại."
+          : "Your request could not be sent. Please try again.",
       });
     }
   };

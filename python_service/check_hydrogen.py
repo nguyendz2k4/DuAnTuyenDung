@@ -1,4 +1,4 @@
-"""Run live Hydrogen checks through the CV service using a fictional resume."""
+"""Run live checks with the configured Gemini models and a fictional resume."""
 
 import argparse
 from datetime import datetime
@@ -7,7 +7,7 @@ import json
 from time import monotonic
 from zipfile import ZipFile
 
-from app_cv import HYDROGEN_MODEL, app
+from app_cv import app
 
 
 PROJECT = "Tạo ba báo cáo bằng SQL để tổng hợp số lượng đơn hàng."
@@ -62,7 +62,7 @@ def main():
     parser.add_argument("--only", choices=checks, help="Chỉ kiểm tra một chức năng.")
     args = parser.parse_args()
     selected = [args.only] if args.only else list(checks)
-    print(datetime.now().astimezone().isoformat(timespec="seconds"), HYDROGEN_MODEL, flush=True)
+    print(datetime.now().astimezone().isoformat(timespec="seconds"), flush=True)
     if not app.config["AI_INTERNAL_TOKEN"]:
         print("FAIL  Thiếu AI_INTERNAL_TOKEN trong cấu hình Flask.")
         return 1
@@ -71,11 +71,8 @@ def main():
     with app.test_client() as client:
         for name in selected:
             label, setting, check = checks[name]
-            if app.config[setting] != HYDROGEN_MODEL:
-                print(f"FAIL  {label} — {setting} chưa trỏ tới {HYDROGEN_MODEL}.", flush=True)
-                continue
             start = monotonic()
-            print(f"Đang thử {label.lower()}…", flush=True)
+            print(f"Đang thử {label.lower()} ({app.config[setting]})…", flush=True)
             response, evidence = check(client, headers)
             seconds = monotonic() - start
             if evidence:

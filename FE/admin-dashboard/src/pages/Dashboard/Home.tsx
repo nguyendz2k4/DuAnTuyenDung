@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import PageMeta from "../../components/common/PageMeta";
 import dashboardService from "../../services/dashboardService";
@@ -25,92 +25,81 @@ type Post = {
   isApproved: number;
   status: string;
   location?: string;
+  deadline?: string;
   companyName?: string;
   createdAt?: string;
 };
 type Payment = { transactionId: number; userId: number; amount: number };
 
 export default function Home() {
+  const { user } = useAuth();
+  return <Dashboard key={`${user?.role}:${user?.userId}`} />;
+}
+
+function Dashboard() {
   const { user, updateUser } = useAuth();
   const isEmployer = (user?.role || "").toLowerCase() === "employer";
+  const isAdmin = user?.role.toLowerCase() === "admin";
 
   // Admin state
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [sales, setSales] = useState<{ month: number; amount: number }[]>([]);
-  const [recent, setRecent] = useState<Recent[]>([]);
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [pendingEmployers, setPendingEmployers] = useState<PendingEmployerItem[]>([]);
+  const [sales, setSales] = useState<{ month: number; amount: number }[] | null>(null);
+  const [recent, setRecent] = useState<Recent[] | null>(null);
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [payments, setPayments] = useState<Payment[] | null>(null);
+  const [pendingEmployers, setPendingEmployers] = useState<PendingEmployerItem[] | null>(null);
+  const [failedSections, setFailedSections] = useState<string[]>([]);
+  const loadVersion = useRef(0);
 
   // Employer state
   const [employerProfile, setEmployerProfile] = useState<EmployerProfileData | null>(null);
-  const [employerJobs, setEmployerJobs] = useState<Post[]>([]);
-  const [employerApps, setEmployerApps] = useState<Recent[]>([]);
+  const [employerJobs, setEmployerJobs] = useState<Post[] | null>(null);
+  const [employerApps, setEmployerApps] = useState<Recent[] | null>(null);
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const loadAdmin = useCallback(async () => {
-    try {
-      const [summary, revenue, applications, jobs, transactions, pendingEmpRes] =
-        await Promise.all([
-          dashboardService.getStats(),
-          dashboardService.getMonthlySales(),
-          dashboardService.getRecentApplications(),
-          api.get("/api/admin/job-posts"),
-          api.get("/api/admin/transactions"),
-          api.get<{ success: boolean; data: PendingEmployerItem[] }>(
-            "/api/admin/employers/pending"
-          ).catch(() => ({ data: { success: true, data: [] } })),
-        ]);
-      setStats(summary.data);
-      setSales(revenue.data.data || []);
-      setRecent(applications.data.data || []);
-      setPosts((jobs.data.data || []).slice(0, 8));
-      setPayments(transactions.data || []);
-      setPendingEmployers(pendingEmpRes.data?.data || []);
-    } catch {
-      setError("Không thể tải dữ liệu tổng quan. Vui lòng thử lại.");
-    }
-  }, []);
-
-  const loadEmployer = useCallback(async () => {
-    try {
-      setError("");
-      const userId = user?.userId;
-      const [profileRes, jobsRes, appsRes] = await Promise.all([
-        api.get<EmployerProfileData>("/api/employer/profile").catch(() => ({ data: null })),
-        api.get("/api/admin/job-posts").catch(() => ({ data: { data: [] } })),
-        userId
-          ? api.get(`/api/admin/applications?userId=${userId}`).catch(() => ({ data: { data: [] } }))
-          : Promise.resolve({ data: { data: [] } }),
-      ]);
-
-      const prof = profileRes.data;
-      if (prof) {
-        setEmployerProfile(prof);
+  const loadDashboard = useCallback(async () => {
+    const version = ++loadVersion.current;
+    setFailedSections([]);
+    async function loadSection<T>(label: string, request: Promise<T>, update: (value: T | null) => void) {
+      try {
+        const value = await request;
+        if (loadVersion.current === version) update(value);
+      } catch {
+        if (loadVersion.current !== version) return;
+        update(null);
+        setFailedSections(previous => [...previous, label]);
       }
-      setEmployerJobs(jobsRes.data?.data || []);
-      setEmployerApps(appsRes.data?.data || []);
-
-      // Nếu nhà tuyển dụng mới được duyệt và chưa cập nhật thông tin công ty -> tự động mở form mời giới thiệu công ty
-      if (prof && prof.isProfileCompleted === false) {
-        setShowOnboardingModal(true);
-      }
-    } catch {
-      setError("Không thể tải dữ liệu bảng điều khiển Nhà tuyển dụng.");
     }
-  }, [user?.userId]);
 
-  useEffect(() => {
     if (isEmployer) {
-      loadEmployer();
-    } else {
-      loadAdmin();
+      await Promise.all([
+        loadSection("hồ sơ công ty", api.get<EmployerProfileData>("/api/employer/profile").then(r => r.data), profile => {
+          setEmployerProfile(profile);
+          if (profile?.isProfileCompleted === false) setShowOnboardingModal(true);
+        }),
+        loadSection("tin tuyển dụng", api.get<{ data: Post[] }>("/api/admin/job-posts").then(r => r.data.data), setEmployerJobs),
+        loadSection("hồ sơ ứng tuyển", api.get<{ data: Recent[] }>("/api/admin/applications").then(r => r.data.data), setEmployerApps),
+      ]);
+      return;
     }
-  }, [isEmployer, loadAdmin, loadEmployer]);
+    await Promise.all([
+      loadSection("thống kê hệ thống", dashboardService.getStats().then(r => r.data), setStats),
+      loadSection("doanh thu", dashboardService.getMonthlySales().then(r => r.data.data), setSales),
+      loadSection("hồ sơ gần đây", dashboardService.getRecentApplications().then(r => r.data.data), setRecent),
+      loadSection("tin tuyển dụng", api.get<{ data: Post[] }>("/api/admin/job-posts")
+        .then(r => r.data.data.slice(0, 8)), setPosts),
+      loadSection("nhà tuyển dụng chờ duyệt", api.get<{ data: PendingEmployerItem[] }>("/api/admin/employers/pending")
+        .then(r => r.data.data), setPendingEmployers),
+      isAdmin && loadSection("giao dịch chờ xác nhận", api.get<Payment[]>("/api/admin/transactions")
+        .then(r => r.data), setPayments),
+    ]);
+  }, [isAdmin, isEmployer]);
+
+  useEffect(() => { void loadDashboard(); }, [loadDashboard]);
 
   const approve = async (url: string, fallbackSuccessMsg = "Đã cập nhật trạng thái thành công!") => {
     setBusy(true);
@@ -119,7 +108,7 @@ export default function Home() {
     try {
       const { data } = await api.put(url);
       setNotice(data?.message || fallbackSuccessMsg);
-      await loadAdmin();
+      await loadDashboard();
     } catch (err: any) {
       setError(
         err?.response?.data?.message || "Không thể cập nhật. Kiểm tra trạng thái và thử lại."
@@ -143,7 +132,7 @@ export default function Home() {
     try {
       const { data } = await packageService.cancelPendingSubscription(transactionId);
       setNotice(data?.message || "Đã hủy yêu cầu đăng ký gói đang chờ thanh toán.");
-      await loadEmployer();
+      await loadDashboard();
     } catch (err: any) {
       setError(err?.response?.data?.message || "Không thể hủy yêu cầu đăng ký gói.");
     } finally {
@@ -168,7 +157,7 @@ export default function Home() {
         data?.message ||
           "Đã hủy gói dịch vụ trả phí hiện tại và chuyển về gói Standard (Miễn phí - tối đa 30 bài đăng)."
       );
-      await loadEmployer();
+      await loadDashboard();
     } catch (err: any) {
       setError(err?.response?.data?.message || "Không thể hủy gói dịch vụ hiện tại.");
     } finally {
@@ -176,13 +165,22 @@ export default function Home() {
     }
   };
 
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+  const jobLabel = (job: Post) => {
+    if (job.isApproved === 0 || job.status === "violated") return "Đã gỡ (Vi phạm)";
+    if (job.deadline && job.deadline.slice(0, 10) < today) return "Hết hạn";
+    return job.isApproved === 1 && job.status === "active" ? "Đang hiển thị" : "Đã đóng";
+  };
+  const loadError = failedSections.length > 0 && (
+        <p role="alert" className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">
+          Không thể tải {failedSections.join(", ")}.{" "}
+          <button type="button" className="font-semibold underline" onClick={loadDashboard}>Thử lại</button>
+        </p>
+      );
+
   if (isEmployer) {
-    const approvedJobsCount = employerJobs.filter(
-      (j) => j.isApproved === 1 && j.status !== "violated"
-    ).length;
-    const violatedJobsCount = employerJobs.filter(
-      (j) => j.isApproved === 0 || j.status === "violated"
-    ).length;
+    const approvedJobsCount = employerJobs?.filter(j => jobLabel(j) === "Đang hiển thị").length;
+    const violatedJobsCount = employerJobs?.filter(j => j.isApproved === 0 || j.status === "violated").length;
 
     const currentPkgObj: CurrentSubscriptionInfo =
       typeof employerProfile?.currentPackage === "object" && employerProfile?.currentPackage !== null
@@ -199,8 +197,8 @@ export default function Home() {
             status: "active",
             isPaid: false,
             maxJobPosts: employerProfile?.maxJobPosts ?? 30,
-            usedJobPosts: employerJobs.length,
-            remainingJobPosts: Math.max(0, (employerProfile?.maxJobPosts ?? 30) - employerJobs.length),
+            usedJobPosts: (employerJobs?.length ?? 0),
+            remainingJobPosts: Math.max(0, (employerProfile?.maxJobPosts ?? 30) - (employerJobs?.length ?? 0)),
           };
 
     const activePkgName = currentPkgObj.packageName || "Standard";
@@ -209,7 +207,7 @@ export default function Home() {
       (currentPkgObj.price ?? 0) > 0 ||
       !["standard", ""].includes(activePkgName.toLowerCase());
     const maxPosts = currentPkgObj.maxJobPosts ?? employerProfile?.maxJobPosts ?? 30;
-    const usedPosts = employerJobs.length;
+    const usedPosts = (employerJobs?.length ?? 0);
     const remainingPosts = Math.max(0, maxPosts - usedPosts);
     const pendingPkg = employerProfile?.pendingPackage ?? null;
     const quotaPercent = Math.min(100, Math.round((usedPosts / Math.max(1, maxPosts >= 9999 ? 100 : maxPosts)) * 100));
@@ -220,6 +218,7 @@ export default function Home() {
           title="Bảng điều khiển Nhà tuyển dụng | Dashboard"
           description="Quản lý tin tuyển dụng, hồ sơ ứng viên và thông tin công ty"
         />
+        {loadError}
         {error && (
           <p role="alert" className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">
             {error}
@@ -231,6 +230,7 @@ export default function Home() {
           </p>
         )}
 
+        {employerProfile && employerJobs && <>
         {/* Banner chào mừng & nhắc cập nhật hồ sơ công ty */}
         <div className="mb-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
@@ -386,28 +386,30 @@ export default function Home() {
           )}
         </section>
 
+        </>}
+
         {/* Thống kê của Nhà tuyển dụng */}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-xl border bg-white p-5 dark:bg-gray-900">
             <p className="text-sm text-gray-500">Tổng tin đã đăng (Hạn mức)</p>
             <strong className="text-2xl">
-              {usedPosts} / {maxPosts >= 9999 ? "∞" : maxPosts}
+              {employerJobs?.length ?? "—"} / {employerProfile ? (maxPosts >= 9999 ? "∞" : maxPosts) : "—"}
             </strong>
             <p className="text-xs text-emerald-600 mt-1">
-              {maxPosts >= 9999 ? "Không giới hạn số tin" : `Còn lại ${remainingPosts} tin`}
+              {employerProfile && employerJobs && (maxPosts >= 9999 ? "Không giới hạn số tin" : `Còn lại ${remainingPosts} tin`)}
             </p>
           </article>
           <article className="rounded-xl border bg-white p-5 dark:bg-gray-900">
             <p className="text-sm text-gray-500">Tin đang hiển thị công khai</p>
-            <strong className="text-2xl text-emerald-600">{approvedJobsCount}</strong>
+            <strong className="text-2xl text-emerald-600">{approvedJobsCount ?? "—"}</strong>
           </article>
           <article className="rounded-xl border bg-white p-5 dark:bg-gray-900">
             <p className="text-sm text-gray-500">Tin bị gỡ / Vi phạm</p>
-            <strong className="text-2xl text-rose-600">{violatedJobsCount}</strong>
+            <strong className="text-2xl text-rose-600">{violatedJobsCount ?? "—"}</strong>
           </article>
           <article className="rounded-xl border bg-white p-5 dark:bg-gray-900">
             <p className="text-sm text-gray-500">Hồ sơ ứng tuyển nhận được</p>
-            <strong className="text-2xl text-blue-600">{employerApps.length}</strong>
+            <strong className="text-2xl text-blue-600">{employerApps?.length ?? "—"}</strong>
           </article>
         </div>
 
@@ -422,7 +424,7 @@ export default function Home() {
                 + Đăng tin mới
               </Link>
             </div>
-            {employerJobs.slice(0, 6).map((job) => (
+            {employerJobs?.slice(0, 6).map((job) => (
               <div
                 key={job.jobId}
                 className="flex items-center justify-between border-b py-3 last:border-b-0 text-sm"
@@ -433,18 +435,16 @@ export default function Home() {
                 </div>
                 <span
                   className={`px-2.5 py-1 rounded-full text-xs font-medium ${
-                    job.isApproved === 1 && job.status !== "violated"
+                    jobLabel(job) === "Đang hiển thị"
                       ? "bg-emerald-50 text-emerald-700"
                       : "bg-rose-50 text-rose-700"
                   }`}
                 >
-                  {job.isApproved === 1 && job.status !== "violated"
-                    ? "Đang hiển thị"
-                    : "Đã bị gỡ (Vi phạm)"}
+                  {jobLabel(job)}
                 </span>
               </div>
             ))}
-            {!employerJobs.length && (
+            {employerJobs?.length === 0 && (
               <p className="text-sm text-gray-500 py-4">
                 Bạn chưa đăng tin tuyển dụng nào. Hãy bấm "Tạo bài tuyển dụng" để bắt đầu!
               </p>
@@ -461,13 +461,13 @@ export default function Home() {
                 Xem tất cả
               </Link>
             </div>
-            {employerApps.slice(0, 6).map((a) => (
+            {employerApps?.slice(0, 6).map((a) => (
               <p key={a.application_id} className="border-b py-3 last:border-b-0 text-sm">
                 <strong>{a.full_name}</strong> · {a.job_title} ·{" "}
                 <span className="text-gray-500">{a.status}</span>
               </p>
             ))}
-            {!employerApps.length && (
+            {employerApps?.length === 0 && (
               <p className="text-sm text-gray-500 py-4">Chưa có hồ sơ ứng tuyển nào.</p>
             )}
           </section>
@@ -499,6 +499,7 @@ export default function Home() {
   return (
     <>
       <PageMeta title="Tổng quan | Admin Dashboard" description="Thống kê và quản lý tuyển dụng" />
+      {loadError}
       {error && (
         <p role="alert" className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">
           {error}
@@ -522,10 +523,10 @@ export default function Home() {
       <section className="mt-6 rounded-xl border bg-white p-5 dark:bg-gray-900">
         <div className="flex items-center justify-between mb-2">
           <h2 className="font-semibold text-gray-900 dark:text-white">
-            Yêu cầu đăng ký Nhà tuyển dụng chờ duyệt ({pendingEmployers.length})
+            Yêu cầu đăng ký Nhà tuyển dụng chờ duyệt {pendingEmployers && `(${pendingEmployers.length})`}
           </h2>
         </div>
-        {pendingEmployers.map((emp) => (
+        {pendingEmployers?.map((emp) => (
           <div
             key={emp.employerId}
             className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b py-3 last:border-b-0"
@@ -571,7 +572,7 @@ export default function Home() {
             </div>
           </div>
         ))}
-        {!pendingEmployers.length && (
+        {pendingEmployers?.length === 0 && (
           <p className="text-sm text-gray-500">Không có yêu cầu Nhà tuyển dụng nào đang chờ duyệt.</p>
         )}
       </section>
@@ -579,7 +580,7 @@ export default function Home() {
       <section className="mt-6 rounded-xl border bg-white p-5 dark:bg-gray-900">
         <h2 className="font-semibold">Doanh thu đã xác nhận năm {new Date().getFullYear()}</h2>
         <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
-          {sales.map((s) => (
+          {sales?.map((s) => (
             <div key={s.month}>
               <p>Tháng {s.month}</p>
               <strong>{s.amount.toLocaleString("vi-VN")} đ</strong>
@@ -590,12 +591,12 @@ export default function Home() {
 
       <section className="mt-6 rounded-xl border bg-white p-5 dark:bg-gray-900">
         <h2 className="font-semibold">Hồ sơ ứng tuyển gần đây</h2>
-        {recent.map((a) => (
+        {recent?.map((a) => (
           <p key={a.application_id} className="border-b py-3">
             {a.full_name} · {a.job_title} · {a.status}
           </p>
         ))}
-        {!recent.length && <p>Chưa có hồ sơ.</p>}
+        {recent?.length === 0 && <p>Chưa có hồ sơ.</p>}
       </section>
 
       <section className="mt-6 rounded-xl border bg-white p-5 dark:bg-gray-900">
@@ -615,15 +616,17 @@ export default function Home() {
             >
               Mở trang Kiểm soát bài đăng
             </Link>
-            <Link
-              to="/admin/packages"
-              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
-            >
-              Quản lý 4 Gói dịch vụ
-            </Link>
+            {isAdmin && (
+              <Link
+                to="/admin/packages"
+                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+              >
+                Quản lý 4 Gói dịch vụ
+              </Link>
+            )}
           </div>
         </div>
-        {posts.map((p) => (
+        {posts?.map((p) => (
           <div key={p.jobId} className="flex flex-wrap items-center justify-between gap-2 border-b py-3 last:border-b-0">
             <div>
               <span className="font-medium text-gray-800 dark:text-white">{p.title}</span>
@@ -634,12 +637,12 @@ export default function Home() {
             <div className="flex items-center gap-2">
               <span
                 className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                  p.isApproved === 1 && p.status !== "violated"
+                  jobLabel(p) === "Đang hiển thị"
                     ? "bg-emerald-50 text-emerald-700"
                     : "bg-rose-50 text-rose-700"
                 }`}
               >
-                {p.isApproved === 1 && p.status !== "violated" ? "Đang hiển thị" : "Đã gỡ (Vi phạm)"}
+                {jobLabel(p)}
               </span>
               <Link
                 to="/admin/job-posts"
@@ -650,13 +653,13 @@ export default function Home() {
             </div>
           </div>
         ))}
-        {!posts.length && <p className="text-sm text-gray-500">Chưa có bài tuyển dụng nào.</p>}
+        {posts?.length === 0 && <p className="text-sm text-gray-500">Chưa có bài tuyển dụng nào.</p>}
       </section>
 
-      <section className="mt-6 rounded-xl border bg-white p-5 dark:bg-gray-900">
+      {isAdmin && <section className="mt-6 rounded-xl border bg-white p-5 dark:bg-gray-900">
         <h2 className="font-semibold">Đăng ký gói chờ xác nhận</h2>
         <p>Chỉ xác nhận sau khi đã đối soát khoản tiền thực nhận.</p>
-        {payments.map((p) => (
+        {payments?.map((p) => (
           <div key={p.transactionId} className="flex justify-between border-b py-3">
             <span>
               Giao dịch #{p.transactionId} · Tài khoản {p.userId} ·{" "}
@@ -673,8 +676,8 @@ export default function Home() {
             </button>
           </div>
         ))}
-        {!payments.length && <p>Không có giao dịch chờ xác nhận.</p>}
-      </section>
+        {payments?.length === 0 && <p>Không có giao dịch chờ xác nhận.</p>}
+      </section>}
     </>
   );
 }

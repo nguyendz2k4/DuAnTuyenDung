@@ -1,3 +1,5 @@
+@use "../../../../style/page/theme" as theme;
+
 .feedback-popup-overlay {
     position: fixed;
     top: 0;
@@ -27,7 +29,8 @@
         align-items: center;
         padding: 20px 24px;
         border-bottom: 1px solid #e0e0e0;
-        border-radius: 5px;
+        border-radius: 12px 12px 0 0;
+        background: theme.$primary-light;
 
         h2 {
             margin: 0;
@@ -100,13 +103,13 @@
                     transition: all 0.2s;
 
                     &:hover {
-                        border-color: #00b14f;
-                        color: #00b14f;
+                        border-color: theme.$primary-hover;
+                        color: theme.$primary-hover;
                     }
 
                     &.active {
-                        background: #00b14f;
-                        border-color: #00b14f;
+                        background: theme.$primary-hover;
+                        border-color: theme.$primary-hover;
                         color: white;
                     }
                 }
@@ -128,7 +131,7 @@
 
                 &:focus {
                     outline: none;
-                    border-color: #00b14f;
+                    border-color: theme.$primary-hover;
                 }
             }
 
@@ -164,7 +167,7 @@
                     }
 
                     &:hover {
-                        border-color: #00b14f;
+                        border-color: theme.$primary-hover;
 
                         .emoji {
                             filter: grayscale(0%);
@@ -177,8 +180,8 @@
                     }
 
                     &.active {
-                        border-color: #00b14f;
-                        background: #f0fdf4;
+                        border-color: theme.$primary-hover;
+                        background: theme.$primary-light;
 
                         .emoji {
                             filter: grayscale(0%);
@@ -187,7 +190,7 @@
                         }
 
                         .label {
-                            color: #00b14f;
+                            color: theme.$primary-hover;
                             font-weight: 500;
                         }
                     }
@@ -222,11 +225,11 @@
             }
 
             &.submit-btn {
-                background: #00b14f;
+                background: theme.$primary-hover;
                 color: white;
 
                 &:hover {
-                    background: #009643;
+                    background: #4338ca;
                 }
 
                 &:disabled {

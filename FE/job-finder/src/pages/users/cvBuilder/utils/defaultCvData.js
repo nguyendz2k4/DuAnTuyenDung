@@ -1099,37 +1099,35 @@ export const createBlankCvData = (overrides = {}) => ({
     },
 });
 
-export const STORAGE_KEY_ACTIVE = "cv_builder_active_draft";
-export const STORAGE_KEY_LIBRARY = "cv_builder_library";
+export function cvStorageKeys(userId) {
+    if (!userId) throw new Error("Thiếu tài khoản để lưu CV.");
+    return { draft: `cv_builder_active_draft:${userId}`, library: `cv_builder_library:${userId}` };
+}
 
-export const getSavedLibrary = () => {
+export const getSavedLibrary = (keys) => {
     try {
-        const raw = localStorage.getItem(STORAGE_KEY_LIBRARY);
+        const raw = localStorage.getItem(keys.library);
         return raw ? JSON.parse(raw) : [];
     } catch {
         return [];
     }
 };
 
-export const saveToLibrary = (cvData) => {
-    try {
-        const library = getSavedLibrary();
-        const id = cvData.id || `cv_${Date.now()}`;
-        const itemToSave = {
-            ...cvData,
-            id,
-            updatedAt: new Date().toISOString(),
-        };
-        const existingIdx = library.findIndex((item) => item.id === id);
-        if (existingIdx >= 0) {
-            library[existingIdx] = itemToSave;
-        } else {
-            library.unshift(itemToSave);
-        }
-        localStorage.setItem(STORAGE_KEY_LIBRARY, JSON.stringify(library));
-        localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(itemToSave));
-        return itemToSave;
-    } catch {
-        return cvData;
+export const saveToLibrary = (cvData, keys) => {
+    const library = getSavedLibrary(keys);
+    const id = cvData.id || `cv_${Date.now()}`;
+    const itemToSave = {
+        ...cvData,
+        id,
+        updatedAt: new Date().toISOString(),
+    };
+    const existingIdx = library.findIndex((item) => item.id === id);
+    if (existingIdx >= 0) {
+        library[existingIdx] = itemToSave;
+    } else {
+        library.unshift(itemToSave);
     }
+    localStorage.setItem(keys.library, JSON.stringify(library));
+    localStorage.setItem(keys.draft, JSON.stringify(itemToSave));
+    return itemToSave;
 };

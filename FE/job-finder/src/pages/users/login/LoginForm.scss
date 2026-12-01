@@ -1,343 +1,398 @@
-@import "../../../style/page/theme";
+@use "../../../style/page/theme" as theme;
 
-.login-container {
+.job-login {
+    --login-ink: #24233a;
+    --login-muted: #646779;
+    --login-accent: #{theme.$primary-hover};
+    --login-line: #e4e4ed;
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, $primary 0%, $secondary 100%);
-    padding: 24px;
-}
+    min-height: 100svh;
+    background: #fff;
+    color: var(--login-ink);
+    line-height: 1.5;
 
-.login-box {
-    background: rgba(#ffffff, 0.96);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-radius: $radius-lg;
-    padding: 48px 40px;
-    width: 100%;
-    max-width: 440px;
-    box-shadow: 0 20px 50px rgba($bg-dark, 0.25);
-    position: relative;
-    animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-
-    @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(24px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
+    :where(button, input) { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .65; }
+    :is(a, button):focus-visible {
+        outline: 3px solid #888af2;
+        outline-offset: 3px;
     }
 }
 
-// Back button style
-.btn-back {
-    position: absolute;
-    top: 24px;
-    left: 24px;
+.job-login__header { border-bottom: 1px solid var(--login-line); }
+.job-login__back svg, .job-login__mobile-code { display: none; }
+
+.job-login__bar {
+    max-width: 80rem;
+    margin-inline: auto;
+    padding: 1rem clamp(1.25rem, 4vw, 3.5rem);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.job-login__actions, .job-login__footer nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.job-login__actions button, .job-login__footer a {
     background: none;
-    border: none;
-    cursor: pointer;
-    padding: 6px 12px;
-    border-radius: $radius-full;
-    display: flex;
+    border: 0;
+    color: var(--login-muted);
+    font-size: .875rem;
+    font-weight: 600;
+    &:hover { color: var(--login-accent); }
+}
+
+.job-login__employer {
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    color: $text-muted;
-    font-size: 13px;
-    font-weight: 700;
-    transition: $transition-fast;
-    border: 1px solid $border-color;
+    gap: .55rem;
+    padding: .55rem .9rem;
+    border: 1px solid var(--login-line);
+    border-radius: .6rem;
+    color: var(--login-ink);
+    font-size: .875rem;
+    font-weight: 650;
 
-    svg {
-        transition: transform 0.2s ease;
-    }
-
-    &:hover {
-        background: $border-light;
-        color: $primary;
-        border-color: rgba($primary, 0.3);
-
-        svg {
-            transform: translateX(-2px);
-        }
-    }
-
-    &:active {
-        transform: scale(0.96);
-    }
+    svg { color: var(--login-accent); }
+    &:hover { background: #f8f8fd; border-color: #c4c3e3; }
 }
 
-.login-title {
-    text-align: center;
-    margin-bottom: 24px;
-    margin-top: 24px;
-    color: $text-main;
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-}
-
-.error-message {
-    background: #fff5f5;
-    color: #ef4444;
-    padding: 12px 16px;
-    border-radius: $radius-md;
-    margin-bottom: 20px;
-    font-size: 13.5px;
-    border: 1px solid #fee2e2;
-    border-left: 4px solid #ef4444;
-    animation: shake 0.3s ease;
-    display: flex;
+.job-login__main {
+    flex: 1;
+    width: 100%;
+    max-width: 76rem;
+    align-self: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
     align-items: center;
-    gap: 8px;
-
-    @keyframes shake {
-        0%, 100% { transform: translateX(0); }
-        25% { transform: translateX(-4px); }
-        75% { transform: translateX(4px); }
-    }
+    gap: clamp(3rem, 7vw, 7rem);
+    padding: clamp(2rem, 5vh, 4rem) clamp(1.5rem, 4vw, 3.5rem);
 }
 
-.form-login {
-    margin-bottom: 24px;
-
-    .form-group {
-        margin-bottom: 18px;
-
-        label {
-            display: block;
-            margin-bottom: 8px;
-            color: $text-main;
-            font-size: 13.5px;
-            font-weight: 700;
-        }
-
-        .input-wrapper {
-            position: relative;
-            display: flex;
-            align-items: center;
-
-            .input-icon {
-                position: absolute;
-                left: 14px;
-                color: $text-light;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                pointer-events: none;
-            }
-
-            input {
-                width: 100%;
-                padding: 12px 16px;
-                padding-left: 42px !important;
-                padding-right: 42px;
-                border: 1.5px solid $border-color;
-                border-radius: $radius-md;
-                font-size: 14.5px;
-                outline: none;
-                transition: $transition-fast;
-                box-sizing: border-box;
-                color: $text-main;
-                background-color: #ffffff;
-
-                &:focus {
-                    border-color: $primary;
-                    box-shadow: 0 0 0 3px rgba($primary, 0.12);
-                }
-
-                &::placeholder {
-                    color: $text-light;
-                }
-            }
-
-            .toggle-password {
-                position: absolute;
-                right: 14px;
-                background: none;
-                border: none;
-                color: $text-light;
-                cursor: pointer;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                padding: 0;
-                transition: color 0.2s;
-                
-                &:hover {
-                    color: $primary;
-                }
-            }
-        }
-    }
-
-    .btn-login {
-        width: 100%;
-        padding: 14px;
-        background: linear-gradient(135deg, $primary 0%, $secondary 100%);
-        color: #ffffff;
-        border: none;
-        border-radius: $radius-md;
-        font-size: 15px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: $transition-smooth;
-        box-shadow: 0 4px 12px rgba($primary, 0.25);
-
-        &:hover:not(:disabled) {
-            transform: translateY(-1px);
-            box-shadow: 0 6px 18px rgba($primary, 0.35);
-        }
-
-        &:active:not(:disabled) {
-            transform: translateY(0);
-        }
-
-        &:disabled {
-            background: $text-light;
-            cursor: not-allowed;
-            box-shadow: none;
-        }
-
-        &.loading {
-            position: relative;
-            color: transparent;
-
-            &::after {
-                content: "";
-                position: absolute;
-                width: 16px;
-                height: 16px;
-                top: 50%;
-                left: 50%;
-                margin-left: -8px;
-                margin-top: -8px;
-                border: 2px solid #ffffff;
-                border-radius: 50%;
-                border-top-color: transparent;
-                animation: spinner 0.6s linear infinite;
-            }
-
-            @keyframes spinner {
-                to { transform: rotate(360deg); }
-            }
-        }
-    }
-}
-
-.divider {
+.job-login__cover {
     position: relative;
-    text-align: center;
-    margin: 24px 0 16px;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-radius: 1.4rem;
+    border: 1px solid #e9e8f5;
+    background: linear-gradient(155deg, #f9f9ff 5%, #f1f0fd 95%);
 
     &::before {
         content: "";
         position: absolute;
-        top: 50%;
-        left: 0;
-        right: 0;
-        height: 1px;
-        background: $border-color;
-    }
-
-    span {
-        position: relative;
-        background: #ffffff;
-        padding: 0 16px;
-        color: $text-muted;
-        font-size: 12.5px;
-        font-weight: 600;
+        inset: 0;
+        z-index: -1;
+        background-image: radial-gradient(#b2afcf .85px, transparent 1px);
+        background-size: 13px 13px;
+        opacity: .6;
+        mask-image: linear-gradient(125deg, transparent 9%, #000 95%);
     }
 }
 
-.social-login {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+.job-login__cover-copy {
+    padding: clamp(2rem, 3.4vw, 3.25rem) clamp(1.8rem, 3vw, 3rem) 0;
+    position: relative;
+    z-index: 1;
 
-    .btn-social {
+    &::before {
+        content: "";
+        display: block;
+        width: 2.1rem;
+        height: .25rem;
+        background: #8884df;
+        margin-bottom: 1.4rem;
+        border-radius: .25rem;
+    }
+    h2 {
+        font-size: clamp(2.15rem, 3.5vw, 3.4rem);
+        font-weight: 750;
+        line-height: 1.17;
+        letter-spacing: -.05em;
+    }
+    em { color: #5752b7; font-style: normal; }
+    p {
+        max-width: 23rem;
+        margin-top: 1rem;
+        color: #5e6075;
+        font-size: 1rem;
+        line-height: 1.65;
+    }
+}
+
+.job-login__art {
+    width: 100%;
+    aspect-ratio: 1.55;
+    background: url("./career-still-life.webp") center / cover no-repeat;
+    mix-blend-mode: multiply;
+    opacity: .85;
+    mask-image: linear-gradient(to bottom, transparent, #000 6%, #000 95%, transparent);
+}
+
+.job-login__motifs {
+    position: absolute;
+    inset: 0;
+    color: #817cb0;
+    opacity: .23;
+    pointer-events: none;
+    svg { position: absolute; stroke-width: 1.25; }
+}
+
+.job-login__code { top: 8%; right: 9%; width: 1.9rem; height: 1.9rem; transform: rotate(-12deg); }
+.job-login__branch { bottom: 27%; left: 6%; width: 1.7rem; height: 1.7rem; transform: rotate(-12deg); }
+.job-login__grid-icon { bottom: 12%; right: 6%; width: 1.25rem; height: 1.25rem; transform: rotate(9deg); }
+
+.job-login__panel {
+    width: 100%;
+    max-width: 26rem;
+    justify-self: center;
+    min-width: 0;
+
+    h1 {
+        color: var(--login-ink);
+        font-size: clamp(2.1rem, 3vw, 2.65rem);
+        line-height: 1.25;
+        font-weight: 750;
+        letter-spacing: -.045em;
+    }
+}
+
+.job-login__intro { margin: .45rem 0 1.85rem; color: var(--login-muted); }
+.job-login__form {
+    display: grid;
+    gap: 1.1rem;
+    label { display: block; font-size: .875rem; font-weight: 700; margin-bottom: .45rem; }
+}
+
+.job-login__field {
+    display: flex;
+    align-items: center;
+    border: 1px solid #cdd0dc;
+    border-radius: .65rem;
+    min-height: 3.1rem;
+    background: #fff;
+    padding-left: .95rem;
+    color: #73768c;
+
+    &:focus-within { border-color: var(--login-accent); box-shadow: 0 0 0 3px #eeedff; }
+    > svg { flex-shrink: 0; width: 1.1rem; height: 1.1rem; }
+    input {
         width: 100%;
-        padding: 12px;
-        background: #ffffff;
-        border: 1.5px solid $border-color;
-        border-radius: $radius-md;
-        font-size: 14px;
-        font-weight: 600;
-        color: $text-main;
-        cursor: pointer;
+        min-width: 0;
+        align-self: stretch;
+        padding: .65rem .8rem;
+        border: 0;
+        border-radius: inherit;
+        outline: 0;
+        background: transparent;
+        color: var(--login-ink);
+        font-size: 1rem;
+        &::placeholder { color: #75788b; }
+    }
+}
+
+.job-login__toggle {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: .15rem;
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    color: #6b6f82;
+
+    &:hover { color: var(--login-accent); }
+    svg { width: 1.1rem; height: 1.1rem; }
+}
+
+.job-login__submit {
+    min-height: 3.1rem;
+    margin-top: .2rem;
+    border: 0;
+    border-radius: .65rem;
+    background: var(--login-accent);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 3px 8px rgba(70, 61, 167, .15);
+    &:hover:not(:disabled) { background: #4338ca; }
+}
+
+.job-login__error {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    margin-bottom: 1rem;
+    padding: .75rem;
+    border: 1px solid #f2c7c7;
+    border-radius: .6rem;
+    background: #fff5f5;
+    color: #962c32;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+    svg { flex-shrink: 0; margin-top: .17rem; }
+}
+
+.job-login__accounts {
+    margin-top: 1.25rem;
+    display: grid;
+    gap: .5rem;
+    p { color: var(--login-muted); font-size: .875rem; font-weight: 600; }
+    button {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        width: 100%;
+        min-width: 0;
+        padding: .65rem .8rem;
+        border: 1px solid var(--login-line);
+        border-radius: .65rem;
+        background: #fafaff;
+        color: var(--login-ink);
+        text-align: left;
+        &:hover { border-color: #bbbae0; }
+        > svg { flex-shrink: 0; margin-left: auto; color: #74758a; }
+    }
+}
+
+.job-login__avatar {
+    flex: 0 0 2.1rem;
+    height: 2.1rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #eae8ff;
+    color: #5149a6;
+    font-weight: 700;
+}
+
+.job-login__account-text {
+    min-width: 0;
+    display: grid;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+    small { color: var(--login-muted); font-size: .8rem; }
+}
+
+.job-login__divider {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    margin: 1.4rem 0 .9rem;
+    color: var(--login-muted);
+    font-size: .8125rem;
+    &::before, &::after { content: ""; flex: 1; border-top: 1px solid var(--login-line); }
+}
+
+.job-login__social {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .75rem;
+
+    button {
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 10px;
-        transition: $transition-fast;
-
-        &:hover {
-            border-color: rgba($primary, 0.4);
-            background: $border-light;
-            transform: translateY(-1px);
-            box-shadow: $shadow-sm;
-        }
-
-        &:active {
-            transform: translateY(0);
-        }
-
-        svg {
-            flex-shrink: 0;
-        }
-
-        &.google:hover {
-            border-color: #4285F4;
-        }
-
-        &.facebook:hover {
-            border-color: #1877F2;
-        }
+        gap: .6rem;
+        min-height: 2.9rem;
+        border: 1px solid #d5d5e1;
+        border-radius: .65rem;
+        background: #fff;
+        color: var(--login-ink);
+        font-size: .9rem;
+        font-weight: 650;
+        &:hover:not(:disabled) { background: #fafaff; border-color: #b4b4cd; }
     }
+    svg { width: 1.2rem; height: 1.2rem; }
 }
 
-.signup-link {
+.job-login__signup {
+    margin-top: 1.4rem;
     text-align: center;
-    margin-top: 24px;
-    font-size: 13.5px;
-    color: $text-muted;
+    font-size: .9rem;
+    color: var(--login-muted);
+    a { color: var(--login-accent); font-weight: 700; }
+    a:hover { text-decoration: underline; }
+}
 
-    span {
-        margin-right: 4px;
+.job-login__footer {
+    border-top: 1px solid var(--login-line);
+    color: var(--login-muted);
+    small { font-size: .8125rem; }
+    a { font-weight: 500; }
+}
+
+@media (max-width: 48rem) {
+    .job-login__main {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2.75rem 1.25rem;
+        background: radial-gradient(ellipse at 95% 0%, #f6f5ff, transparent 34%), #fff;
     }
-
-    a {
-        color: $primary;
-        text-decoration: none;
-        font-weight: 700;
-        transition: $transition-fast;
-
-        &:hover {
-            text-decoration: underline;
-            color: $secondary;
+    .job-login__cover { display: none; }
+    .job-login__mobile-code {
+        position: absolute;
+        top: 0;
+        right: .7rem;
+        display: block;
+        width: 1.8rem;
+        height: 1.8rem;
+        stroke-width: 1.4;
+        color: #cbc8e5;
+        transform: rotate(-12deg);
+        pointer-events: none;
+    }
+    .job-login__panel {
+        position: relative;
+        isolation: isolate;
+        &::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            right: 0;
+            top: -.4rem;
+            width: 5rem;
+            height: 3rem;
+            background: radial-gradient(#d0cde9 1px, transparent 1.4px) 0 0 / 10px 10px;
+            mask-image: linear-gradient(110deg, transparent, #000);
         }
     }
 }
 
-@media (max-width: 480px) {
-    .login-box {
-        padding: 36px 20px;
+@media (max-width: 32rem) {
+    .job-login__header .job-login__bar { gap: .3rem; padding-inline: .75rem; }
+    .job-login__actions { gap: .1rem; }
+    .job-login__back {
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        svg { display: block; width: 1.1rem; height: 1.1rem; }
+        span { display: none; }
     }
+    .job-login__employer { padding: .5rem .65rem; white-space: nowrap; }
+    .job-login__footer .job-login__bar { flex-wrap: wrap; justify-content: center; gap: .55rem 1.2rem; }
+    .job-login__footer nav { justify-content: center; flex-wrap: wrap; gap: .3rem 1rem; }
+}
 
-    .login-title {
-        font-size: 22px;
-        margin-top: 32px;
-    }
-
-    .btn-back {
-        top: 16px;
-        left: 16px;
-        font-size: 12px;
-        padding: 4px 10px;
+@media (max-width: 23rem) {
+    .job-login__header .job-login__bar { padding-inline: .5rem; }
+    .job-login__header .brand-logo-svg { width: 1.5rem; flex-shrink: 0; }
+    .job-login__back { width: 2.5rem; }
+    .job-login__employer {
+        padding-inline: .5rem;
+        svg { display: none; }
     }
 }

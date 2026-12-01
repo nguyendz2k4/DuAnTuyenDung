@@ -4,6 +4,8 @@
  */
 
 import React from "react";
+let mockUserId = 1;
+jest.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: { id: mockUserId } }) }));
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import CvBuilderPage from "../../pages/users/cvBuilder";
@@ -12,6 +14,8 @@ import { TEMPLATES } from "../../pages/users/cvTemplates/templateData";
 import {
   createDefaultCvData,
   createBlankCvData,
+  cvStorageKeys,
+  saveToLibrary,
   getDefaultSectionData,
   getBlankSectionData,
 } from "../../pages/users/cvBuilder/utils/defaultCvData";
@@ -56,7 +60,30 @@ describe("Tier 6: 9 Enriched CV Templates & Live Gallery Previews (/cv/templates
 
 describe("Tier 6: Two-Level Reset (Reset cả thảy & Reset tuỳ đoạn) + Full User Control (/cv/builder)", () => {
   beforeEach(() => {
+    mockUserId = 1;
     localStorage.clear();
+  });
+
+  test("Switching accounts replaces the draft and library, including when shared legacy CVs exist", () => {
+    const first = { ...createDefaultCvData(), title: "CV riêng A" };
+    const second = { ...createDefaultCvData(), title: "CV riêng B" };
+    localStorage.setItem("cv_builder_library", JSON.stringify([{ ...first, title: "CV cũ" }]));
+    localStorage.setItem("cv_builder_active_draft", JSON.stringify(first));
+    saveToLibrary(first, cvStorageKeys(1));
+    saveToLibrary(second, cvStorageKeys(2));
+    const page = () => <MemoryRouter initialEntries={["/cv/builder?tab=library"]}><CvBuilderPage /></MemoryRouter>;
+    const { rerender } = render(page());
+    expect(screen.getAllByText("CV riêng A").length).toBeGreaterThan(0);
+    mockUserId = 2;
+    rerender(page());
+    expect(screen.queryByText("CV riêng A")).not.toBeInTheDocument();
+    expect(screen.queryByText("CV cũ")).not.toBeInTheDocument();
+    expect(screen.getAllByText("CV riêng B").length).toBeGreaterThan(0);
+    mockUserId = 3;
+    rerender(page());
+    expect(screen.queryByText("CV riêng B")).not.toBeInTheDocument();
+    expect(screen.queryByText("CV riêng A")).not.toBeInTheDocument();
+    expect(screen.queryByText("CV cũ")).not.toBeInTheDocument();
   });
 
   test("T6.3: Global Reset ('Reset cả thảy') supports both restoring sample CV and clearing to blank CV", () => {

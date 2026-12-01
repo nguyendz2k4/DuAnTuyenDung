@@ -1,3 +1,5 @@
+import { APPLICATION_STATUSES } from "./constants";
+
 /**
  * Format ngày tháng theo locale Việt Nam
  * @param {string|Date} dateInput - Ngày cần format
@@ -47,12 +49,9 @@ export const formatCurrency = (amount) => {
   return parseInt(amount).toLocaleString("vi-VN") + "đ";
 };
 
-/**
- * Lấy label trạng thái ứng tuyển
- * @param {string} status - Mã trạng thái
- * @returns {string} Label hiển thị
- */
-export const getStatusLabel = (status) => {
-  if (!status) return "Đang xử lý";
-  return status;
+export const getApplicationStatus = (status) => {
+  const code = String(status ?? "").trim().toLowerCase() || "pending";
+  const key = code === "accepted" ? "approved" : code;
+  return APPLICATION_STATUSES.find((entry) => entry.key === key)
+    ?? { key: "unknown", label: "Chưa rõ trạng thái" };
 };

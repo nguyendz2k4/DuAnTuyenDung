@@ -1,4 +1,5 @@
 import React from "react";
+jest.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: { id: 1 } }) }));
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import CVBuilderPage from "../../pages/users/cvBuilder";

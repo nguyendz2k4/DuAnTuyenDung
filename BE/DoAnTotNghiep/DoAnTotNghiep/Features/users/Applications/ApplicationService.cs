@@ -101,8 +101,13 @@ public class ApplicationService : IApplicationService
                     join e in _context.Employers on j.EmployerId equals e.EmployerId
                     where s.UserId == userId
                     select new { a, j, e };
-        if (!string.IsNullOrWhiteSpace(status) && status != "all")
-            query = query.Where(x => x.a.Status == status);
+        query = status?.Trim().ToLowerInvariant() switch
+        {
+            null or "" or "all" => query,
+            "approved" or "accepted" => query.Where(x => x.a.Status == "approved" || x.a.Status == "accepted"),
+            "pending" => query.Where(x => x.a.Status == "pending" || x.a.Status == null || x.a.Status == ""),
+            var filter => query.Where(x => x.a.Status == filter)
+        };
         if (!string.IsNullOrWhiteSpace(q))
             query = query.Where(x => x.j.Title!.Contains(q) || x.e.CompanyName!.Contains(q));
 

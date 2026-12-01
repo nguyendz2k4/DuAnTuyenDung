@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="780" viewBox="0 0 1160 780">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .frame { fill: #FFFFFF; stroke: #000000; stroke-width: 2; }
+      .header-bg { fill: #F3F4F6; stroke: #000000; stroke-width: 1.5; }
+      .divider { stroke: #000000; stroke-width: 1.5; }
+      .title-text { font-family: "Times New Roman", Times, serif; font-size: 19px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .lane-text { font-family: "Times New Roman", Times, serif; font-size: 16px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; rx: 8; ry: 8; }
+      .error-box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; stroke-dasharray: 5, 3; rx: 8; ry: 8; }
+      .diamond { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; }
+      .node-text { font-family: "Times New Roman", Times, serif; font-size: 13.5px; fill: #000000; text-anchor: middle; }
+      .node-bold { font-family: "Times New Roman", Times, serif; font-size: 14px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .node-small { font-family: "Times New Roman", Times, serif; font-size: 12.5px; fill: #111827; text-anchor: middle; }
+      .guard { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .guard-left { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: start; }
+      .line { fill: none; stroke: #000000; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#000000" />
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1160" height="780" />
+  <rect class="frame" x="16" y="16" width="1128" height="748" />
+  <line class="divider" x1="16" y1="62" x2="1144" y2="62" />
+  <text class="title-text" x="580" y="45">BIỂU ĐỒ HOẠT ĐỘNG: CHỨC NĂNG XEM TIN TUYỂN DỤNG</text>
+
+  <rect class="header-bg" x="16" y="62" width="296" height="42" />
+  <rect class="header-bg" x="312" y="62" width="548" height="42" />
+  <rect class="header-bg" x="860" y="62" width="284" height="42" />
+  <text class="lane-text" x="164" y="88">Người dùng (Ứng viên / Khách)</text>
+  <text class="lane-text" x="586" y="88">Hệ thống (Frontend &amp; Backend)</text>
+  <text class="lane-text" x="1002" y="88">Cơ sở dữ liệu (SQL Server)</text>
+  <line class="divider" x1="312" y1="62" x2="312" y2="764" />
+  <line class="divider" x1="860" y1="62" x2="860" y2="764" />
+
+  <!-- LANE 1 -->
+  <circle cx="176" cy="126" r="10" fill="#000000" />
+  <line class="line" x1="176" y1="136" x2="176" y2="154" marker-end="url(#arrow)" />
+
+  <rect class="box" x="62" y="154" width="228" height="52" />
+  <text class="node-bold" x="176" y="176">Mở trang Việc làm &amp; lọc tin</text>
+  <text class="node-small" x="176" y="194">Từ khóa, địa điểm, lương, ngành nghề</text>
+
+  <rect class="error-box" x="62" y="236" width="228" height="44" />
+  <text class="node-bold" x="176" y="256">Xem thông báo trống</text>
+  <text class="node-small" x="176" y="272">Điều chỉnh từ khóa / bộ lọc</text>
+  <polyline class="line" points="62,258 40,258 40,180 62,180" marker-end="url(#arrow)" />
+  <text class="guard" x="30" y="219" transform="rotate(-90 30 219)">Lọc lại</text>
+
+  <rect class="box" x="62" y="322" width="228" height="46" />
+  <text class="node-bold" x="176" y="342">Chọn tin cần xem chi tiết</text>
+  <text class="node-small" x="176" y="359">Nhấn vào thẻ công việc quan tâm</text>
+
+  <rect class="error-box" x="62" y="408" width="228" height="44" />
+  <text class="node-bold" x="176" y="428">Báo tin không khả dụng</text>
+  <text class="node-small" x="176" y="444">Tin đã đóng, hết hạn hoặc bị gỡ</text>
+  <polyline class="line" points="62,430 40,430 40,345 62,345" marker-end="url(#arrow)" />
+  <text class="guard" x="30" y="388" transform="rotate(-90 30 388)">Chọn lại</text>
+
+  <rect class="box" x="62" y="492" width="228" height="48" />
+  <text class="node-bold" x="176" y="513">Đọc chi tiết tin tuyển dụng</text>
+  <text class="node-small" x="176" y="531">Mô tả, yêu cầu, quyền lợi, công ty</text>
+
+  <line class="line" x1="176" y1="540" x2="176" y2="564" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="176,564 268,596 176,628 84,596" />
+  <text class="node-text" x="176" y="592">Thao tác</text>
+  <text class="node-text" x="176" y="608">tiếp theo?</text>
+
+  <line class="line" x1="176" y1="628" x2="176" y2="714" marker-end="url(#arrow)" />
+  <text class="guard-left" x="184" y="668">[Chỉ xem tin]</text>
+
+  <circle cx="176" cy="730" r="13.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+  <circle cx="176" cy="730" r="8.5" fill="#000000" />
+
+  <!-- LANE 2 -->
+  <line class="line" x1="290" y1="180" x2="394" y2="180" marker-end="url(#arrow)" />
+  <rect class="box" x="394" y="154" width="384" height="52" />
+  <text class="node-bold" x="586" y="176">Xử lý truy vấn tìm kiếm (GET /api/jobs)</text>
+  <text class="node-small" x="586" y="194">Chuẩn hóa bộ lọc, từ khóa &amp; tham số phân trang</text>
+
+  <polygon class="diamond" points="586,226 694,258 586,290 478,258" />
+  <text class="node-text" x="586" y="255">Có tin phù hợp?</text>
+
+  <line class="line" x1="478" y1="258" x2="290" y2="258" marker-end="url(#arrow)" />
+  <text class="guard" x="386" y="251">[Không]</text>
+
+  <line class="line" x1="586" y1="290" x2="586" y2="320" marker-end="url(#arrow)" />
+  <text class="guard-left" x="594" y="309">[Có]</text>
+
+  <rect class="box" x="394" y="320" width="384" height="50" />
+  <text class="node-bold" x="586" y="341">Hiển thị danh sách tin phân trang</text>
+  <text class="node-small" x="586" y="359">Ưu tiên tin PRO (Priority), lương, logo, hạn nộp</text>
+  <line class="line" x1="394" y1="345" x2="290" y2="345" marker-end="url(#arrow)" />
+
+  <polyline class="line" points="176,368 176,386 394,386" marker-end="url(#arrow)" />
+  <rect class="box" x="394" y="376" width="384" height="26" />
+  <text class="node-bold" x="586" y="394">Gửi yêu cầu chi tiết (GET /api/jobs/{id})</text>
+
+  <polygon class="diamond" points="586,410 704,440 586,470 468,440" />
+  <text class="node-text" x="586" y="437">Tin hợp lệ &amp; mở?</text>
+
+  <polyline class="line" points="468,440 340,440 340,430 290,430" marker-end="url(#arrow)" />
+  <text class="guard" x="396" y="433">[Không]</text>
+
+  <line class="line" x1="586" y1="470" x2="586" y2="492" marker-end="url(#arrow)" />
+  <text class="guard-left" x="594" y="485">[Có]</text>
+
+  <rect class="box" x="394" y="492" width="384" height="48" />
+  <text class="node-bold" x="586" y="513">Hiển thị chi tiết công việc (JobDto)</text>
+  <text class="node-small" x="586" y="531">Kèm thông tin công ty, ngành nghề &amp; nút Ứng tuyển</text>
+  <line class="line" x1="394" y1="516" x2="290" y2="516" marker-end="url(#arrow)" />
+
+  <line class="line" x1="268" y1="596" x2="478" y2="596" marker-end="url(#arrow)" />
+  <text class="guard" x="384" y="588">[Lưu / Ứng tuyển]</text>
+
+  <polygon class="diamond" points="586,564 694,596 586,628 478,596" />
+  <text class="node-text" x="586" y="592">Đã đăng nhập</text>
+  <text class="node-text" x="586" y="608">JobSeeker?</text>
+
+  <polyline class="line" points="586,628 586,642 442,642 442,658" marker-end="url(#arrow)" />
+  <text class="guard" x="512" y="637">[Chưa]</text>
+
+  <polyline class="line" points="586,628 586,642 728,642 728,658" marker-end="url(#arrow)" />
+  <text class="guard" x="658" y="637">[Rồi]</text>
+
+  <rect class="box" x="334" y="658" width="216" height="48" />
+  <text class="node-bold" x="442" y="679">Chuyển trang Đăng nhập</text>
+  <text class="node-small" x="442" y="697">Lưu URL để quay lại sau</text>
+
+  <rect class="box" x="614" y="658" width="228" height="48" />
+  <text class="node-bold" x="728" y="679">Lưu tin / Mở Form Ứng tuyển</text>
+  <text class="node-small" x="728" y="697">POST /api/favorites hoặc nộp CV</text>
+
+  <polyline class="line" points="442,706 442,730 190,730" marker-end="url(#arrow)" />
+
+  <!-- LANE 3 -->
+  <line class="line" x1="778" y1="180" x2="880" y2="180" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="150" width="244" height="60" />
+  <text class="node-bold" x="1002" y="172">Truy vấn danh sách tin</text>
+  <text class="node-small" x="1002" y="190">JobPosts (active, approved, còn hạn)</text>
+  <text class="node-small" x="1002" y="205">+ Employers + PRO Priority</text>
+  <polyline class="line" points="1002,210 1002,258 694,258" marker-end="url(#arrow)" />
+
+  <line class="line" x1="778" y1="389" x2="880" y2="389" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="362" width="244" height="54" />
+  <text class="node-bold" x="1002" y="384">Truy vấn chi tiết tin</text>
+  <text class="node-small" x="1002" y="402">JobPosts + Employers + Categories</text>
+  <polyline class="line" points="1002,416 1002,440 704,440" marker-end="url(#arrow)" />
+
+  <line class="line" x1="842" y1="682" x2="880" y2="682" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="658" width="244" height="48" />
+  <text class="node-bold" x="1002" y="679">Cập nhật SavedJobs</text>
+  <text class="node-small" x="1002" y="697">Hoặc chuyển luồng Ứng tuyển</text>
+  <polyline class="line" points="1002,706 1002,730 442,730" />
+</svg>

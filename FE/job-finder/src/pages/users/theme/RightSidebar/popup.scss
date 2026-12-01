@@ -1,3 +1,5 @@
+@use "../../../../style/page/theme" as theme;
+
 .popup-overlay {
   position: fixed;
   top: 0;
@@ -40,8 +42,8 @@
   }
 }
 
-.popup-header {
-  background: linear-gradient(135deg, #00b14f 0%, #00873c 100%);
+.support-chat-popup .popup-header {
+  background: linear-gradient(135deg, theme.$primary-hover, theme.$secondary);
   color: #ffffff;
   padding: 14px 16px;
   display: flex;
@@ -50,7 +52,7 @@
   gap: 10px;
 
   &.human-mode {
-    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+    background: linear-gradient(135deg, #4338ca, #5556aa);
   }
 
   .header-main {
@@ -134,15 +136,15 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  background: #f0fdf4;
-  border-bottom: 1px solid #dcfce7;
+  background: theme.$primary-light;
+  border-bottom: 1px solid #e0e5ff;
 
   .avatar-wrap {
     position: relative;
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    background: #00b14f;
+    background: theme.$primary-hover;
     color: #fff;
     display: flex;
     align-items: center;
@@ -163,7 +165,7 @@
       right: 1px;
       width: 10px;
       height: 10px;
-      background: #22c55e;
+      background: theme.$primary;
       border: 2px solid #ffffff;
       border-radius: 50%;
     }
@@ -220,15 +222,15 @@
     transition: all 0.18s ease;
 
     .chip-icon {
-      color: #00b14f;
+      color: theme.$primary-hover;
       font-size: 13px;
       flex-shrink: 0;
     }
 
     &:hover:not(:disabled) {
-      border-color: #00b14f;
-      background: #ecfdf5;
-      color: #00873c;
+      border-color: theme.$primary-hover;
+      background: theme.$primary-light;
+      color: #4338ca;
     }
 
     &:disabled {
@@ -324,9 +326,9 @@
       }
 
       .msg-bubble {
-        background: #00b14f;
+        background: theme.$primary-hover;
         color: #ffffff;
-        border-color: #00b14f;
+        border-color: theme.$primary-hover;
         border-bottom-right-radius: 3px;
 
         strong {
@@ -339,7 +341,7 @@
       align-self: flex-start;
 
       .msg-avatar {
-        background: #dcfce7;
+        background: #e0e5ff;
       }
 
       .msg-bubble {
@@ -366,10 +368,10 @@
 .ai-satisfaction-box {
   margin-left: 40px;
   background: #ffffff;
-  border: 1px solid #bbf7d0;
+  border: 1px solid #c7d2fe;
   border-radius: 12px;
   padding: 11px 12px;
-  box-shadow: 0 2px 8px rgba(0, 177, 79, 0.07);
+  box-shadow: 0 2px 8px rgba(theme.$primary-hover, .07);
 
   .satisfaction-question {
     font-size: 12.5px;
@@ -380,9 +382,9 @@
 
   .satisfaction-thanks {
     font-size: 12px;
-    color: #15803d;
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
+    color: #4338ca;
+    background: theme.$primary-light;
+    border: 1px solid #c7d2fe;
     padding: 7px 10px;
     border-radius: 8px;
     margin-bottom: 8px;
@@ -410,14 +412,14 @@
     }
 
     .btn-satisfied {
-      background: #f0fdf4;
-      border: 1px solid #86efac;
-      color: #15803d;
+      background: theme.$primary-light;
+      border: 1px solid #a5b4fc;
+      color: #4338ca;
 
       &:hover,
       &.active {
-        background: #16a34a;
-        border-color: #16a34a;
+        background: theme.$primary-hover;
+        border-color: theme.$primary-hover;
         color: #ffffff;
       }
     }
@@ -444,9 +446,9 @@
 }
 
 .session-resolved-banner {
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #065f46;
+  background: theme.$primary-light;
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
   font-size: 12px;
   padding: 9px 12px;
   border-radius: 10px;
@@ -455,7 +457,7 @@
   button {
     background: none;
     border: none;
-    color: #00b14f;
+    color: theme.$primary-hover;
     font-weight: 700;
     text-decoration: underline;
     cursor: pointer;
@@ -509,12 +511,12 @@
     transition: border-color 0.2s ease;
 
     &:focus {
-      border-color: #00b14f;
+      border-color: theme.$primary-hover;
     }
   }
 
   .send-msg-btn {
-    background: #00b14f;
+    background: theme.$primary-hover;
     color: #ffffff;
     border: none;
     border-radius: 999px;
@@ -528,7 +530,7 @@
     transition: background 0.2s ease;
 
     &:hover:not(:disabled) {
-      background: #00873c;
+      background: #4338ca;
     }
 
     &:disabled {

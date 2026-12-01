@@ -32,7 +32,7 @@ test("sends relevant Studio content and JD via the authenticated API client", as
         contactPresence: { fullName: true, email: true, phone: true, address: false, linkedin: false },
         referencesPresent: true,
         settings: { cvLanguage: "en", visibleSections: { interests: false } },
-    }, { timeout: 60000, signal: controller.signal });
+    }, { timeout: 95000, signal: controller.signal });
     expect(JSON.stringify(document)).toBe(before);
 });
 
@@ -41,7 +41,7 @@ test("sends the requested source text, tone and language to the rewrite route", 
     api.post.mockResolvedValue(result);
     const request = { text: "Built a tool", context: "projects", language: "en", tone: "concise" };
     expect(await improveText(request)).toEqual(result);
-    expect(api.post).toHaveBeenCalledWith("/cv/rewrite", expect.objectContaining(request), expect.objectContaining({ timeout: 60000 }));
+    expect(api.post).toHaveBeenCalledWith("/cv/rewrite", expect.objectContaining(request), expect.objectContaining({ timeout: 95000 }));
 });
 
 test("passes draft notes without applying them in the client", async () => {
@@ -49,7 +49,7 @@ test("passes draft notes without applying them in the client", async () => {
     const facts = { summaryNotes: "Built a tool", language: "en", jobDescription: "Tooling" };
     api.post.mockResolvedValue(result);
     expect(await draftCv(facts)).toEqual(result);
-    expect(api.post).toHaveBeenCalledWith("/cv/draft", facts, expect.objectContaining({ timeout: 60000 }));
+    expect(api.post).toHaveBeenCalledWith("/cv/draft", facts, expect.objectContaining({ timeout: 95000 }));
 });
 
 test("preserves backend quota errors and returns actionable timeout errors", async () => {

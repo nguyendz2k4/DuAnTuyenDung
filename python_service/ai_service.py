@@ -1,6 +1,7 @@
 """Gemini adapter: bounded calls, structured responses, and factual CV prompts."""
 
 import json
+from time import monotonic, sleep
 
 import httpx
 from google import genai
@@ -31,12 +32,36 @@ class ServiceError(Exception):
         self.status = status
 
 
+def provider_schema(schema):
+    """Keep Gemini's decoding grammar small. Pydantic enforces all bounds locally."""
+    if isinstance(schema, list):
+        return [provider_schema(item) for item in schema]
+    if isinstance(schema, dict):
+        result = {}
+        for key, value in schema.items():
+            if key in {"properties", "$defs"}:
+                result[key] = {name: provider_schema(field) for name, field in value.items()}
+            elif key not in {"minLength", "maxLength", "minItems", "maxItems", "default", "title"}:
+                result[key] = provider_schema(value)
+        return result
+    return schema
+
+
 class GeminiService:
     def __init__(self, api_key, model, timeout_ms, reserve_call=None):
         self.api_key = api_key
         self.model = model
         self.timeout_ms = timeout_ms
         self.reserve_call = reserve_call
+
+    def _request(self, content, config, timeout_ms):
+        if self.reserve_call is not None:
+            self.reserve_call()
+        with genai.Client(
+            api_key=self.api_key,
+            http_options=types.HttpOptions(timeout=timeout_ms, retry_options=types.HttpRetryOptions(attempts=1)),
+        ) as client:
+            return client.models.generate_content(model=self.model, contents=content, config=config)
 
     def generate(self, instruction, content, result_type, base_instruction=BASE_INSTRUCTION,
                  *, paid_input_chars=45_000, paid_output_tokens=6000):
@@ -47,37 +72,33 @@ class GeminiService:
         generation_config = {
             "system_instruction": base_instruction + instruction,
             "response_mime_type": "application/json",
-            "response_schema": result_type,
+            "response_json_schema": provider_schema(result_type.model_json_schema()),
+            "automatic_function_calling": types.AutomaticFunctionCallingConfig(disable=True),
             "max_output_tokens": 8192,
         }
+        if self.reserve_call is not None or self.model == "gemini-3.6-flash":
+            generation_config["thinking_config"] = types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW)
         if self.reserve_call is not None:
             if len(serialized) > paid_input_chars:
                 raise ServiceError("invalid_request", "Nội dung quá dài để phân tích. Hãy rút gọn và thử lại.", 400)
-            generation_config["thinking_config"] = types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW)
-            generation_config["automatic_function_calling"] = types.AutomaticFunctionCallingConfig(disable=True)
             generation_config["max_output_tokens"] = paid_output_tokens
-            self.reserve_call()
-
+        config = types.GenerateContentConfig(**generation_config)
+        deadline = monotonic() + self.timeout_ms / 1000
         try:
-            # A client per request closes its connection pool even on failure and
-            # avoids sharing request state between Flask worker threads.
-            with genai.Client(
-                api_key=self.api_key,
-                http_options=types.HttpOptions(
-                    timeout=self.timeout_ms,
-                    retry_options=types.HttpRetryOptions(attempts=1),
-                ),
-            ) as client:
-                response = client.models.generate_content(
-                    model=self.model,
-                    contents=serialized,
-                    config=types.GenerateContentConfig(**generation_config),
-                )
+            try:
+                response = self._request(serialized, config, self.timeout_ms)
+            except errors.APIError as error:
+                if error.code != 503 or deadline - monotonic() < 3:
+                    raise
+                sleep(1)
+                response = self._request(serialized, config, max(1, int((deadline - monotonic()) * 1000)))
         except errors.APIError as error:
             if error.code == 429:
                 raise ServiceError("ai_rate_limited", "AI đang hết hạn mức hoặc quá tải. Hãy thử lại sau.", 429) from None
             if error.code in (408, 504):
                 raise ServiceError("ai_timeout", "AI phản hồi quá lâu. Hãy thử lại.", 504) from None
+            if error.code == 503:
+                raise ServiceError("ai_unavailable", "Model Gemini tạm thời không phục vụ được yêu cầu. Hãy thử lại sau.", 503) from None
             if error.code in (400, 401, 403, 404):
                 raise ServiceError("ai_configuration_error", "Không thể sử dụng cấu hình API key hoặc model AI hiện tại.", 503) from None
             raise ServiceError("ai_unavailable", "Dịch vụ AI tạm thời không khả dụng.", 503) from None
@@ -188,11 +209,11 @@ qualifications; return an empty list if no suitable keyword was added.
         result = self.generate(
             f"Generate exactly {payload.count} Vietnamese multiple-choice questions for {payload.specialty} ({focus}). "
             "Each has four distinct plain-text options and exactly one correctIndex. "
-            "Provide a detailed, educational factual explanation. Cover core theory, practical skill and workplace scenarios "
+            "Explain the answer in one or two concise sentences. Cover core theory, practical skill and workplace scenarios "
             f"using the three required dimension labels. Include at least {min_per_dim} questions per dimension. "
             "Make questions practical, up-to-date with modern industry tools and realistic scenarios, not trivial definitions. "
             "Avoid legal/tax rules that require up-to-date verification. Use unique IDs.",
-            payload.model_dump(), GeneratedSkillQuiz, CAREER_INSTRUCTION,
+            payload.model_dump(), GeneratedSkillQuiz, CAREER_INSTRUCTION, paid_output_tokens=8192,
         )
         if len(result.questions) != payload.count or any(
                 sum(q.dimension == d for q in result.questions) < min_per_dim
@@ -216,7 +237,7 @@ qualifications; return an empty list if no suitable keyword was added.
             "not a probability of being hired. Be cautious about senior positions.",
             {"specialty": payload.specialty, "score": score, "review": rows,
              "jobs": [j.model_dump() for j in payload.jobs]},
-            SkillQuizEvaluationResponse, CAREER_INSTRUCTION,
+            SkillQuizEvaluationResponse, CAREER_INSTRUCTION, paid_input_chars=2 * 1024 * 1024,
         )
         return self.filter_job_matches(result, payload.jobs)
 
@@ -239,10 +260,10 @@ qualifications; return an empty list if no suitable keyword was added.
             "Select up to five relevant jobMatches ONLY from jobs supplied. Consider real requirements, "
             "responsibilities and level. No fabricated jobs or IDs. Return no matches if none are relevant. "
             "Scores describe similarity, not a hiring probability. Never infer protected characteristics "
-            "Return an empty questionFeedback list for this career chat. "
-            "or diagnose health/personality disorders. Career suggestions support the user's own choice.",
+            "or diagnose health/personality disorders. Return an empty questionFeedback list for this chat.",
             {"answers": [a.model_dump() for a in payload.answers],
              "jobs": [j.model_dump() for j in payload.jobs]}, CareerFitResponse, CAREER_INSTRUCTION,
+            paid_input_chars=2 * 1024 * 1024,
         )
         return self.filter_job_matches(result, payload.jobs)
 

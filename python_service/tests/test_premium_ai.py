@@ -75,6 +75,7 @@ class PaidGeminiTests(unittest.TestCase):
             "TESTING": True,
             "AI_INTERNAL_TOKEN": "offline-internal-token",
             "GEMINI_HYDROGEN_ENABLED": True,
+            "GEMINI_DEMO_ENABLED": False,
             "GEMINI_PAID_ENABLED": False,
             "GEMINI_PAID_API_KEY": "",
             "GEMINI_PAID_QUOTA_DB": self.database,
@@ -247,6 +248,38 @@ class PaidGeminiTests(unittest.TestCase):
             response = client.post("/api/process-cv", json={"summary": "Làm API."})
             self.assertEqual(response.status_code, 503)
         self.transport.assert_not_called()
+
+    def test_paid_features_share_key_and_quota_and_use_their_configured_models(self):
+        key = "offline-billing-project"
+        career_model = "gemini-3.6-flash"
+        cv_model = "gemini-3.5-flash-lite"
+        review_model = "gemini-4-hydrogen"
+        self.client = create_app({**self.config, "GEMINI_PAID_ENABLED": True,
+                                  "GEMINI_PAID_API_KEY": key, "GEMINI_API_KEY": key,
+                                  "GEMINI_MODEL": career_model, "GEMINI_CV_MODEL": cv_model,
+                                  "GEMINI_REVIEW_MODEL": review_model,
+                                  "GEMINI_MONTHLY_REQUEST_LIMIT": 3}).test_client()
+        chat = {"answers": [], "nextQuestion": {"text": "Sở thích?", "quickReplies": ["SQL"]}}
+        self.assertEqual(self.client.post("/api/ai/career-chat", json=chat).status_code, 503)
+        self.assertEqual(self.client.post("/internal/career/career-chat", json=chat).status_code, 403)
+        self.transport.assert_not_called()
+        self.reply({"message": "Bạn thích SQL?"})
+        response = self.client.post("/internal/career/career-chat", headers=self.headers, json=chat)
+        self.assertEqual(response.status_code, 200, response.json)
+        self.reply(REWRITE)
+        response = self.client.post("/internal/cv/rewrite", headers=self.headers,
+                                    json={"text": "Làm API", "context": "experience"})
+        self.assertEqual(response.status_code, 200, response.json)
+        self.reply({"criteria": [{"index": 1, "status": "evidence", "quote": "Python"}]})
+        response = self.review(sample_docx("Đã xây dựng API Python."), "docx")
+        self.assertEqual(response.json["data"]["criteria"][0]["quote"], "Python")
+        for call, model in zip(self.transport.call_args_list, (career_model, cv_model, review_model), strict=True):
+            self.assertEqual(call.args[0].api_key, key)
+            self.assertEqual(call.args[2], f"models/{model}:generateContent")
+        limited = self.client.post("/internal/career/career-chat", headers=self.headers, json=chat)
+        self.assertEqual(limited.status_code, 429)
+        self.assertEqual(limited.json["code"], "ai_monthly_limit")
+        self.assertEqual(self.transport.call_count, 3)
 
 
 if __name__ == "__main__":

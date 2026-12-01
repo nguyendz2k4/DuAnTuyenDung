@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="780" viewBox="0 0 1160 780">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .frame { fill: #FFFFFF; stroke: #000000; stroke-width: 2; }
+      .header-bg { fill: #F3F4F6; stroke: #000000; stroke-width: 1.5; }
+      .divider { stroke: #000000; stroke-width: 1.5; }
+      .title-text { font-family: "Times New Roman", Times, serif; font-size: 19px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .lane-text { font-family: "Times New Roman", Times, serif; font-size: 16px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; rx: 8; ry: 8; }
+      .error-box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; stroke-dasharray: 5, 3; rx: 8; ry: 8; }
+      .diamond { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; }
+      .node-text { font-family: "Times New Roman", Times, serif; font-size: 13.5px; fill: #000000; text-anchor: middle; }
+      .node-bold { font-family: "Times New Roman", Times, serif; font-size: 14px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .node-small { font-family: "Times New Roman", Times, serif; font-size: 12.5px; fill: #111827; text-anchor: middle; }
+      .guard { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .guard-left { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: start; }
+      .line { fill: none; stroke: #000000; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#000000" />
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1160" height="780" />
+  <rect class="frame" x="16" y="16" width="1128" height="748" />
+  <line class="divider" x1="16" y1="62" x2="1144" y2="62" />
+  <text class="title-text" x="580" y="45">BIỂU ĐỒ HOẠT ĐỘNG: CHỨC NĂNG QUẢN LÝ GÓI DỊCH VỤ</text>
+
+  <rect class="header-bg" x="16" y="62" width="296" height="42" />
+  <rect class="header-bg" x="312" y="62" width="548" height="42" />
+  <rect class="header-bg" x="860" y="62" width="284" height="42" />
+  <text class="lane-text" x="164" y="88">Quản trị viên (Admin)</text>
+  <text class="lane-text" x="586" y="88">Hệ thống (Frontend &amp; Backend)</text>
+  <text class="lane-text" x="1002" y="88">Cơ sở dữ liệu (SQL Server)</text>
+  <line class="divider" x1="312" y1="62" x2="312" y2="764" />
+  <line class="divider" x1="860" y1="62" x2="860" y2="764" />
+
+  <!-- LANE 1 -->
+  <circle cx="176" cy="126" r="10" fill="#000000" />
+  <line class="line" x1="176" y1="136" x2="176" y2="154" marker-end="url(#arrow)" />
+
+  <rect class="box" x="62" y="154" width="228" height="48" />
+  <text class="node-bold" x="176" y="175">Mở Quản lý gói dịch vụ</text>
+  <text class="node-small" x="176" y="193">(Phân quyền chỉ Admin truy cập)</text>
+
+  <line class="line" x1="176" y1="202" x2="176" y2="232" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="176,232 276,266 176,300 76,266" />
+  <text class="node-text" x="176" y="262">Chọn thao tác</text>
+  <text class="node-text" x="176" y="278">quản lý gói?</text>
+
+  <rect class="box" x="62" y="332" width="228" height="58" />
+  <text class="node-bold" x="176" y="353">Nhập / sửa thông tin gói</text>
+  <text class="node-small" x="176" y="370">Tên gói, Giá (≥ 0), Thời hạn (&gt; 0),</text>
+  <text class="node-small" x="176" y="384">Mô tả &amp; Quyền lợi nổi bật</text>
+
+  <line class="line" x1="176" y1="300" x2="176" y2="332" marker-end="url(#arrow)" />
+  <text class="guard-left" x="184" y="320">[Thêm / Sửa]</text>
+
+  <!-- Error box -->
+  <rect class="error-box" x="68" y="421" width="222" height="58" />
+  <text class="node-bold" x="179" y="441">Hiển thị thông báo lỗi</text>
+  <text class="node-small" x="179" y="458">Dữ liệu sai, trùng tên gói hoặc</text>
+  <text class="node-small" x="179" y="473">gói đang phát sinh giao dịch</text>
+  <polyline class="line" points="68,450 54,450 54,361 62,361" marker-end="url(#arrow)" />
+
+  <!-- Branch [Xóa gói] clean outer left channel x=38 -->
+  <polyline class="line" points="76,266 38,266 38,538 62,538" marker-end="url(#arrow)" />
+  <text class="guard" x="28" y="402" transform="rotate(-90 28 402)">[Xóa gói]</text>
+
+  <!-- U_Delete -->
+  <rect class="box" x="62" y="514" width="228" height="48" />
+  <text class="node-bold" x="176" y="535">Chọn gói cần xóa &amp; xác nhận</text>
+  <text class="node-small" x="176" y="553">Nhấn Xóa trên thẻ gói dịch vụ</text>
+
+  <!-- Branch [Xóa gói] from D1 right/left? Use clean route down inside Lane 1? No, connect from D1 right -> S_Std, and [Xóa] from D1 bottom-right? -->
+  <!-- Wait: Let's put [Xóa] clearly from U1/D1! Let's route D1 right -> S_Load & branch cleanly in Lane 2! -->
+  <!-- Look how clean: U_Result at bottom y=640 -->
+  <rect class="box" x="62" y="638" width="228" height="48" />
+  <text class="node-bold" x="176" y="659">Xem bảng giá 4 gói cập nhật</text>
+  <text class="node-small" x="176" y="677">Standard · Plus · Pro · Ultra</text>
+
+  <line class="line" x1="176" y1="686" x2="176" y2="714" marker-end="url(#arrow)" />
+  <circle cx="176" cy="730" r="13.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+  <circle cx="176" cy="730" r="8.5" fill="#000000" />
+
+  <!-- LANE 2 -->
+  <line class="line" x1="290" y1="178" x2="378" y2="178" marker-end="url(#arrow)" />
+  <rect class="box" x="378" y="152" width="416" height="52" />
+  <text class="node-bold" x="586" y="173">Xác thực quyền Admin &amp; tải gói (GET /api/packages)</text>
+  <text class="node-small" x="586" y="191">Hiển thị danh sách gói &amp; bảng đối chiếu quyền lợi 4 gói</text>
+
+  <!-- Branch [Chuẩn hóa 4 gói] from D1 right -> S_Std -->
+  <line class="line" x1="276" y1="266" x2="394" y2="266" marker-end="url(#arrow)" />
+  <text class="guard" x="353" y="250">[Chuẩn hóa</text>
+  <text class="guard" x="353" y="280">4 gói]</text>
+
+  <rect class="box" x="394" y="240" width="400" height="52" />
+  <text class="node-bold" x="594" y="261">Chuẩn hóa bảng giá (POST /api/packages/standardize)</text>
+  <text class="node-small" x="594" y="279">Đồng bộ Standard (0đ, 30 tin), Plus, Pro, Ultra về cấu hình chuẩn</text>
+
+  <!-- Arrow U_Form -> D_Val -->
+  <line class="line" x1="290" y1="361" x2="466" y2="361" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="586,327 706,361 586,395 466,361" />
+  <text class="node-text" x="586" y="357">Tên, Giá ≥ 0, Hạn &gt; 0</text>
+  <text class="node-text" x="586" y="373">&amp; không trùng tên?</text>
+
+  <polyline class="line" points="586,395 586,412 344,412 344,451 290,451" marker-end="url(#arrow)" />
+  <text class="guard" x="456" y="407">[Không hợp lệ]</text>
+
+  <!-- Arrow U_Delete -> D_InUse -->
+  <line class="line" x1="290" y1="538" x2="466" y2="538" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="586,502 706,538 586,574 466,538" />
+  <text class="node-text" x="586" y="534">Gói đã phát sinh GD</text>
+  <text class="node-text" x="586" y="550">/ NTD đang dùng?</text>
+
+  <!-- Error from D_InUse top -> Error Bus (x=344) cleanly above y=538 -->
+  <polyline class="line" points="586,502 586,486 344,486 344,451" />
+  <text class="guard" x="456" y="481">[Đang sử dụng]</text>
+
+  <!-- S_Done: Cập nhật giao diện & phản hồi -->
+  <rect class="box" x="378" y="636" width="416" height="52" />
+  <text class="node-bold" x="586" y="657">Cập nhật danh sách &amp; hiển thị thông báo thành công</text>
+  <text class="node-small" x="586" y="675">Áp dụng bảng giá &amp; hạn mức mới cho hệ thống đăng tin</text>
+  <line class="line" x1="378" y1="662" x2="290" y2="662" marker-end="url(#arrow)" />
+
+  <!-- LANE 3 -->
+  <line class="line" x1="794" y1="178" x2="880" y2="178" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="152" width="244" height="52" />
+  <text class="node-bold" x="1002" y="173">Truy vấn ServicePackages</text>
+  <text class="node-small" x="1002" y="191">Đảm bảo đủ 4 gói &amp; sắp xếp giá</text>
+
+  <line class="line" x1="794" y1="266" x2="880" y2="266" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="240" width="244" height="52" />
+  <text class="node-bold" x="1002" y="261">Ghi đè 4 gói chuẩn</text>
+  <text class="node-small" x="1002" y="279">Cập nhật bảng ServicePackages</text>
+
+  <line class="line" x1="706" y1="361" x2="880" y2="361" marker-end="url(#arrow)" />
+  <text class="guard" x="794" y="353">[Hợp lệ]</text>
+  <rect class="box" x="880" y="335" width="244" height="52" />
+  <text class="node-bold" x="1002" y="356">Thêm / Cập nhật gói</text>
+  <text class="node-small" x="1002" y="374">Lưu bảng ServicePackages (JSON)</text>
+
+  <line class="line" x1="706" y1="538" x2="880" y2="538" marker-end="url(#arrow)" />
+  <text class="guard" x="794" y="530">[Chưa sử dụng]</text>
+  <rect class="box" x="880" y="512" width="244" height="52" />
+  <text class="node-bold" x="1002" y="533">Xóa bản ghi gói dịch vụ</text>
+  <text class="node-small" x="1002" y="551">Xóa khỏi ServicePackages</text>
+
+  <!-- Merge all DB writes right channel x=1134 -> S_Done -->
+  <polyline class="line" points="1124,266 1134,266 1134,662 794,662" marker-end="url(#arrow)" />
+  <line class="line" x1="1124" y1="361" x2="1134" y2="361" />
+  <line class="line" x1="1124" y1="538" x2="1134" y2="538" />
+</svg>

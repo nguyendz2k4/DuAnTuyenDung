@@ -1,0 +1,341 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1414" height="1014" viewBox="0 0 1414 1014" role="img" aria-labelledby="title desc">
+<title id="title">Biểu đồ quan hệ thực thể nghiệp vụ tuyển dụng</title>
+<desc id="desc">Mười hai bảng của luồng tuyển dụng. Nét liền biểu thị ràng buộc khóa ngoại và nét đứt biểu thị tham chiếu logic.</desc>
+<rect x="0" y="0" width="1414" height="1014" rx="0" fill="#F7F9FC"/>
+<text x="46" y="57" font-family="Segoe UI, sans-serif" font-size="38" font-weight="700" fill="#16263A">Biểu đồ quan hệ thực thể</text>
+<text x="47" y="89" font-family="Segoe UI, sans-serif" font-size="21" font-weight="400" fill="#485B70">Nghiệp vụ đăng tin tuyển dụng và ứng tuyển</text>
+<polyline points="46,106 1368,106" fill="none" stroke="#B9C6D5" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="306,222 400,222" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="660,222 754,222" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="454,286 454,320 172,320 172,356" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="530,286 530,356" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="884,356 884,286" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="530,580 530,538" fill="none" stroke="#304C6D" stroke-width="1.75" stroke-linejoin="round"/>
+<polyline points="660,440 754,440" fill="none" stroke="#304C6D" stroke-width="1.75" stroke-linejoin="round"/>
+<polyline points="1108,440 1014,440" fill="none" stroke="#304C6D" stroke-width="1.75" stroke-linejoin="round"/>
+<polyline points="1014,505 1061,505 1061,728 1108,728" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="1238,512 1238,652" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="884,564 884,692" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="306,468 371,468 371,733 754,733" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="172,538 172,600" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="46,445 22,445 22,880 46,880" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="306,679 333,679 333,793 754,793" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="306,880 754,880" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<rect x="47" y="133" width="258" height="156" rx="12" fill="#E6EDF5"/>
+<rect x="46" y="130" width="260" height="156" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="47" y="131" width="258" height="64" rx="11" fill="#E9F1FD"/>
+<rect x="47" y="175" width="258" height="20" rx="0" fill="#E9F1FD"/>
+<rect x="47" y="147" width="4" height="33" rx="2" fill="#245391"/>
+<polyline points="47,195 305,195" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="159" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">AspNetUsers</text>
+<text x="63" y="181" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#245391">Tài khoản đăng nhập</text>
+<text x="63" y="216" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">Id</text>
+<rect x="224" y="202" width="31" height="18" rx="4" fill="#E9F1FD"/>
+<text x="232" y="215" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#245391">PK</text>
+<polyline points="62,224 290,224" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="242" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">UserName</text>
+<polyline points="62,250 290,250" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="268" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">Email</text>
+<rect x="401" y="133" width="258" height="156" rx="12" fill="#E6EDF5"/>
+<rect x="400" y="130" width="260" height="156" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="401" y="131" width="258" height="64" rx="11" fill="#E9F1FD"/>
+<rect x="401" y="175" width="258" height="20" rx="0" fill="#E9F1FD"/>
+<rect x="401" y="147" width="4" height="33" rx="2" fill="#245391"/>
+<polyline points="401,195 659,195" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="417" y="159" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">users</text>
+<text x="417" y="181" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#245391">Người dùng hệ thống</text>
+<text x="417" y="216" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">user_id</text>
+<rect x="578" y="202" width="31" height="18" rx="4" fill="#E9F1FD"/>
+<text x="586" y="215" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#245391">PK</text>
+<polyline points="416,224 644,224" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="417" y="242" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">IdentityUserId</text>
+<rect x="578" y="228" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="583" y="241" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<polyline points="416,250 644,250" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="417" y="268" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">full_name</text>
+<rect x="755" y="133" width="258" height="156" rx="12" fill="#E6EDF5"/>
+<rect x="754" y="130" width="260" height="156" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="755" y="131" width="258" height="64" rx="11" fill="#F0EBFA"/>
+<rect x="755" y="175" width="258" height="20" rx="0" fill="#F0EBFA"/>
+<rect x="755" y="147" width="4" height="33" rx="2" fill="#624596"/>
+<polyline points="755,195 1013,195" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="159" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">saved_jobs</text>
+<text x="771" y="181" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#624596">Tin đã lưu</text>
+<text x="771" y="216" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">UserId</text>
+<rect x="932" y="202" width="31" height="18" rx="4" fill="#F0EBFA"/>
+<text x="940" y="215" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#624596">PK</text>
+<rect x="966" y="202" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="971" y="215" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<polyline points="770,224 998,224" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="242" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">JobId</text>
+<rect x="932" y="228" width="31" height="18" rx="4" fill="#F0EBFA"/>
+<text x="940" y="241" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#624596">PK</text>
+<rect x="966" y="228" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="971" y="241" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<polyline points="770,250 998,250" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="268" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">CreatedAt</text>
+<rect x="47" y="359" width="258" height="182" rx="12" fill="#E6EDF5"/>
+<rect x="46" y="356" width="260" height="182" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="47" y="357" width="258" height="64" rx="11" fill="#F0EBFA"/>
+<rect x="47" y="401" width="258" height="20" rx="0" fill="#F0EBFA"/>
+<rect x="47" y="373" width="4" height="33" rx="2" fill="#624596"/>
+<polyline points="47,421 305,421" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="385" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">job_seekers</text>
+<text x="63" y="407" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#624596">Ứng viên</text>
+<text x="63" y="442" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">seeker_id</text>
+<rect x="224" y="428" width="31" height="18" rx="4" fill="#F0EBFA"/>
+<text x="232" y="441" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#624596">PK</text>
+<polyline points="62,450 290,450" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="468" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">user_id</text>
+<rect x="224" y="454" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="229" y="467" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<rect x="258" y="454" width="31" height="18" rx="4" fill="#F6F0DF"/>
+<text x="266" y="467" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#735716">UQ</text>
+<polyline points="62,476 290,476" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="494" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">full_name</text>
+<polyline points="62,502 290,502" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="520" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">phone</text>
+<rect x="401" y="359" width="258" height="182" rx="12" fill="#E6EDF5"/>
+<rect x="400" y="356" width="260" height="182" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="401" y="357" width="258" height="64" rx="11" fill="#E4F3F0"/>
+<rect x="401" y="401" width="258" height="20" rx="0" fill="#E4F3F0"/>
+<rect x="401" y="373" width="4" height="33" rx="2" fill="#196453"/>
+<polyline points="401,421 659,421" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="417" y="385" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">employers</text>
+<text x="417" y="407" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#196453">Nhà tuyển dụng</text>
+<text x="417" y="442" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">employer_id</text>
+<rect x="578" y="428" width="31" height="18" rx="4" fill="#E4F3F0"/>
+<text x="586" y="441" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#196453">PK</text>
+<polyline points="416,450 644,450" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="417" y="468" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">user_id</text>
+<rect x="578" y="454" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="583" y="467" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<rect x="612" y="454" width="31" height="18" rx="4" fill="#F6F0DF"/>
+<text x="620" y="467" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#735716">UQ</text>
+<polyline points="416,476 644,476" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="417" y="494" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">industry_id</text>
+<rect x="578" y="480" width="31" height="18" rx="4" fill="#E6EDF6"/>
+<text x="586" y="493" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#304C6D">FK</text>
+<polyline points="416,502 644,502" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="417" y="520" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">company_name</text>
+<rect x="755" y="359" width="258" height="208" rx="12" fill="#E6EDF5"/>
+<rect x="754" y="356" width="260" height="208" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="755" y="357" width="258" height="64" rx="11" fill="#E4F3F0"/>
+<rect x="755" y="401" width="258" height="20" rx="0" fill="#E4F3F0"/>
+<rect x="755" y="373" width="4" height="33" rx="2" fill="#196453"/>
+<polyline points="755,421 1013,421" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="385" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">job_posts</text>
+<text x="771" y="407" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#196453">Tin tuyển dụng</text>
+<text x="771" y="442" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">job_id</text>
+<rect x="932" y="428" width="31" height="18" rx="4" fill="#E4F3F0"/>
+<text x="940" y="441" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#196453">PK</text>
+<polyline points="770,450 998,450" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="468" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">employer_id</text>
+<rect x="932" y="454" width="31" height="18" rx="4" fill="#E6EDF6"/>
+<text x="940" y="467" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#304C6D">FK</text>
+<polyline points="770,476 998,476" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="494" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">category_id</text>
+<rect x="932" y="480" width="31" height="18" rx="4" fill="#E6EDF6"/>
+<text x="940" y="493" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#304C6D">FK</text>
+<polyline points="770,502 998,502" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="520" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">title</text>
+<polyline points="770,528 998,528" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="546" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">status</text>
+<rect x="1109" y="359" width="258" height="156" rx="12" fill="#E6EDF5"/>
+<rect x="1108" y="356" width="260" height="156" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="1109" y="357" width="258" height="64" rx="11" fill="#E4F3F0"/>
+<rect x="1109" y="401" width="258" height="20" rx="0" fill="#E4F3F0"/>
+<rect x="1109" y="373" width="4" height="33" rx="2" fill="#196453"/>
+<polyline points="1109,421 1367,421" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="1125" y="385" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">job_categories</text>
+<text x="1125" y="407" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#196453">Danh mục việc làm</text>
+<text x="1125" y="442" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">category_id</text>
+<rect x="1286" y="428" width="31" height="18" rx="4" fill="#E4F3F0"/>
+<text x="1294" y="441" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#196453">PK</text>
+<polyline points="1124,450 1352,450" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="1125" y="468" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">name</text>
+<polyline points="1124,476 1352,476" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="1125" y="494" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">description</text>
+<rect x="47" y="603" width="258" height="156" rx="12" fill="#E6EDF5"/>
+<rect x="46" y="600" width="260" height="156" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="47" y="601" width="258" height="64" rx="11" fill="#F0EBFA"/>
+<rect x="47" y="645" width="258" height="20" rx="0" fill="#F0EBFA"/>
+<rect x="47" y="617" width="4" height="33" rx="2" fill="#624596"/>
+<polyline points="47,665 305,665" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="629" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">cv_uploads</text>
+<text x="63" y="651" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#624596">CV tải lên</text>
+<text x="63" y="686" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">cv_id</text>
+<rect x="224" y="672" width="31" height="18" rx="4" fill="#F0EBFA"/>
+<text x="232" y="685" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#624596">PK</text>
+<polyline points="62,694 290,694" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="712" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">seeker_id</text>
+<rect x="224" y="698" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="229" y="711" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<polyline points="62,720 290,720" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="738" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">file_path</text>
+<rect x="401" y="583" width="258" height="130" rx="12" fill="#E6EDF5"/>
+<rect x="400" y="580" width="260" height="130" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="401" y="581" width="258" height="64" rx="11" fill="#E4F3F0"/>
+<rect x="401" y="625" width="258" height="20" rx="0" fill="#E4F3F0"/>
+<rect x="401" y="597" width="4" height="33" rx="2" fill="#196453"/>
+<polyline points="401,645 659,645" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="417" y="609" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">industry</text>
+<text x="417" y="631" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#196453">Ngành hoạt động</text>
+<text x="417" y="666" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">industry_id</text>
+<rect x="578" y="652" width="31" height="18" rx="4" fill="#E4F3F0"/>
+<text x="586" y="665" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#196453">PK</text>
+<polyline points="416,674 644,674" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="417" y="692" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">name_industry</text>
+<rect x="755" y="695" width="258" height="260" rx="12" fill="#E6EDF5"/>
+<rect x="754" y="692" width="260" height="260" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="755" y="693" width="258" height="64" rx="11" fill="#F0EBFA"/>
+<rect x="755" y="737" width="258" height="20" rx="0" fill="#F0EBFA"/>
+<rect x="755" y="709" width="4" height="33" rx="2" fill="#624596"/>
+<polyline points="755,757 1013,757" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="721" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">applications</text>
+<text x="771" y="743" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#624596">Đơn ứng tuyển</text>
+<text x="771" y="778" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">application_id</text>
+<rect x="932" y="764" width="31" height="18" rx="4" fill="#F0EBFA"/>
+<text x="940" y="777" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#624596">PK</text>
+<polyline points="770,786 998,786" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="804" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">job_id</text>
+<rect x="932" y="790" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="937" y="803" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<polyline points="770,812 998,812" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="830" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">seeker_id</text>
+<rect x="932" y="816" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="937" y="829" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<polyline points="770,838 998,838" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="856" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">resume_id</text>
+<rect x="932" y="842" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="937" y="855" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<polyline points="770,864 998,864" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="882" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">cv_id</text>
+<rect x="932" y="868" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="937" y="881" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<polyline points="770,890 998,890" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="908" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">status</text>
+<polyline points="770,916 998,916" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="771" y="934" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">applied_at</text>
+<rect x="1109" y="655" width="258" height="130" rx="12" fill="#E6EDF5"/>
+<rect x="1108" y="652" width="260" height="130" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="1109" y="653" width="258" height="64" rx="11" fill="#E4F3F0"/>
+<rect x="1109" y="697" width="258" height="20" rx="0" fill="#E4F3F0"/>
+<rect x="1109" y="669" width="4" height="33" rx="2" fill="#196453"/>
+<polyline points="1109,717 1367,717" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="1125" y="681" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">job_post_categories</text>
+<text x="1125" y="703" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#196453">Danh mục gắn với tin</text>
+<text x="1125" y="738" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">job_id</text>
+<rect x="1286" y="724" width="31" height="18" rx="4" fill="#E4F3F0"/>
+<text x="1294" y="737" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#196453">PK</text>
+<rect x="1320" y="724" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="1325" y="737" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<polyline points="1124,746 1352,746" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="1125" y="764" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">category_id</text>
+<rect x="1286" y="750" width="31" height="18" rx="4" fill="#E4F3F0"/>
+<text x="1294" y="763" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#196453">PK</text>
+<rect x="1320" y="750" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="1325" y="763" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<rect x="47" y="801" width="258" height="156" rx="12" fill="#E6EDF5"/>
+<rect x="46" y="798" width="260" height="156" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<rect x="47" y="799" width="258" height="64" rx="11" fill="#F0EBFA"/>
+<rect x="47" y="843" width="258" height="20" rx="0" fill="#F0EBFA"/>
+<rect x="47" y="815" width="4" height="33" rx="2" fill="#624596"/>
+<polyline points="47,863 305,863" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="827" font-family="Consolas, monospace" font-size="21" font-weight="700" fill="#16263A">resumes</text>
+<text x="63" y="849" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#624596">Hồ sơ tạo trên hệ thống</text>
+<text x="63" y="884" font-family="Consolas, monospace" font-size="17" font-weight="700" fill="#16263A">resume_id</text>
+<rect x="224" y="870" width="31" height="18" rx="4" fill="#F0EBFA"/>
+<text x="232" y="883" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#624596">PK</text>
+<polyline points="62,892 290,892" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="910" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">seeker_id</text>
+<rect x="224" y="896" width="31" height="18" rx="4" fill="#EEF2F6"/>
+<text x="229" y="909" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#576B81">REF</text>
+<polyline points="62,918 290,918" fill="none" stroke="#DEE6EF" stroke-width="1" stroke-linejoin="round"/>
+<text x="63" y="936" font-family="Consolas, monospace" font-size="17" font-weight="400" fill="#16263A">title</text>
+<polyline points="311.0,216.0 311.0,228.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="321.0" cy="222.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="399.0,229.0 391.0,222.0 399.0,215.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="385.0" cy="222.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="665.0,216.0 665.0,228.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="673.0,216.0 673.0,228.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="753.0,229.0 745.0,222.0 753.0,215.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="739.0" cy="222.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="460.0,291.0 448.0,291.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="460.0,299.0 448.0,299.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="166.0,351.0 178.0,351.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="172.0" cy="341.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="536.0,291.0 524.0,291.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="536.0,299.0 524.0,299.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="524.0,351.0 536.0,351.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="530.0" cy="341.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="878.0,351.0 890.0,351.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="878.0,343.0 890.0,343.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="891.0,287.0 884.0,295.0 877.0,287.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="884.0" cy="301.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="524.0,575.0 536.0,575.0" fill="none" stroke="#304C6D" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="530.0" cy="565.0" r="3.65" fill="#F7F9FC" stroke="#304C6D" stroke-width="1.65"/>
+<polyline points="537.0,539.0 530.0,547.0 523.0,539.0" fill="none" stroke="#304C6D" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="530.0" cy="553.0" r="3.65" fill="#F7F9FC" stroke="#304C6D" stroke-width="1.65"/>
+<polyline points="665.0,434.0 665.0,446.0" fill="none" stroke="#304C6D" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="675.0" cy="440.0" r="3.65" fill="#F7F9FC" stroke="#304C6D" stroke-width="1.65"/>
+<polyline points="753.0,447.0 745.0,440.0 753.0,433.0" fill="none" stroke="#304C6D" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="739.0" cy="440.0" r="3.65" fill="#F7F9FC" stroke="#304C6D" stroke-width="1.65"/>
+<polyline points="1103.0,446.0 1103.0,434.0" fill="none" stroke="#304C6D" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="1093.0" cy="440.0" r="3.65" fill="#F7F9FC" stroke="#304C6D" stroke-width="1.65"/>
+<polyline points="1015.0,433.0 1023.0,440.0 1015.0,447.0" fill="none" stroke="#304C6D" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="1029.0" cy="440.0" r="3.65" fill="#F7F9FC" stroke="#304C6D" stroke-width="1.65"/>
+<polyline points="1019.0,499.0 1019.0,511.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="1027.0,499.0 1027.0,511.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="1107.0,735.0 1099.0,728.0 1107.0,721.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="1093.0" cy="728.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="1244.0,517.0 1232.0,517.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="1244.0,525.0 1232.0,525.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<polyline points="1231.0,651.0 1238.0,643.0 1245.0,651.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="1238.0" cy="637.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="890.0,569.0 878.0,569.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="884.0" cy="579.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="877.0,691.0 884.0,683.0 891.0,691.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="884.0" cy="677.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="311.0,462.0 311.0,474.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="321.0" cy="468.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="753.0,740.0 745.0,733.0 753.0,726.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="739.0" cy="733.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="178.0,543.0 166.0,543.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="172.0" cy="553.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="165.0,599.0 172.0,591.0 179.0,599.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="172.0" cy="585.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="41.0,451.0 41.0,439.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="31.0" cy="445.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="45.0,887.0 37.0,880.0 45.0,873.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="31.0" cy="880.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="311.0,673.0 311.0,685.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="321.0" cy="679.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="753.0,800.0 745.0,793.0 753.0,786.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="739.0" cy="793.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="311.0,874.0 311.0,886.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="321.0" cy="880.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<polyline points="753.0,887.0 745.0,880.0 753.0,873.0" fill="none" stroke="#576B81" stroke-width="1.65" stroke-linejoin="round"/>
+<circle cx="739.0" cy="880.0" r="3.65" fill="#F7F9FC" stroke="#576B81" stroke-width="1.65"/>
+<rect x="1108" y="130" width="260" height="156" rx="12" fill="#FFFFFF" stroke="#B9C6D5"/>
+<text x="1125" y="156" font-family="Segoe UI, sans-serif" font-size="17" font-weight="700" fill="#16263A">Chú giải</text>
+<text x="1125" y="181" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#485B70">PK  Khóa chính  ·  UQ  Duy nhất</text>
+<polyline points="1126,202 1158,202" fill="none" stroke="#304C6D" stroke-width="1.75" stroke-linejoin="round"/>
+<text x="1167" y="207" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#485B70">FK  Khóa ngoại</text>
+<polyline points="1126,228 1158,228" fill="none" stroke="#576B81" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<text x="1167" y="233" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#485B70">REF  Tham chiếu logic</text>
+<circle cx="1130" cy="253" r="3.65" fill="#FFFFFF" stroke="#576B81" stroke-width="1.65"/>
+<text x="1139" y="259" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#485B70">0</text>
+<polyline points="1176,247 1176,259" fill="none" stroke="#576B81" stroke-width="1.7" stroke-linejoin="round"/>
+<text x="1184" y="259" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#485B70">1</text>
+<polyline points="1229,247 1220,253 1229,259" fill="none" stroke="#576B81" stroke-width="1.7" stroke-linejoin="round"/>
+<text x="1237" y="259" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#485B70">Nhiều</text>
+<polyline points="46,971 1368,971" fill="none" stroke="#B9C6D5" stroke-width="1" stroke-linejoin="round"/>
+<rect x="46" y="986" width="14" height="14" rx="3" fill="#E9F1FD" stroke="#245391"/>
+<text x="69" y="998" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#485B70">Tài khoản</text>
+<rect x="202" y="986" width="14" height="14" rx="3" fill="#E4F3F0" stroke="#196453"/>
+<text x="225" y="998" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#485B70">Nhà tuyển dụng và tin đăng</text>
+<rect x="494" y="986" width="14" height="14" rx="3" fill="#F0EBFA" stroke="#624596"/>
+<text x="517" y="998" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#485B70">Ứng viên và hồ sơ</text>
+<text x="1045" y="998" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#485B70">Chỉ hiển thị các trường chính</text>
+</svg>

@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="780" viewBox="0 0 1160 780">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .frame { fill: #FFFFFF; stroke: #000000; stroke-width: 2; }
+      .header-bg { fill: #F3F4F6; stroke: #000000; stroke-width: 1.5; }
+      .divider { stroke: #000000; stroke-width: 1.5; }
+      .title-text { font-family: "Times New Roman", Times, serif; font-size: 19px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .lane-text { font-family: "Times New Roman", Times, serif; font-size: 16px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; rx: 8; ry: 8; }
+      .diamond { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; }
+      .node-text { font-family: "Times New Roman", Times, serif; font-size: 13.5px; fill: #000000; text-anchor: middle; }
+      .node-bold { font-family: "Times New Roman", Times, serif; font-size: 14px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .node-small { font-family: "Times New Roman", Times, serif; font-size: 12.5px; fill: #111827; text-anchor: middle; }
+      .guard { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .guard-left { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: start; }
+      .line { fill: none; stroke: #000000; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#000000" />
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1160" height="780" />
+  <rect class="frame" x="16" y="16" width="1128" height="748" />
+  <line class="divider" x1="16" y1="62" x2="1144" y2="62" />
+  <text class="title-text" x="580" y="45">BIỂU ĐỒ HOẠT ĐỘNG: CHỨC NĂNG TRẮC NGHIỆM VIỆC LÀM</text>
+
+  <rect class="header-bg" x="16" y="62" width="296" height="42" />
+  <rect class="header-bg" x="312" y="62" width="548" height="42" />
+  <rect class="header-bg" x="860" y="62" width="284" height="42" />
+  <text class="lane-text" x="164" y="88">Ứng viên (JobSeeker)</text>
+  <text class="lane-text" x="586" y="88">Hệ thống (Frontend, Backend &amp; CSDL)</text>
+  <text class="lane-text" x="1002" y="88">AI Gemini / Ngân hàng đề</text>
+  <line class="divider" x1="312" y1="62" x2="312" y2="764" />
+  <line class="divider" x1="860" y1="62" x2="860" y2="764" />
+
+  <!-- LANE 1 -->
+  <circle cx="176" cy="126" r="10" fill="#000000" />
+  <line class="line" x1="176" y1="136" x2="176" y2="152" marker-end="url(#arrow)" />
+
+  <rect class="box" x="62" y="152" width="228" height="42" />
+  <text class="node-bold" x="176" y="172">Mở Công cụ nghề nghiệp</text>
+  <text class="node-small" x="176" y="187">(Đã đăng nhập JobSeeker)</text>
+
+  <line class="line" x1="176" y1="194" x2="176" y2="210" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="176,210 274,242 176,274 78,242" />
+  <text class="node-text" x="176" y="238">Chọn loại</text>
+  <text class="node-text" x="176" y="254">trắc nghiệm?</text>
+
+  <line class="line" x1="176" y1="274" x2="176" y2="298" marker-end="url(#arrow)" />
+  <text class="guard-left" x="184" y="290">[Đánh giá năng lực]</text>
+
+  <rect class="box" x="62" y="298" width="228" height="54" />
+  <text class="node-bold" x="176" y="319">Thiết lập bài đánh giá</text>
+  <text class="node-small" x="176" y="336">18 chuyên môn, 6–20 câu, nguồn đề</text>
+
+  <rect class="box" x="62" y="378" width="228" height="54" />
+  <text class="node-bold" x="176" y="399">Làm bài &amp; Nộp bài thi</text>
+  <text class="node-small" x="176" y="416">90s/câu, đánh dấu &amp; nộp / hết giờ</text>
+
+  <polyline class="line" points="78,242 42,242 42,506 62,506" marker-end="url(#arrow)" />
+  <text class="guard" x="31" y="374" transform="rotate(-90 31 374)">[Định hướng AI Coach]</text>
+
+  <rect class="box" x="62" y="478" width="228" height="56" />
+  <text class="node-bold" x="176" y="499">Trả lời 12 câu hướng nghiệp</text>
+  <text class="node-small" x="176" y="516">Chọn gợi ý hoặc nhập tự do (RIASEC)</text>
+
+  <rect class="box" x="62" y="636" width="228" height="58" />
+  <text class="node-bold" x="176" y="657">Xem báo cáo &amp; việc làm gợi ý</text>
+  <text class="node-small" x="176" y="674">Điểm kỹ năng / RIASEC, lộ trình</text>
+  <text class="node-small" x="176" y="688">&amp; chọn việc làm phù hợp để ứng tuyển</text>
+
+  <line class="line" x1="176" y1="694" x2="176" y2="714" marker-end="url(#arrow)" />
+  <circle cx="176" cy="730" r="13.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+  <circle cx="176" cy="730" r="8.5" fill="#000000" />
+
+  <!-- LANE 2 -->
+  <line class="line" x1="290" y1="325" x2="378" y2="325" marker-end="url(#arrow)" />
+  <rect class="box" x="378" y="300" width="416" height="50" />
+  <text class="node-bold" x="586" y="321">Sinh đề 3 nhóm năng lực &amp; bật đếm ngược</text>
+  <text class="node-small" x="586" y="339">Lý thuyết · Thực chiến · Tình huống (tự dự phòng khi AI lỗi)</text>
+
+  <line class="line" x1="378" y1="405" x2="290" y2="405" marker-end="url(#arrow)" />
+  <rect class="box" x="378" y="380" width="416" height="50" />
+  <text class="node-bold" x="586" y="401">Hiển thị đề thi &amp; tiếp nhận bài nộp</text>
+  <text class="node-small" x="586" y="419">Gửi toàn bộ đáp án để chấm điểm &amp; phân tích năng lực</text>
+
+  <polyline class="line" points="176,432 176,452 586,452 586,430" marker-end="url(#arrow)" />
+  <text class="guard" x="380" y="446">[Nộp bài / Hết giờ]</text>
+
+  <line class="line" x1="290" y1="506" x2="378" y2="506" marker-end="url(#arrow)" />
+  <rect class="box" x="378" y="480" width="416" height="52" />
+  <text class="node-bold" x="586" y="501">Điều phối AI Career Coach (12 bước)</text>
+  <text class="node-small" x="586" y="519">Gửi câu trả lời &amp; tổng hợp phân tích hồ sơ tính cách RIASEC</text>
+
+  <rect class="box" x="378" y="556" width="416" height="54" />
+  <text class="node-bold" x="586" y="577">Đối chiếu việc làm &amp; lưu lịch sử (CSDL)</text>
+  <text class="node-small" x="586" y="595">GET /api/jobs/matching &amp; PUT /api/career-results/{id}</text>
+
+  <line class="line" x1="586" y1="610" x2="586" y2="638" marker-end="url(#arrow)" />
+
+  <rect class="box" x="378" y="638" width="416" height="54" />
+  <text class="node-bold" x="586" y="659">Hiển thị Báo cáo năng lực &amp; Lộ trình nghề nghiệp</text>
+  <text class="node-small" x="586" y="677">Biểu đồ điểm, giải thích đáp án &amp; danh sách việc đang tuyển</text>
+
+  <line class="line" x1="378" y1="665" x2="290" y2="665" marker-end="url(#arrow)" />
+
+  <!-- LANE 3 -->
+  <line class="line" x1="794" y1="325" x2="880" y2="325" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="300" width="244" height="50" />
+  <text class="node-bold" x="1002" y="321">Sinh bộ đề trắc nghiệm</text>
+  <text class="node-small" x="1002" y="339">Ngân hàng 360 câu / Gemini AI</text>
+  <polyline class="line" points="1002,350 1002,366 586,366 586,380" marker-end="url(#arrow)" />
+
+  <line class="line" x1="794" y1="405" x2="880" y2="405" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="380" width="244" height="50" />
+  <text class="node-bold" x="1002" y="401">Chấm điểm năng lực (AI)</text>
+  <text class="node-small" x="1002" y="419">Tính điểm, giải thích &amp; lộ trình</text>
+
+  <line class="line" x1="794" y1="506" x2="880" y2="506" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="480" width="244" height="52" />
+  <text class="node-bold" x="1002" y="501">Phân tích RIASEC (AI)</text>
+  <text class="node-small" x="1002" y="519">Xác định sở trường &amp; nghề phù hợp</text>
+
+  <polyline class="line" points="1124,405 1134,405 1134,583 1002,583" />
+  <polyline class="line" points="1002,532 1002,583 794,583" marker-end="url(#arrow)" />
+</svg>

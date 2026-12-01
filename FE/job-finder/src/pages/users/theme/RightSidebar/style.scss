@@ -1,3 +1,5 @@
+@use "../../../../style/page/theme" as theme;
+
 .right-sidebar {
     position: fixed;
     right: 20px;
@@ -6,110 +8,69 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
-}
+    gap: 16px;
 
-.icon-group {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
+    .icon-group, .bottom-group {
+        display: grid;
+        justify-items: center;
+        gap: 10px;
+    }
 
-.icon-item {
-    background: #fff;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-    cursor: pointer;
-    transition: all 0.3s ease;
-    position: relative;
-    
-    svg {
-        color: #00b14f;
-        font-size: 20px;
-    }
-    
-    &:hover {
-        box-shadow: 0 3px 10px rgba(0, 177, 79, 0.25);
-        transform: translateY(-2px);
-    }
-    
-    // Badge cho số thông báo
-    &::after {
-        content: attr(data-badge);
-        position: absolute;
-        top: -4px;
-        right: -4px;
-        background: #00b14f;
-        color: white;
-        font-size: 10px;
-        font-weight: 600;
-        width: 18px;
-        height: 18px;
-        border-radius: 50%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        border: 2px solid white;
-    }
-    
-    &:not([data-badge])::after {
-        display: none;
-    }
-}
-
-.bottom-group {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 6px;
-}
-
-.text-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    
-    .icon-wrapper {
-        background: #fff;
+    .icon-item, .icon-wrapper {
+        position: relative;
         width: 42px;
         height: 42px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #dedff4;
         border-radius: 50%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-        transition: all 0.3s ease;
-        
-        svg {
-            color: #00b14f;
-            font-size: 20px;
-        }
+        background: white;
+        color: theme.$primary-hover;
+        box-shadow: 0 2px 7px rgba(#37306a, .1);
+        transition: background .15s, border-color .15s, box-shadow .15s;
+        svg { width: 20px; height: 20px; }
     }
-    
-    .label {
-        font-size: 11px;
-        color: #00b14f;
-        font-weight: 500;
-        white-space: nowrap;
+
+    .text-item {
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        border: 0;
+        background: transparent;
+        color: theme.$primary-hover;
+        font-weight: 600;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .icon-item:hover, .text-item:hover .icon-wrapper {
+        background: theme.$primary-light;
+        border-color: #acaaf4;
+        box-shadow: 0 3px 10px rgba(theme.$primary-hover, .18);
+    }
+
+    .icon-item:is(:active, [aria-current="page"]),
+    .text-item:is(:active, [aria-expanded="true"]) .icon-wrapper {
+        background: theme.$primary-hover;
+        border-color: theme.$primary-hover;
+        color: white;
+    }
+
+    :is(a, button):focus-visible { outline: 2px solid theme.$primary-hover; outline-offset: 3px; }
+
+    .favorite-count {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 18px;
+        padding: 0 4px;
+        border: 2px solid white;
+        border-radius: theme.$radius-full;
+        background: theme.$primary-hover;
+        color: white;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 15px;
         text-align: center;
-    }
-    
-    &:hover {
-        .icon-wrapper {
-            box-shadow: 0 3px 10px rgba(0, 177, 79, 0.25);
-            transform: translateY(-2px);
-        }
-        
-        .label {
-            color: #008a3d;
-        }
     }
 }

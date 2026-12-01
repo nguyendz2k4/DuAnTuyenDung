@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="780" viewBox="0 0 1160 780">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .frame { fill: #FFFFFF; stroke: #000000; stroke-width: 2; }
+      .header-bg { fill: #F3F4F6; stroke: #000000; stroke-width: 1.5; }
+      .divider { stroke: #000000; stroke-width: 1.5; }
+      .title-text { font-family: "Times New Roman", Times, serif; font-size: 19px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .lane-text { font-family: "Times New Roman", Times, serif; font-size: 16px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; rx: 8; ry: 8; }
+      .error-box { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; stroke-dasharray: 5, 3; rx: 8; ry: 8; }
+      .diamond { fill: #FFFFFF; stroke: #000000; stroke-width: 1.5; }
+      .node-text { font-family: "Times New Roman", Times, serif; font-size: 13.5px; fill: #000000; text-anchor: middle; }
+      .node-bold { font-family: "Times New Roman", Times, serif; font-size: 14px; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .node-small { font-family: "Times New Roman", Times, serif; font-size: 12.5px; fill: #111827; text-anchor: middle; }
+      .guard { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: middle; }
+      .guard-left { font-family: "Times New Roman", Times, serif; font-size: 12.5px; font-style: italic; font-weight: 700; fill: #000000; text-anchor: start; }
+      .line { fill: none; stroke: #000000; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#000000" />
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1160" height="780" />
+  <rect class="frame" x="16" y="16" width="1128" height="748" />
+  <line class="divider" x1="16" y1="62" x2="1144" y2="62" />
+  <text class="title-text" x="580" y="45">BIỂU ĐỒ HOẠT ĐỘNG: CHỨC NĂNG QUẢN LÝ TÀI KHOẢN</text>
+
+  <rect class="header-bg" x="16" y="62" width="296" height="42" />
+  <rect class="header-bg" x="312" y="62" width="548" height="42" />
+  <rect class="header-bg" x="860" y="62" width="284" height="42" />
+  <text class="lane-text" x="164" y="88">Quản trị viên / Hỗ trợ</text>
+  <text class="lane-text" x="586" y="88">Hệ thống (Frontend &amp; Backend)</text>
+  <text class="lane-text" x="1002" y="88">Cơ sở dữ liệu (SQL Server)</text>
+  <line class="divider" x1="312" y1="62" x2="312" y2="764" />
+  <line class="divider" x1="860" y1="62" x2="860" y2="764" />
+
+  <!-- LANE 1 -->
+  <circle cx="176" cy="124" r="10" fill="#000000" />
+  <line class="line" x1="176" y1="134" x2="176" y2="150" marker-end="url(#arrow)" />
+
+  <rect class="box" x="62" y="150" width="228" height="52" />
+  <text class="node-bold" x="176" y="171">Mở Quản lý tài khoản &amp; lọc</text>
+  <text class="node-small" x="176" y="189">Tìm tên/email, lọc vai trò, hiện TK xóa</text>
+
+  <line class="line" x1="176" y1="202" x2="176" y2="232" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="176,232 276,266 176,300 76,266" />
+  <text class="node-text" x="176" y="262">Chọn nghiệp vụ</text>
+  <text class="node-text" x="176" y="278">tài khoản?</text>
+
+  <!-- Branch 1: Duyệt / Từ chối NTD (Admin & Support) -->
+  <line class="line" x1="276" y1="266" x2="394" y2="266" marker-end="url(#arrow)" />
+  <text class="guard" x="353" y="250">[Duyệt / Từ</text>
+  <text class="guard" x="353" y="280">chối NTD]</text>
+
+  <!-- Branch 2: Tạo TK nội bộ (Admin) -->
+  <line class="line" x1="176" y1="300" x2="176" y2="336" marker-end="url(#arrow)" />
+  <text class="guard-left" x="184" y="322">[Tạo TK nội bộ]</text>
+
+  <rect class="box" x="62" y="336" width="228" height="52" />
+  <text class="node-bold" x="176" y="357">Tạo TK Admin / Support</text>
+  <text class="node-small" x="176" y="375">(Chỉ Admin) Nhập tên, email, mật khẩu</text>
+
+  <!-- Error box -->
+  <rect class="error-box" x="68" y="421" width="222" height="58" />
+  <text class="node-bold" x="179" y="441">Hiển thị thông báo lỗi</text>
+  <text class="node-small" x="179" y="458">Trùng Email, không đủ quyền Admin</text>
+  <text class="node-small" x="179" y="473">hoặc không thể tự xóa / xóa Admin</text>
+  <polyline class="line" points="68,450 54,450 54,362 62,362" marker-end="url(#arrow)" />
+
+  <!-- Branch 3: Xóa mềm / Khôi phục via clean outer left channel x=38 -->
+  <polyline class="line" points="76,266 38,266 38,540 62,540" marker-end="url(#arrow)" />
+  <text class="guard" x="28" y="403" transform="rotate(-90 28 403)">[Xóa / Khôi phục]</text>
+
+  <rect class="box" x="62" y="514" width="228" height="52" />
+  <text class="node-bold" x="176" y="535">Xóa mềm / Khôi phục TK</text>
+  <text class="node-small" x="176" y="553">(Chỉ Admin) Xác nhận khóa hoặc mở</text>
+
+  <!-- Result -->
+  <rect class="box" x="62" y="638" width="228" height="48" />
+  <text class="node-bold" x="176" y="659">Xem danh sách đã cập nhật</text>
+  <text class="node-small" x="176" y="677">Vai trò, trạng thái &amp; duyệt NTD mới</text>
+
+  <line class="line" x1="176" y1="686" x2="176" y2="714" marker-end="url(#arrow)" />
+  <circle cx="176" cy="730" r="13.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.8" />
+  <circle cx="176" cy="730" r="8.5" fill="#000000" />
+
+  <!-- LANE 2 -->
+  <line class="line" x1="290" y1="176" x2="380" y2="176" marker-end="url(#arrow)" />
+  <rect class="box" x="380" y="150" width="414" height="52" />
+  <text class="node-bold" x="587" y="171">Tải danh sách tài khoản (GET /api/admin/users)</text>
+  <text class="node-small" x="587" y="189">Xác thực Admin / Support &amp; trả về thông tin vai trò, NTD</text>
+
+  <rect class="box" x="394" y="238" width="400" height="56" />
+  <text class="node-bold" x="594" y="259">Xử lý xét duyệt Nhà tuyển dụng (Admin &amp; Support)</text>
+  <text class="node-small" x="594" y="277">Cập nhật Employers (approved/rejected), đổi role &amp; thông báo</text>
+
+  <!-- D_Create -->
+  <line class="line" x1="290" y1="362" x2="468" y2="362" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="587,328 706,362 587,396 468,362" />
+  <text class="node-text" x="587" y="358">Đủ quyền Admin &amp;</text>
+  <text class="node-text" x="587" y="374">Email chưa tồn tại?</text>
+
+  <polyline class="line" points="587,396 587,412 344,412 344,451 290,451" marker-end="url(#arrow)" />
+  <text class="guard" x="456" y="407">[Không hợp lệ]</text>
+
+  <!-- D_Delete -->
+  <line class="line" x1="290" y1="540" x2="468" y2="540" marker-end="url(#arrow)" />
+  <polygon class="diamond" points="587,504 706,540 587,576 468,540" />
+  <text class="node-text" x="587" y="536">Hợp lệ (không tự xóa</text>
+  <text class="node-text" x="587" y="552">&amp; không xóa Admin)?</text>
+
+  <polyline class="line" points="587,504 587,486 344,486 344,451" />
+  <text class="guard" x="456" y="481">[Từ chối]</text>
+
+  <!-- S_Done -->
+  <rect class="box" x="380" y="636" width="414" height="52" />
+  <text class="node-bold" x="587" y="657">Cập nhật giao diện &amp; thông báo thành công</text>
+  <text class="node-small" x="587" y="675">Làm mới bảng tài khoản theo bộ lọc hiện tại</text>
+  <line class="line" x1="380" y1="662" x2="290" y2="662" marker-end="url(#arrow)" />
+
+  <!-- LANE 3 -->
+  <line class="line" x1="794" y1="176" x2="880" y2="176" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="148" width="244" height="56" />
+  <text class="node-bold" x="1002" y="170">Truy vấn danh sách TK</text>
+  <text class="node-small" x="1002" y="188">Users + AspNetUsers + Roles + NTD</text>
+
+  <line class="line" x1="794" y1="266" x2="880" y2="266" marker-end="url(#arrow)" />
+  <rect class="box" x="880" y="238" width="244" height="56" />
+  <text class="node-bold" x="1002" y="260">Cập nhật Employers &amp; Roles</text>
+  <text class="node-small" x="1002" y="278">Đổi ApprovalStatus &amp; Notifications</text>
+
+  <line class="line" x1="706" y1="362" x2="880" y2="362" marker-end="url(#arrow)" />
+  <text class="guard" x="794" y="354">[Hợp lệ]</text>
+  <rect class="box" x="880" y="334" width="244" height="56" />
+  <text class="node-bold" x="1002" y="356">Transaction tạo tài khoản</text>
+  <text class="node-small" x="1002" y="374">AspNetUsers, Roles, Users, Profile</text>
+
+  <line class="line" x1="706" y1="540" x2="880" y2="540" marker-end="url(#arrow)" />
+  <text class="guard" x="794" y="532">[Hợp lệ]</text>
+  <rect class="box" x="880" y="510" width="244" height="60" />
+  <text class="node-bold" x="1002" y="532">Cập nhật Users.Status</text>
+  <text class="node-small" x="1002" y="549">Status = -1 (đóng JobPosts liên quan)</text>
+  <text class="node-small" x="1002" y="564">hoặc khôi phục Status = 1</text>
+
+  <!-- Merge all DB updates right edge x=1134 -> S_Done -->
+  <polyline class="line" points="1124,266 1134,266 1134,662 794,662" marker-end="url(#arrow)" />
+  <line class="line" x1="1124" y1="362" x2="1134" y2="362" />
+  <line class="line" x1="1124" y1="540" x2="1134" y2="540" />
+</svg>

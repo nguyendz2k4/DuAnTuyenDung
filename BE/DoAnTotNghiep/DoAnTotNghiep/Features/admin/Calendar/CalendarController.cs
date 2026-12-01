@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DoAnTotNghiep.Features.admin.Calendar;
 
-[ApiController, Authorize(Roles = "Admin,Employer")]
+[ApiController, Authorize(Roles = "Admin,Employer,Support")]
 [Route("api/admin/calendar")]
 public class CalendarController : ControllerBase
 {

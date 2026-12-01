@@ -118,7 +118,7 @@ public class EmployerService : IEmployerService
         var now = DateTime.Now;
         var activePaidTx = await _context.Transactions.AsNoTracking()
             .Include(t => t.ServicePackage)
-            .Where(t => t.UserId == e.UserId && t.Status == "completed" && t.Amount > 0 && t.ServicePackage != null && t.CreatedAt.HasValue && t.CreatedAt.Value.AddDays(t.ServicePackage.DurationDays ?? 0) >= now)
+            .Where(t => t.UserId == e.UserId && t.Status == "completed" && !t.SubscriptionEnded && t.Amount > 0 && t.ServicePackage != null && t.CreatedAt.HasValue && t.CreatedAt.Value.AddDays(t.ServicePackage.DurationDays ?? 0) >= now)
             .OrderByDescending(t => t.Amount)
             .ThenByDescending(t => t.CreatedAt)
             .FirstOrDefaultAsync();
@@ -600,23 +600,22 @@ public class EmployerService : IEmployerService
     public async Task<object> SubmitContactInquiryAsync(EmployerContactInquiryDTO model)
     {
         var adminUserIds = await ResolveAdminUserIdsAsync();
-        if (adminUserIds.Count > 0)
+        if (adminUserIds.Count == 0) return new { success = false, message = "Chưa có quản trị viên tiếp nhận yêu cầu." };
+
+        foreach (var adminUserId in adminUserIds)
         {
-            foreach (var adminUserId in adminUserIds)
+            _context.Notifications.Add(new Notification
             {
-                _context.Notifications.Add(new Notification
-                {
-                    UserId = adminUserId,
-                    Type = "employer_inquiry",
-                    Title = $"Tư vấn NTD: {model.FullName.Trim()}",
-                    Content = $"Họ tên: {model.FullName.Trim()} | Email: {model.Email.Trim()} | SĐT: {model.Phone.Trim()} | Tỉnh/TP: {model.Province.Trim()} | Nhu cầu: {model.InquiryType.Trim()}" +
-                              (string.IsNullOrWhiteSpace(model.Note) ? "" : $" | Ghi chú: {model.Note.Trim()}"),
-                    IsRead = 0,
-                    CreatedAt = DateTime.Now
-                });
-            }
-            await _context.SaveChangesAsync();
+                UserId = adminUserId,
+                Type = "employer_inquiry",
+                Title = $"Tư vấn NTD: {model.FullName.Trim()}",
+                Content = $"Họ tên: {model.FullName.Trim()} | Email: {model.Email.Trim()} | SĐT: {model.Phone.Trim()} | Tỉnh/TP: {model.Province.Trim()} | Nhu cầu: {model.InquiryType.Trim()}" +
+                          (string.IsNullOrWhiteSpace(model.Note) ? "" : $" | Ghi chú: {model.Note.Trim()}"),
+                IsRead = 0,
+                CreatedAt = DateTime.Now
+            });
         }
+        await _context.SaveChangesAsync();
 
         return new { success = true, message = "Đã gửi yêu cầu tư vấn thành công. Đội ngũ hỗ trợ sẽ liên hệ với bạn sớm nhất!" };
     }
@@ -655,19 +654,6 @@ public class EmployerService : IEmployerService
                                   join r in _context.Roles.AsNoTracking() on ur.RoleId equals r.Id
                                   where u.Status == 1 && r.Name == "Admin"
                                   select u.UserId).Distinct().ToListAsync();
-
-        if (adminUserIds.Count == 0)
-        {
-            var fallbackAdmin = await _context.DomainUsers.AsNoTracking()
-                .Where(u => u.Status == 1)
-                .OrderBy(u => u.UserId)
-                .FirstOrDefaultAsync()
-                ?? await _context.DomainUsers.AsNoTracking().OrderBy(u => u.UserId).FirstOrDefaultAsync();
-            if (fallbackAdmin != null)
-            {
-                adminUserIds.Add(fallbackAdmin.UserId);
-            }
-        }
 
         return adminUserIds;
     }
