@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xử lý và chấm điểm CV sàng lọc | TuyenDung</title>
+<style>
+:root{color-scheme:light;--page:#edf1f4;--panel:#fff;--canvas:#f7fafc;--fill:#eaf1f6;--ink:#172a3d;--muted:#4e657a;--border:#c8d6e1;--dot:#bacddd;--edge:#647c90;--brand:#0a665a;--green:#ddf4eb;--blue:#24598a;--pale:#eff6ff;--gold:#79500d;--sand:#fff1d2;--red:#a03349;--pink:#fff0f1;--shadow:0 10px 28px #1b354a10}
+[data-theme=dark]{color-scheme:dark;--page:#101925;--panel:#172536;--canvas:#111f2e;--fill:#203248;--ink:#ecf4fa;--muted:#acc0d2;--border:#425773;--dot:#425975;--edge:#8da8c0;--brand:#7ee3c1;--green:#173e36;--blue:#a9d1ff;--pale:#1d354f;--gold:#ffd184;--sand:#42331b;--red:#ffb0bd;--pink:#442738;--shadow:0 10px 28px #0003}
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,sans-serif}
+a{color:var(--brand);text-underline-offset:.2em}
+[hidden]{display:none!important}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2rem,4.2vw,3.5rem);line-height:1.11;letter-spacing:-.046em}
+h2{font-size:1.25rem;line-height:1.3;letter-spacing:-.018em}
+h3{font-size:1rem;line-height:1.4}
+code,.mono{font-family:"Cascadia Code",Consolas,monospace;overflow-wrap:anywhere}
+.wrap{width:min(1500px,calc(100% - 64px));margin-inline:auto}
+.top{background:var(--panel);border-bottom:1px solid var(--border)}
+.top-inner,.brand{display:flex;align-items:center;gap:9px}
+.top-inner{justify-content:space-between;min-height:59px}
+.brand{color:var(--ink);text-decoration:none;font-weight:740}
+.brand:hover{color:var(--brand)}
+.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--brand);background:var(--green)}
+.brand small{color:var(--muted);font-weight:400}
+.icon{width:16px;height:16px;display:inline-block;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;fill:none;vertical-align:-.18em;flex:none}
+.hero{padding:24px 0 17px}
+.home-hero{padding:36px 0 18px}
+.back{font-weight:660;font-size:.84rem;text-decoration:none;display:inline-block;margin-bottom:12px}
+.back:hover{text-decoration:underline}
+.eyebrow{color:var(--brand);font:680 .73rem/1.45 Consolas,monospace;letter-spacing:.07em;text-transform:uppercase;margin-bottom:5px}
+.lead{color:var(--muted);margin-top:8px;max-width:82ch}
+.endpoints{display:flex;flex-wrap:wrap;gap:4px;padding:0;list-style:none;margin:12px 0 0}
+.endpoints code{display:block;font-size:.75rem;background:var(--panel);color:var(--blue);border:1px solid var(--border);padding:3px 7px;border-radius:5px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,295px);gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:13px;min-width:0;box-shadow:var(--shadow)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:10px 12px;border-bottom:1px solid var(--border)}
+.cluster{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.btn{color:var(--ink);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:5px 9px;font-size:.81rem;min-height:32px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--fill)}
+.btn[aria-pressed=true]{border-color:var(--brand);background:var(--green);color:var(--brand);font-weight:650}
+.btn:disabled{opacity:.5;cursor:default}
+.canvas{max-height:70vh;min-height:240px;overflow:auto;background:var(--canvas);overscroll-behavior:contain;scrollbar-color:var(--edge) var(--canvas)}
+.canvas.drag{user-select:none;cursor:grabbing}
+.graph{display:block;height:auto;max-width:none;margin-inline:auto}
+.wire{fill:none;stroke:var(--edge);stroke-width:1.45;transition:opacity .18s,stroke .18s}
+.wire.loop{stroke-dasharray:5 4}
+.wire.active{stroke:var(--brand);stroke-width:2.15}
+.edge-label{fill:var(--muted);font-size:11px;font-weight:650;paint-order:stroke fill;stroke:var(--canvas);stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+.start,.success{--color:var(--brand);--node:var(--green)}
+.step{--color:var(--blue);--node:var(--pale)}
+.decision{--color:var(--gold);--node:var(--sand)}
+.error{--color:var(--red);--node:var(--pink)}
+.vertex{cursor:pointer;transition:opacity .18s}
+.vertex .shape{fill:var(--node);stroke:var(--color);stroke-opacity:.64;stroke-width:1.15}
+.vertex:hover .shape,.vertex:focus-visible .shape,.vertex[aria-pressed=true] .shape{stroke-width:2;stroke-opacity:1}
+.vertex:focus-visible{outline:none}
+.node-dot,.node-type{fill:var(--color)}
+.node-type{font-size:9.5px;font-weight:720;letter-spacing:.07em}
+.node-title{fill:var(--ink);font-size:14px;font-weight:660}
+.graph .dim{opacity:.25}
+.legend{display:flex;flex-wrap:wrap;gap:6px 13px;padding:9px 12px;border-top:1px solid var(--border);font-size:.74rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i,.chip{background:var(--node);color:var(--color);border:1px solid var(--color)}
+.legend i{width:8px;height:8px;border-radius:50%}
+.legend .decision i{border-radius:0;transform:rotate(45deg)}
+.chip{display:inline-flex;align-items:center;border-radius:12px;padding:2px 6px;font-size:.68rem;font-weight:700}
+.side{padding:15px;position:sticky;top:11px}
+.side h2{margin:5px 0}
+.side p{color:var(--muted);overflow-wrap:anywhere}
+.side-section{margin-top:15px}
+.side ul{list-style:none;display:grid;gap:5px;padding:0;margin:6px 0 0}
+.source{font-size:.77rem;text-decoration:none}
+.source:hover,.next:hover{text-decoration:underline}
+.next{color:var(--brand);font-size:.83rem;text-align:left;background:none;border:0;padding:0}
+.next:hover{color:var(--ink)}
+.steps{padding:10px;list-style:none;margin:0;display:grid;gap:5px;max-height:70vh;overflow:auto}
+.steps button{width:100%;display:grid;grid-template-columns:3ch 1fr;gap:7px;text-align:left;padding:7px;background:var(--canvas);color:var(--ink);border:1px solid var(--border);border-radius:7px;font-size:.84rem}
+.steps button[aria-pressed=true],.steps button:hover{background:var(--green);border-color:var(--brand)}
+.steps .chip{margin-right:5px;border-color:transparent}
+.note,footer{font-size:.78rem;color:var(--muted)}
+.note{margin-top:10px}
+footer{margin-top:24px;border-top:1px solid var(--border);padding:13px 0 20px}
+.search{display:flex;flex-wrap:wrap;align-items:end;gap:9px 15px;margin:5px 0 12px}
+.search-field{min-width:0;flex:0 1 380px}
+.search label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+.search input{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--border);border-radius:7px;padding:8px}
+.group{margin-top:18px}
+.group h2{margin-bottom:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr));gap:8px}
+.card{display:block;background:var(--panel);color:var(--ink);text-decoration:none;border:1px solid var(--border);border-radius:9px;padding:11px 13px}
+.card:hover{border-color:var(--brand);box-shadow:var(--shadow)}
+.card h3{display:flex;align-items:start;justify-content:space-between;gap:5px}
+.card .icon{color:var(--brand)}
+.card p{font-size:.82rem;color:var(--muted);margin-top:4px}
+@media(max-width:930px){.wrap{width:calc(100% - 38px)}.layout{grid-template-columns:minmax(0,1fr) minmax(215px,248px)}}
+@media(max-width:700px){.wrap{width:calc(100% - 24px)}.layout{grid-template-columns:1fr}.side{position:static}.top-inner{min-height:52px}.brand small{display:none}.hero{padding:16px 0 12px}.home-hero{padding:24px 0 15px}.toolbar{flex-wrap:wrap}.canvas,.steps{max-height:59vh}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap top-inner"><a href="index.html" class="brand"><span class="mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="5" rx="1"/><path d="M12 7v5m-7 4v-4h14v4"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/></svg></span>TuyenDung <small>/ Quy trình nghiệp vụ</small></a>
+<button class="btn" type="button" id="theme"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15a8 8 0 0 1-10-10 8.6 8.6 0 1 0 10 10z"/></svg><span>Giao diện tối</span></button></div></header>
+<main class="wrap">
+<section class="hero">
+  <a class="back" href="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg> Tất cả quy trình</a>
+  <p class="eyebrow">Tuyển dụng</p>
+  <h1>Xử lý và chấm điểm CV sàng lọc</h1>
+  <p class="lead">Worker lọc cứng, trích xuất văn bản khi cần, gọi đối chiếu AI và lưu kết quả theo lượt.</p>
+  <ul class="endpoints" aria-label="Điểm vào"><li><code>ScreeningWorker.ExecuteAsync</code></li><li><code>ScreeningProcessor.ProcessNext</code></li><li><code>POST /internal/applications/extract</code></li><li><code>POST /internal/applications/review</code></li></ul>
+</section>
+<div class="layout">
+  <section class="panel" aria-label="Sơ đồ và danh sách bước">
+    <div class="toolbar">
+      <div class="cluster" aria-label="Chế độ xem">
+        <button class="btn" id="show-diagram" type="button" aria-pressed="true">Sơ đồ</button>
+        <button class="btn" id="show-steps" type="button" aria-pressed="false">Danh sách bước</button>
+        <button class="btn" id="clear" type="button" disabled>Bỏ tô sáng</button>
+      </div>
+      <div class="cluster" id="zoom" aria-label="Thu phóng">
+        <button class="btn" id="zoom-out" type="button" aria-label="Thu nhỏ">−</button>
+        <button class="btn mono" id="zoom-value" type="button" aria-label="Về kích thước 100%">100%</button>
+        <button class="btn" id="zoom-in" type="button" aria-label="Phóng to">+</button>
+        <button class="btn" id="fit" type="button">Vừa chiều ngang</button>
+      </div>
+    </div>
+    <div class="canvas" id="canvas" tabindex="0" aria-label="Vùng cuộn sơ đồ"><svg class="graph" id="workflow-graph" width="1256" height="1075" viewBox="0 0 1256 1075" role="group" aria-label="Xử lý và chấm điểm CV sàng lọc"><defs><pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="var(--dot)"/></pattern><marker id="arrow" refX="8" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8Z" fill="var(--edge)"/></marker><marker id="arrow-active" refX="8" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8Z" fill="var(--brand)"/></marker></defs><rect width="1256" height="1075" fill="url(#dots)" opacity=".55"/><path class="wire" data-edge="0" d="M628 92 C628 121 628 130 628 159" marker-end="url(#arrow)"><title>Chuyển bước</title></path>
+<path class="wire" data-edge="1" d="M615.5 229 C615.5 258 500 267 500 296" marker-end="url(#arrow)"><title>Không</title></path>
+<path class="wire" data-edge="2" d="M640.5 229 C640.5 258 749 267 749 296" marker-end="url(#arrow)"><title>Có</title></path>
+<path class="wire" data-edge="3" d="M736.5 366 C736.5 395 500 404 500 433" marker-end="url(#arrow)"><title>Có</title></path>
+<path class="wire" data-edge="4" d="M761.5 366 C761.5 395 749 404 749 433" marker-end="url(#arrow)"><title>Không</title></path>
+<path class="wire" data-edge="5" d="M761.5 503 C761.5 532 756 543 756 572 L756 640 C756 669 877 680 877 709 L877 777 C877 806 1017.5 815 1017.5 844" marker-end="url(#arrow)"><title>Không</title></path>
+<path class="wire" data-edge="6" d="M736.5 503 C736.5 532 600 541 600 570" marker-end="url(#arrow)"><title>Có</title></path>
+<path class="wire" data-edge="7" d="M587.5 640 C587.5 669 472 678 472 707" marker-end="url(#arrow)"><title>Lọc cứng</title></path>
+<path class="wire" data-edge="8" d="M612.5 640 C612.5 669 721 678 721 707" marker-end="url(#arrow)"><title>Chấm</title></path>
+<path class="wire" data-edge="9" d="M459.5 777 C459.5 806 258 815 258 844" marker-end="url(#arrow)"><title>Lọc hoàn tất</title></path>
+<path class="wire" data-edge="10" d="M484.5 777 C484.5 806 501.5 815 501.5 844" marker-end="url(#arrow)"><title>Lỗi khi trích xuất</title></path>
+<path class="wire" data-edge="11" d="M233 914 C233 943 144 952 144 981" marker-end="url(#arrow)"><title>Có fail</title></path>
+<path class="wire" data-edge="12" d="M258 914 C258 943 386 952 386 981" marker-end="url(#arrow)"><title>Còn unknown</title></path>
+<path class="wire" data-edge="13" d="M283 914 C283 943 628 952 628 981" marker-end="url(#arrow)"><title>Tất cả pass</title></path>
+<path class="wire" data-edge="14" d="M721 777 C721 806 763 815 763 844" marker-end="url(#arrow)"><title>Đủ</title></path>
+<path class="wire" data-edge="15" d="M746 777 C746 806 992.5 815 992.5 844" marker-end="url(#arrow)"><title>Cần xem gốc</title></path>
+<path class="wire" data-edge="16" d="M696 777 C696 806 526.5 815 526.5 844" marker-end="url(#arrow)"><title>Lỗi</title></path>
+<path class="wire" data-edge="17" d="M501.5 914 C501.5 943 870 952 870 981" marker-end="url(#arrow)"><title>Retry hoặc tạm dừng</title></path>
+<path class="wire" data-edge="18" d="M526.5 914 C526.5 943 1112 952 1112 981" marker-end="url(#arrow)"><title>Lỗi cuối</title></path><text class="edge-label" text-anchor="middle" data-caption="1"><tspan x="557.75" y="251">Không</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="2"><tspan x="694.75" y="260">Có</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="3"><tspan x="618.25" y="388">Có</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="4"><tspan x="755.25" y="397">Không</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="5"><tspan x="758.75" y="525">Không</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="6"><tspan x="668.25" y="534">Có</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="7"><tspan x="529.75" y="662">Lọc cứng</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="8"><tspan x="666.75" y="671">Chấm</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="9"><tspan x="358.75" y="799">Lọc hoàn tất</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="10"><tspan x="493" y="808">Lỗi khi trích xuất</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="11"><tspan x="188.5" y="936">Có fail</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="12"><tspan x="322" y="945">Còn unknown</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="13"><tspan x="455.5" y="954">Tất cả pass</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="14"><tspan x="742" y="799">Đủ</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="15"><tspan x="869.25" y="808">Cần xem gốc</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="16"><tspan x="611.25" y="817">Lỗi</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="17"><tspan x="685.75" y="936">Retry hoặc tạm dừng</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="18"><tspan x="819.25" y="945">Lỗi cuối</tspan></text><g class="vertex start" data-id="s" transform="translate(526 24)" role="button" aria-pressed="false" tabindex="0" aria-label="Bắt đầu: Worker đọc hạng mục đến hạn"><title>Worker đọc hạng mục đến hạn</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">BẮT ĐẦU</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">Worker đọc hạng mục đến</tspan><tspan x="102" y="51">hạn</tspan></text></g>
+<g class="vertex decision" data-id="available" transform="translate(519 161)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Có item và lease phù hợp?"><title>Có item và lease phù hợp?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Có item và lease phù</tspan><tspan x="109" y="51">hợp?</tspan></text></g>
+<g class="vertex success" data-id="idle" transform="translate(398 298)" role="button" aria-pressed="false" tabindex="0" aria-label="Kết quả: Kết thúc vòng xử lý hiện tại"><title>Kết thúc vòng xử lý hiện tại</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">KẾT QUẢ</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">Kết thúc vòng xử lý hiện</tspan><tspan x="102" y="51">tại</tspan></text></g>
+<g class="vertex decision" data-id="lease" transform="translate(640 298)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Item đang scoring từ lần trước?"><title>Item đang scoring từ lần trước?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Item đang scoring từ lần</tspan><tspan x="109" y="51">trước?</tspan></text></g>
+<g class="vertex error" data-id="interrupt" transform="translate(398 435)" role="button" aria-pressed="false" tabindex="0" aria-label="Lỗi: Ghi error vì lần gọi bị gián đoạn"><title>Ghi error vì lần gọi bị gián đoạn</title><rect class="shape" width="204" height="68" rx="8"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">LỖI</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">Ghi error vì lần gọi bị</tspan><tspan x="102" y="51">gián đoạn</tspan></text></g>
+<g class="vertex decision" data-id="lookup" transform="translate(640 435)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Còn hồ sơ và tin tương ứng?"><title>Còn hồ sơ và tin tương ứng?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Còn hồ sơ và tin tương</tspan><tspan x="109" y="51">ứng?</tspan></text></g>
+<g class="vertex decision" data-id="phase" transform="translate(491 572)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Đang ở bước filtering?"><title>Đang ở bước filtering?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Đang ở bước filtering?</tspan></text></g>
+<g class="vertex step" data-id="hard" transform="translate(370 709)" role="button" aria-pressed="false" tabindex="0" aria-label="Thao tác: Đánh giá các điều kiện cứng"><title>Đánh giá các điều kiện cứng</title><rect class="shape" width="204" height="68" rx="8"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">THAO TÁC</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">Đánh giá các điều kiện</tspan><tspan x="102" y="51">cứng</tspan></text></g>
+<g class="vertex decision" data-id="status" transform="translate(149 846)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Kết quả tổng hợp bộ lọc?"><title>Kết quả tổng hợp bộ lọc?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Kết quả tổng hợp bộ lọc?</tspan></text></g>
+<g class="vertex success" data-id="failed" transform="translate(42 983)" role="button" aria-pressed="false" tabindex="0" aria-label="Kết quả: failed · không đạt điều kiện cứng"><title>failed · không đạt điều kiện cứng</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">KẾT QUẢ</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">failed · không đạt điều</tspan><tspan x="102" y="51">kiện cứng</tspan></text></g>
+<g class="vertex success" data-id="verify" transform="translate(284 983)" role="button" aria-pressed="false" tabindex="0" aria-label="Kết quả: verify · HR cần xác minh"><title>verify · HR cần xác minh</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">KẾT QUẢ</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">verify · HR cần xác minh</tspan></text></g>
+<g class="vertex success" data-id="ready" transform="translate(526 983)" role="button" aria-pressed="false" tabindex="0" aria-label="Kết quả: ready · chờ vòng worker để chấm"><title>ready · chờ vòng worker để chấm</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">KẾT QUẢ</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">ready · chờ vòng worker</tspan><tspan x="102" y="51">để chấm</tspan></text></g>
+<g class="vertex decision" data-id="review" transform="translate(612 709)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Tệp và kết quả đối chiếu đủ để chấm?"><title>Tệp và kết quả đối chiếu đủ để chấm?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Tệp và kết quả đối chiếu</tspan><tspan x="109" y="51">đủ để chấm?</tspan></text></g>
+<g class="vertex success" data-id="score" transform="translate(661 846)" role="button" aria-pressed="false" tabindex="0" aria-label="Kết quả: scored · lưu điểm và bằng chứng"><title>scored · lưu điểm và bằng chứng</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">KẾT QUẢ</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">scored · lưu điểm và</tspan><tspan x="102" y="51">bằng chứng</tspan></text></g>
+<g class="vertex success" data-id="manual" transform="translate(903 846)" role="button" aria-pressed="false" tabindex="0" aria-label="Kết quả: manual · yêu cầu xem CV gốc"><title>manual · yêu cầu xem CV gốc</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">KẾT QUẢ</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">manual · yêu cầu xem CV</tspan><tspan x="102" y="51">gốc</tspan></text></g>
+<g class="vertex decision" data-id="ai-error" transform="translate(405 846)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Phân loại lỗi AI hoặc dữ liệu"><title>Phân loại lỗi AI hoặc dữ liệu</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Phân loại lỗi AI hoặc dữ</tspan><tspan x="109" y="51">liệu</tspan></text></g>
+<g class="vertex error" data-id="pause" transform="translate(768 983)" role="button" aria-pressed="false" tabindex="0" aria-label="Lỗi: Chờ lịch thử lại hoặc lượt tạm dừng"><title>Chờ lịch thử lại hoặc lượt tạm dừng</title><rect class="shape" width="204" height="68" rx="8"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">LỖI</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">Chờ lịch thử lại hoặc</tspan><tspan x="102" y="51">lượt tạm dừng</tspan></text></g>
+<g class="vertex error" data-id="error" transform="translate(1010 983)" role="button" aria-pressed="false" tabindex="0" aria-label="Lỗi: error · cần thử lại hồ sơ"><title>error · cần thử lại hồ sơ</title><rect class="shape" width="204" height="68" rx="8"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">LỖI</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">error · cần thử lại hồ</tspan><tspan x="102" y="51">sơ</tspan></text></g></svg></div>
+    <ol class="steps" id="steps" hidden>
+      <li><button type="button" data-id="s" aria-pressed="false"><span>1</span><span><span class="chip start">Bắt đầu</span>Worker đọc hạng mục đến hạn</span></button></li>
+      <li><button type="button" data-id="available" aria-pressed="false"><span>2</span><span><span class="chip decision">Điều kiện</span>Có item và lease phù hợp?</span></button></li>
+      <li><button type="button" data-id="idle" aria-pressed="false"><span>3</span><span><span class="chip success">Kết quả</span>Kết thúc vòng xử lý hiện tại</span></button></li>
+      <li><button type="button" data-id="lease" aria-pressed="false"><span>4</span><span><span class="chip decision">Điều kiện</span>Item đang scoring từ lần trước?</span></button></li>
+      <li><button type="button" data-id="interrupt" aria-pressed="false"><span>5</span><span><span class="chip error">Lỗi</span>Ghi error vì lần gọi bị gián đoạn</span></button></li>
+      <li><button type="button" data-id="lookup" aria-pressed="false"><span>6</span><span><span class="chip decision">Điều kiện</span>Còn hồ sơ và tin tương ứng?</span></button></li>
+      <li><button type="button" data-id="phase" aria-pressed="false"><span>7</span><span><span class="chip decision">Điều kiện</span>Đang ở bước filtering?</span></button></li>
+      <li><button type="button" data-id="hard" aria-pressed="false"><span>8</span><span><span class="chip step">Thao tác</span>Đánh giá các điều kiện cứng</span></button></li>
+      <li><button type="button" data-id="status" aria-pressed="false"><span>9</span><span><span class="chip decision">Điều kiện</span>Kết quả tổng hợp bộ lọc?</span></button></li>
+      <li><button type="button" data-id="failed" aria-pressed="false"><span>10</span><span><span class="chip success">Kết quả</span>failed · không đạt điều kiện cứng</span></button></li>
+      <li><button type="button" data-id="verify" aria-pressed="false"><span>11</span><span><span class="chip success">Kết quả</span>verify · HR cần xác minh</span></button></li>
+      <li><button type="button" data-id="ready" aria-pressed="false"><span>12</span><span><span class="chip success">Kết quả</span>ready · chờ vòng worker để chấm</span></button></li>
+      <li><button type="button" data-id="review" aria-pressed="false"><span>13</span><span><span class="chip decision">Điều kiện</span>Tệp và kết quả đối chiếu đủ để chấm?</span></button></li>
+      <li><button type="button" data-id="score" aria-pressed="false"><span>14</span><span><span class="chip success">Kết quả</span>scored · lưu điểm và bằng chứng</span></button></li>
+      <li><button type="button" data-id="manual" aria-pressed="false"><span>15</span><span><span class="chip success">Kết quả</span>manual · yêu cầu xem CV gốc</span></button></li>
+      <li><button type="button" data-id="ai-error" aria-pressed="false"><span>16</span><span><span class="chip decision">Điều kiện</span>Phân loại lỗi AI hoặc dữ liệu</span></button></li>
+      <li><button type="button" data-id="pause" aria-pressed="false"><span>17</span><span><span class="chip error">Lỗi</span>Chờ lịch thử lại hoặc lượt tạm dừng</span></button></li>
+      <li><button type="button" data-id="error" aria-pressed="false"><span>18</span><span><span class="chip error">Lỗi</span>error · cần thử lại hồ sơ</span></button></li>
+    </ol>
+    <div class="legend" id="legend" aria-label="Chú giải"><span class="start"><i></i>Bắt đầu</span><span class="step"><i></i>Thao tác</span><span class="decision"><i></i>Điều kiện</span><span class="success"><i></i>Kết quả</span><span class="error"><i></i>Lỗi</span></div>
+  </section>
+  <aside class="panel side" aria-label="Chi tiết bước">
+    <div aria-live="polite"><span id="kind" class="chip start">Bắt đầu</span>
+      <h2 id="node-label">Chi tiết bước</h2><p id="detail">Chọn một bước để xem mô tả.</p>
+    </div>
+    <div class="side-section" id="outgoing"><h3>Nhánh tiếp theo</h3><ul id="next"></ul></div>
+    <div class="side-section"><h3>Mã nguồn</h3><ul id="sources"></ul></div>
+  </aside>
+</div>
+<p class="note">Chọn một nút để đọc mô tả và mốc mã nguồn. Kéo hoặc cuộn để di chuyển trong sơ đồ.</p>
+<noscript><p class="note">Bật JavaScript để xem chi tiết tương tác.</p></noscript></main>
+<footer><div class="wrap">Sơ đồ dựa trên mã nguồn hiện tại. Mốc dòng phản ánh phiên bản được đối chiếu.</div></footer>
+<script id="model" type="application/json">{"nodes":[{"id":"s","type":"start","label":"Worker đọc hạng mục đến hạn","detail":"Ưu tiên filtering rồi ID. Chỉ lấy item đến RetryAt, không có lease còn hiệu lực, và thuộc trạng thái được xử lý.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",14],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",17],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",194]]},{"id":"available","type":"decision","label":"Có item và lease phù hợp?","detail":"Kiểm tra lượt, trạng thái item và pause. Lượt pause chặn filtering/ready, còn scoring bị gián đoạn vẫn cần thu hồi.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",23],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",27]]},{"id":"idle","type":"success","label":"Kết thúc vòng xử lý hiện tại","detail":"Nếu không có ứng viên phù hợp, worker đợi 3 giây. Khi có thay đổi qua vòng khác, tiếp tục tìm ở vòng sau.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",23],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",25],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",200]]},{"id":"lease","type":"decision","label":"Item đang scoring từ lần trước?","detail":"Ghi lease mới trong 4 phút; ready chuyển sang scoring. Scoring từ lease cũ được xem là đã gián đoạn.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",28],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",35]]},{"id":"interrupt","type":"error","label":"Ghi error vì lần gọi bị gián đoạn","detail":"Đánh dấu lỗi để HR có thể thử lại; giải phóng lease khi ghi kết quả.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",36],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",52]]},{"id":"lookup","type":"decision","label":"Còn hồ sơ và tin tương ứng?","detail":"Truy vấn lại Application, JobPost, Employer và đọc snapshot của lượt.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",62]]},{"id":"phase","type":"decision","label":"Đang ở bước filtering?","detail":"Đọc quy tắc trong snapshot. Item ở pha còn lại được đối chiếu để chấm.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",68],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",95]]},{"id":"hard","type":"step","label":"Đánh giá các điều kiện cứng","detail":"So câu hỏi, lương, kinh nghiệm, địa điểm, truy vấn Boolean. Nếu chưa có fail và có unknown kèm Boolean/kinh nghiệm, thử trích xuất CV PDF/DOCX để đánh giá lại.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",69],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",73],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/HardFilterEvaluator.cs",20],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",111]]},{"id":"status","type":"decision","label":"Kết quả tổng hợp bộ lọc?","detail":"Ghi ChecksJson, đánh dấu FiltersCompleted, đặt trạng thái failed nếu có fail, verify nếu còn unknown, còn lại ready.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",85]]},{"id":"failed","type":"success","label":"failed · không đạt điều kiện cứng","detail":"Worker lưu kết quả; hồ sơ failed không đi vào bước chấm bằng chứng.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",87],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",54]]},{"id":"verify","type":"success","label":"verify · HR cần xác minh","detail":"Hồ sơ dừng chờ người tuyển dụng xem từng điều kiện chưa xác định.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",87],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningController.cs",123]]},{"id":"ready","type":"success","label":"ready · chờ vòng worker để chấm","detail":"Bộ lọc cứng đã qua. Một lượt lấy việc tiếp theo sẽ chuyển ready sang scoring.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",87],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",32]]},{"id":"review","type":"decision","label":"Tệp và kết quả đối chiếu đủ để chấm?","detail":"Bridge đọc tệp PDF/DOCX ≤5 MiB; gửi snapshot tiêu chí, bối cảnh tin và dữ liệu nhận dạng cần ẩn. Chỉ chấm khi state=reviewed và đủ bằng chứng.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",95],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",111],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningRubric.cs",41]]},{"id":"score","type":"success","label":"scored · lưu điểm và bằng chứng","detail":"Áp quy tắc chấm, ghi Score, CriteriaJson, SummaryJson, rồi giải phóng lease. Điểm sàng lọc được lưu riêng, không đổi trạng thái đơn.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",102],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningRubric.cs",66],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",52]]},{"id":"manual","type":"success","label":"manual · yêu cầu xem CV gốc","detail":"Hồ sơ/tin vắng, tệp không đọc được, Flask trả manual, IOException hoặc tiêu chí bắt buộc cần xác minh thì lưu manual.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",45],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",67],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",96],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",106]]},{"id":"ai-error","type":"decision","label":"Phân loại lỗi AI hoặc dữ liệu","detail":"Lỗi cấu hình/rate/quota ở hồ sơ đã lọc đặt ready và pause; lỗi unavailable thử lại sau 3 giây trước lần thất bại thứ hai; timeout thử lại tối đa đến trước lần thứ ba với trễ 5×attempt giây.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",143],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",146],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",152],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",166]]},{"id":"pause","type":"error","label":"Chờ lịch thử lại hoặc lượt tạm dừng","detail":"Giữ filtering hoặc ready nếu có RetryAt; khi lượt pause, chờ HR tiếp tục. unavailable lần thứ hai ghi error và pause lượt.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",146],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",154],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningController.cs",41]]},{"id":"error","type":"error","label":"error · cần thử lại hồ sơ","detail":"Dữ liệu JSON/đối chiếu không hợp lệ, hết số lần retry hoặc lỗi khác lưu error. Xung đột cập nhật được đọc lại ở vòng sau.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",46],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",56],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/admin/Applications/ScreeningProcessor.cs",166]]}],"edges":[["s","available"],["available","idle","Không"],["available","lease","Có"],["lease","interrupt","Có"],["lease","lookup","Không"],["lookup","manual","Không"],["lookup","phase","Có"],["phase","hard","Lọc cứng"],["phase","review","Chấm"],["hard","status","Lọc hoàn tất"],["hard","ai-error","Lỗi khi trích xuất"],["status","failed","Có fail"],["status","verify","Còn unknown"],["status","ready","Tất cả pass"],["review","score","Đủ"],["review","manual","Cần xem gốc"],["review","ai-error","Lỗi"],["ai-error","pause","Retry hoặc tạm dừng"],["ai-error","error","Lỗi cuối"]],"width":1256}</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const model = JSON.parse($("model").textContent);
+function theme(value){
+  document.documentElement.dataset.theme=value;
+  $("theme").querySelector("span").textContent=value==="dark"?"Giao diện sáng":"Giao diện tối";
+  try{localStorage.setItem("tuyendung-workflow-theme",value);}catch{}
+}
+try{theme(localStorage.getItem("tuyendung-workflow-theme")==="dark"?"dark":"light");}catch{theme("light");}
+$("theme").addEventListener("click",()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+
+const canvas=$("canvas"), graph=$("workflow-graph"), stepList=$("steps");
+const vertices=new Map([...graph.querySelectorAll("[data-id]")].map(v=>[v.dataset.id,v]));
+const nodes=new Map(model.nodes.map(n=>[n.id,n]));
+const kinds={"start":"Bắt đầu","step":"Thao tác","decision":"Điều kiện","success":"Kết quả","error":"Lỗi"};
+const motion=matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth";
+let current=model.nodes.find(n=>n.type==="start").id;
+let scale, listing=false;
+function assign(id,{focus=false,trace=true}={}){
+  const item=nodes.get(id);
+  current=id;
+  const peers = new Set([id]);
+  model.edges.forEach(([from,to],i)=>{
+    const active=trace&&(from===id||to===id);
+    if(active){peers.add(from);peers.add(to);}
+    const p=graph.querySelector('[data-edge="'+i+'"]');
+    p.classList.toggle("active",active);
+    p.classList.toggle("dim",trace&&!active);
+    p.setAttribute("marker-end",active?"url(#arrow-active)":"url(#arrow)");
+    graph.querySelector('[data-caption="'+i+'"]')?.classList.toggle("dim",trace&&!active);
+  });
+  vertices.forEach((v,key)=>{
+    v.setAttribute("aria-pressed",String(trace&&key===id));
+    v.classList.toggle("dim",trace&&!peers.has(key));
+  });
+  stepList.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.id===id)));
+  $("clear").disabled=!trace;
+  $("kind").className="chip "+item.type;
+  $("kind").textContent=kinds[item.type];
+  $("detail").textContent=item.detail;
+  $("node-label").textContent=item.label;
+  function li(child){const element=document.createElement("li");element.append(child);return element;}
+  $("sources").replaceChildren(...item.refs.map(([file,line])=>{
+    const a=document.createElement("a");
+    a.href="../../../"+file.split("/").map(encodeURIComponent).join("/");
+    a.className="source mono";a.target="_blank";a.rel="noopener";
+    a.textContent=file.split("/").at(-1)+":"+line;a.title=file+" · dòng "+line;
+    return li(a);
+  }));
+  const next=model.edges.filter(([from])=>from===id);
+  $("outgoing").hidden=!next.length;
+  $("next").replaceChildren(...next.map(([,to,label])=>{
+    const b=document.createElement("button");
+    b.className="next";b.type="button";b.textContent=(label?label+" → ":"→ ")+nodes.get(to).label;
+    b.addEventListener("click",()=>assign(to,{focus:true}));
+    return li(b);
+  }));
+  if(focus&&listing)stepList.querySelector('[data-id="'+id+'"]').focus();
+  else if(focus)reveal(id,true);
+}
+function reveal(id,focus=false){
+  const v=vertices.get(id), b=v.getBoundingClientRect(), c=canvas.getBoundingClientRect();
+  canvas.scrollBy({left:b.left-c.left-(c.width-b.width)/2,top:b.top-c.top-(c.height-b.height)/2,behavior:focus?motion:"instant"});
+  if(focus)v.focus({preventScroll:true});
+}
+function resize(next){
+  scale=Math.max(.26,Math.min(1.8,next));
+  graph.style.width=Math.round(model.width*scale)+"px";
+  $("zoom-value").textContent=Math.round(scale*100)+"%";
+  $("zoom-in").disabled=scale>=1.8;
+  $("zoom-out").disabled=scale<=.26;
+}
+function zoom(delta){resize(scale+delta);reveal(current);}
+function mode(list){
+  listing=list;
+  canvas.hidden=list;stepList.hidden=!list;
+  $("zoom").hidden=list;$("legend").hidden=list;
+  $("show-diagram").setAttribute("aria-pressed",String(!list));
+  $("show-steps").setAttribute("aria-pressed",String(list));
+}
+$("show-diagram").addEventListener("click",()=>mode(false));
+$("show-steps").addEventListener("click",()=>mode(true));
+$("clear").addEventListener("click",()=>assign(current,{trace:false}));
+$("zoom-in").addEventListener("click",()=>zoom(.15));
+$("zoom-out").addEventListener("click",()=>zoom(-.15));
+$("zoom-value").addEventListener("click",()=>{resize(1);reveal(current);});
+$("fit").addEventListener("click",()=>{resize(Math.min(1,(canvas.clientWidth-4)/model.width));canvas.scrollLeft=0;});
+stepList.addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(b)assign(b.dataset.id);});
+vertices.forEach((v,id)=>{
+  v.addEventListener("click",()=>assign(id));
+  v.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();assign(id);}});
+});
+let drag;
+canvas.addEventListener("pointerdown",e=>{
+  if(e.pointerType!=="mouse"||e.button!==0||e.target.closest(".vertex"))return;
+  drag={x:e.clientX,y:e.clientY,left:canvas.scrollLeft,top:canvas.scrollTop};
+  canvas.setPointerCapture(e.pointerId);canvas.classList.add("drag");
+});
+canvas.addEventListener("pointermove",e=>{
+  if(drag){canvas.scrollLeft=drag.left+drag.x-e.clientX;canvas.scrollTop=drag.top+drag.y-e.clientY;}
+});
+canvas.addEventListener("lostpointercapture",()=>{drag=null;canvas.classList.remove("drag");});
+graph.querySelectorAll(".node-title tspan").forEach(line=>{
+  if(line.getComputedTextLength()>175){line.setAttribute("textLength","175");line.setAttribute("lengthAdjust","spacingAndGlyphs");}
+});
+resize(Math.max(.75,Math.min(1,(canvas.clientWidth-4)/model.width)));
+assign(current,{trace:false});reveal(current);
+
+</script>
+</body>
+</html>

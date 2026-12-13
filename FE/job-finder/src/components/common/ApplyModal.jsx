@@ -1,9 +1,15 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import applicationService from "../../services/applicationService";
 import "./ApplyModal.scss";
 
 export default function ApplyModal({ open, onClose, job }) {
+    if (!open || !job) return null;
+    const jobId = job.job_id || job.id || job.jobId;
+    return <ApplicationForm key={jobId} job={job} jobId={jobId} onClose={onClose} />;
+}
+
+function ApplicationForm({ job, jobId, onClose }) {
     const { user } = useAuth();
     const [file, setFile] = useState(null);
     const [formData, setFormData] = useState({
@@ -14,13 +20,28 @@ export default function ApplyModal({ open, onClose, job }) {
         cover_letter: ""
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [rules, setRules] = useState(null);
+    const [loadError, setLoadError] = useState("");
+    const [reload, setReload] = useState(0);
+    const [answers, setAnswers] = useState({});
+    const [salary, setSalary] = useState("");
+    const [years, setYears] = useState("");
+
+    useEffect(() => {
+        const controller = new AbortController();
+        setLoadError("");
+        applicationService.screeningQuestions(jobId, controller.signal)
+            .then(data => { if (!controller.signal.aborted) setRules(data); })
+            .catch(() => {
+                if (!controller.signal.aborted) setLoadError("Chưa tải được câu hỏi của vị trí này.");
+            });
+        return () => controller.abort();
+    }, [jobId, reload]);
 
     const locations = useMemo(() => {
         if (!job || !job.location) return [];
         return job.location.split(',').map(loc => loc.trim());
     }, [job]);
-
-    if (!open || !job) return null;
 
     const handleFileChange = (e) => {
         const selectedFile = e.target.files[0];
@@ -35,6 +56,12 @@ export default function ApplyModal({ open, onClose, job }) {
     };
 
     const handleSubmit = async () => {
+        if (!rules || isSubmitting) return;
+        if (rules.questions.some(q => !Object.hasOwn(answers, q.key)) ||
+            (rules.askSalary && (salary === "" || !Number.isFinite(+salary) || +salary < 0 || +salary > 1e12)) ||
+            (rules.askExperience && (years === "" || !Number.isFinite(+years) || +years < 0 || +years > 80))) {
+            return alert("Vui lòng hoàn thành các câu hỏi sàng lọc và kiểm tra lại giá trị đã nhập.");
+        }
         if (!file) return alert("Vui lòng tải lên CV!");
         if (!formData.full_name || !formData.email || !formData.phone || !formData.location) {
             return alert("Vui lòng điền đầy đủ các thông tin bắt buộc (*)");
@@ -50,6 +77,12 @@ export default function ApplyModal({ open, onClose, job }) {
             data.append('location', formData.location);
             data.append('cover_letter', formData.cover_letter);
             data.append('cv_file', file);
+            data.append('screening_answers', JSON.stringify({
+                questions: answers,
+                labels: Object.fromEntries(rules.questions.map(q => [q.key, q.label])),
+                salary: rules.askSalary ? Number(salary) : null,
+                years: rules.askExperience ? Number(years) : null,
+            }));
 
             // Lấy user_id từ AuthContext
             if (user?.id || user?.user_id) {
@@ -178,6 +211,35 @@ export default function ApplyModal({ open, onClose, job }) {
                         </div>
                     </div>
 
+                    {loadError ? <div role="alert">
+                        {loadError} <button type="button" onClick={() => setReload(v => v + 1)}>Tải lại</button>
+                    </div> : !rules ? <p role="status">Đang tải câu hỏi sàng lọc…</p> : null}
+                    {rules && (rules.questions.length > 0 || rules.askSalary || rules.askExperience) &&
+                        <section className="info-form screening-form" aria-label="Câu hỏi sàng lọc">
+                            <h3>Câu hỏi sàng lọc</h3>
+                            {rules.questions.map(q => <div className="form-group" key={q.key}>
+                                <label htmlFor={`screening-${q.key}`}>{q.label} *</label>
+                                <select id={`screening-${q.key}`} required value={Object.hasOwn(answers, q.key) ? answers[q.key] : ""}
+                                    onChange={e => {
+                                        const selected = e.target.value === "true";
+                                        setAnswers(previous => ({ ...previous, [q.key]: selected }));
+                                    }}>
+                                    <option value="" disabled>Chọn câu trả lời</option>
+                                    <option value="true">Có</option><option value="false">Không</option>
+                                </select>
+                            </div>)}
+                            {rules.askSalary && <div className="form-group">
+                                <label htmlFor="screening-salary">Lương mong muốn (VND/tháng) *</label>
+                                <input id="screening-salary" type="number" min="0" max="1000000000000" required
+                                    value={salary} onChange={e => setSalary(e.target.value)} />
+                            </div>}
+                            {rules.askExperience && <div className="form-group">
+                                <label htmlFor="screening-years">Số năm kinh nghiệm liên quan *</label>
+                                <input id="screening-years" type="number" min="0" max="80" step="any" required
+                                    value={years} onChange={e => setYears(e.target.value)} />
+                            </div>}
+                        </section>}
+
                     <div className="cover-letter-section">
                         <h3 className="section-title"><span className="icon-leaf">🍃</span> Thư giới thiệu:</h3>
                         <p className="description">Một thư giới thiệu ngắn gọn, chỉn chu sẽ giúp bạn trở nên chuyên nghiệp...</p>
@@ -207,7 +269,7 @@ export default function ApplyModal({ open, onClose, job }) {
                     <button
                         className="btn-submit"
                         onClick={handleSubmit}
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || !rules}
                         style={{ opacity: isSubmitting ? 0.7 : 1 }}
                     >
                         {isSubmitting ? "Đang xử lý..." : "Nộp hồ sơ ứng tuyển"}

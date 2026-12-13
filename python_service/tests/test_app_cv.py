@@ -52,6 +52,37 @@ class CVServiceTests(unittest.TestCase):
         }
         self.reply(self.analysis)
 
+    def test_support_chat_uses_latest_question_history_and_catalogue(self):
+        app = create_app({"TESTING": True, "AI_INTERNAL_TOKEN": "support-test",
+                          "GEMINI_PAID_ENABLED": False, "GEMINI_API_KEY": "public-test",
+                          "GEMINI_PAID_API_KEY": "", "GEMINI_MODEL": "test-model"})
+        client = app.test_client()
+        question = {"audience": "Employer", "message": "Vậy với 500 nghìn thì sao?",
+                    "history": [{"role": "user", "content": "Tuyển hai lập trình viên trong hai tuần."}],
+                    "packages": [{"name": "Plus", "price": 500000, "durationDays": 14, "description": "Đề xuất CV."}]}
+        url = "/internal/support/chat"
+        self.assertEqual(client.post(url, json=question).status_code, 403)
+        self.reply({"message": "Với ngân sách của bạn, hãy cân nhắc Plus."})
+        response = client.post(url, json=question, headers={"X-AI-Internal-Token": "support-test"})
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertEqual(json.loads(self.generate.call_args.kwargs["contents"]), question)
+        self.assertIn("Plus", response.json["data"]["message"])
+        question.update(audience="JobSeeker", message="Viết một dòng CV cho đồ án Excel của em.",
+                        history=[{"role": "user", "content": "Em có 2 bảng dữ liệu."}])
+        self.reply({"message": "Đưa đồ án vào mục Dự án.", "cvExample": "Đối chiếu 2 bảng gồm 10.000+ dòng."})
+        reply = client.post(url, json=question, headers={"X-AI-Internal-Token": "support-test"}).json["data"]["message"]
+        self.assertIn("2 bảng gồm [số liệu thực tế] dòng", reply)
+
+    def test_guest_without_public_key_gets_guidance_without_calling_paid_provider(self):
+        client = create_app({"AI_INTERNAL_TOKEN": "support-test", "GEMINI_PAID_ENABLED": True,
+                             "GEMINI_PAID_API_KEY": "paid-test", "GEMINI_API_KEY": ""}).test_client()
+        response = client.post("/internal/support/guest-chat", headers={"X-AI-Internal-Token": "support-test"},
+                               json={"audience": "Guest", "message": "Nộp CV chưa có phản hồi",
+                                     "history": [], "packages": []})
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertIn("Việc làm đã ứng tuyển", response.json["data"]["message"])
+        self.generate.assert_not_called()
+
     def reply(self, payload, finish_reason=types.FinishReason.STOP):
         self.generate.return_value = SimpleNamespace(
             text=json.dumps(payload, ensure_ascii=False),

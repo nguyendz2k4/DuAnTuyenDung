@@ -1,21 +1,17 @@
-import { isAxiosError } from "axios";
-import { useEffect, useRef, useState } from "react";
-import { LuClipboardList, LuClock3, LuLoaderCircle, LuSearch, LuSparkles } from "react-icons/lu";
+import { useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { LuClipboardList, LuClock3, LuLoaderCircle, LuSearch } from "react-icons/lu";
 import PageMeta from "../../components/common/PageMeta";
+import { Modal } from "../../components/ui/modal";
 import { useAuth } from "../../context/AuthContext";
 import api from "../../services/apiConfig";
 import applicationService from "../../services/applicationService";
-import type { ApplicationItem, ApplicationReviewRequest, ReviewCriterion } from "../../services/applicationService";
+import type { ApplicationItem } from "../../services/applicationService";
 import ApplicationChatDialog from "./ApplicationChatDialog";
 import ApplicationReviewPanel from "./ApplicationReviewPanel";
-import type { ReviewSource } from "./ApplicationReviewPanel";
 import EmployerApplicationCard from "./EmployerApplicationCard";
 import type { ApplicationDecision } from "./EmployerApplicationCard";
-import {
-  DEFAULT_REVIEW_FILTER, matchesReviewFilter, MAX_REVIEW_BATCH,
-  normalizeApplicationSearch, validateCustomCriteria,
-} from "./applicationReview";
-import type { ReviewEntry } from "./applicationReview";
+import { normalizeApplicationSearch } from "./applicationReview";
 
 const statuses = [
   ["all", "Tất cả trạng thái"], ["pending", "Chờ xử lý"], ["approved", "Đã chấp nhận"],
@@ -23,21 +19,6 @@ const statuses = [
 ] as const;
 
 const fieldClass = "min-h-10 w-full min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100";
-
-interface ReviewProgress {
-  processed: number;
-  total: number;
-  currentId: number | null;
-}
-
-function reviewError(error: unknown) {
-  const response = isAxiosError<{ message?: string }>(error) ? error.response : undefined;
-  const message = response?.data?.message;
-  return {
-    message: typeof message === "string" && message.trim() ? message : "Không thể đối chiếu CV. Hãy thử lại sau.",
-    stop: response?.status === 429 || response?.status === 503,
-  };
-}
 
 export default function EmployerApplicationsManager() {
   const { user } = useAuth();
@@ -52,19 +33,16 @@ function ApplicationsWorkspace({ userId }: { userId: number }) {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
-  const [jobId, setJobId] = useState("");
-  const [source, setSource] = useState<ReviewSource>("job");
-  const [customCriteria, setCustomCriteria] = useState<ReviewCriterion[]>([{ id: "1", label: "", priority: "required" }]);
-  const [reviewFilter, setReviewFilter] = useState(DEFAULT_REVIEW_FILTER);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [reviews, setReviews] = useState<Record<number, ReviewEntry>>({});
-  const [progress, setProgress] = useState<ReviewProgress | null>(null);
-  const [reviewNotice, setReviewNotice] = useState("");
-  const activeReview = useRef<AbortController | null>(null);
+  const [params, setParams] = useSearchParams();
+  const jobId = Number(params.get("job")) || null;
+  const [posts, setPosts] = useState<{jobId: number; title: string}[]>([]);
+  const [jobsError, setJobsError] = useState(false);
   const [chatApplication, setChatApplication] = useState<ApplicationItem | null>(null);
   const [updating, setUpdating] = useState<number[]>([]);
   const [downloading, setDownloading] = useState<number[]>([]);
   const activeDownloads = useRef(new Map<number, AbortController>());
+  const [preview, setPreview] = useState<{url: string; name: string; fileName: string; pdf: boolean} | null>(null);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
   const [feedback, setFeedback] = useState<{ error: boolean; message: string } | null>(null);
 
   useEffect(() => {
@@ -82,98 +60,31 @@ function ApplicationsWorkspace({ userId }: { userId: number }) {
   }, [loadAttempt]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    api.get<{data: {jobId: number; title: string}[]}>("/api/admin/job-posts", {signal: controller.signal}).then(({data}) => {
+      if (!controller.signal.aborted) { setPosts(data.data); setJobsError(false); }
+    }).catch(() => { if (!controller.signal.aborted) setJobsError(true); });
+    return () => controller.abort();
+  }, [loadAttempt]);
+
+  useEffect(() => {
     const downloads = activeDownloads.current;
     return () => {
-      activeReview.current?.abort();
-      activeReview.current = null;
       downloads.forEach((controller) => controller.abort());
       downloads.clear();
     };
   }, []);
 
-  const jobs = new Map<number, ApplicationItem>();
-  applications.forEach((application) => {
-    if (application.job_id && !jobs.has(application.job_id)) jobs.set(application.job_id, application);
+  const jobs = new Map(posts.map(post => [post.jobId, post.title]));
+  applications.forEach(application => {
+    if (!jobs.has(application.job_id)) jobs.set(application.job_id, application.job_title ?? `Tin #${application.job_id}`);
   });
-  const job = jobs.get(Number(jobId));
-  const jobCriteria = job?.job_criteria ?? [];
-  const currentCriteria = source === "job" ? jobCriteria : customCriteria.map(({ label, priority }, index) => ({ id: `c${index + 1}`, label: label.trim(), priority }));
-  const criteriaError = source === "custom" ? validateCustomCriteria(currentCriteria)
-    : jobCriteria.length ? "" : "Tin này chưa có tiêu chí. Chọn Tùy chỉnh để thêm tiêu chí đối chiếu.";
-  const forJob = job ? applications.filter((application) => application.job_id === job.job_id) : applications;
+  const forJob = jobId ? applications.filter(application => application.job_id === jobId) : applications;
   const normalizedQuery = normalizeApplicationSearch(query);
-  const visibleApplications = forJob.filter((application) => {
-    if (status !== "all" && application.status !== status) return false;
-    if (normalizedQuery && ![application.full_name, application.email, application.phone, application.job_title, application.location]
-      .some((value) => value && normalizeApplicationSearch(value).includes(normalizedQuery))) return false;
-    return matchesReviewFilter(reviews[application.application_id], reviewFilter);
-  });
-  const reviewedCount = forJob.filter((application) => reviews[application.application_id]?.state === "reviewed").length;
-  const hiddenSelectionCount = selectedIds.length - visibleApplications.filter((application) => selectedIds.includes(application.application_id)).length;
-
-  function stopReview() {
-    activeReview.current?.abort();
-    activeReview.current = null;
-    setProgress(null);
-  }
-
-  function resetReviewContext() {
-    stopReview();
-    setReviews({});
-    setReviewFilter(DEFAULT_REVIEW_FILTER);
-    setReviewNotice("");
-  }
-
-  function toggleSelection(id: number) {
-    setSelectedIds((current) => current.includes(id) ? current.filter((selected) => selected !== id)
-      : current.length < MAX_REVIEW_BATCH ? [...current, id] : current);
-  }
-
-  async function runReview(ids: number[]) {
-    if (!job || criteriaError || !ids.length || activeReview.current) return;
-    const request: ApplicationReviewRequest = source === "job" ? { source }
-      : { source, criteria: currentCriteria.map(({ label, priority }) => ({ label, priority })) };
-    const controller = new AbortController();
-    activeReview.current = controller;
-    let completed = 0;
-    let failures = 0;
-    let processed = 0;
-    const total = ids.length;
-    setReviewNotice("");
-
-    try {
-      for (const id of ids) {
-        setProgress({ processed, total, currentId: id });
-        try {
-          const { data } = await applicationService.review(id, request, controller.signal);
-          if (controller.signal.aborted) return;
-          if (data.status !== "success" || !["reviewed", "manual"].includes(data.data?.state) || !Array.isArray(data.data.criteria)) {
-            throw new Error("Invalid review response");
-          }
-          setReviews((current) => ({ ...current, [id]: data.data }));
-          setSelectedIds((current) => current.filter((selected) => selected !== id));
-          completed++;
-          processed++;
-        } catch (error) {
-          if (controller.signal.aborted) return;
-          const failure = reviewError(error);
-          setReviews((current) => ({ ...current, [id]: { state: "error", message: failure.message } }));
-          failures++;
-          processed++;
-          if (failure.stop) break;
-        }
-      }
-      const parts = [`Đã nhận kết quả cho ${completed}/${total} hồ sơ.`];
-      if (failures) parts.push(`${failures} hồ sơ gặp lỗi.`);
-      if (total > processed) parts.push(`${total - processed} hồ sơ chưa được gửi. Hãy thử lại sau.`);
-      setReviewNotice(parts.join(" "));
-    } finally {
-      if (activeReview.current === controller) {
-        activeReview.current = null;
-        setProgress(null);
-      }
-    }
-  }
+  const matches = (application: ApplicationItem) => (status === "all" || application.status === status) &&
+    (!normalizedQuery || [application.full_name, application.email, application.phone, application.job_title, application.location]
+      .some(value => value && normalizeApplicationSearch(value).includes(normalizedQuery)));
+  const visibleApplications = forJob.filter(matches);
 
   async function updateStatus(applicationId: number, decision: ApplicationDecision) {
     setUpdating((current) => [...current, applicationId]);
@@ -191,7 +102,7 @@ function ApplicationsWorkspace({ userId }: { userId: number }) {
     }
   }
 
-  async function downloadCv(application: ApplicationItem) {
+  async function downloadCv(application: ApplicationItem, view = false) {
     if (!application.cv_path) return;
     const id = application.application_id;
     if (activeDownloads.current.has(id)) return;
@@ -203,9 +114,15 @@ function ApplicationsWorkspace({ userId }: { userId: number }) {
       const { data } = await api.get<Blob>(application.cv_path, { responseType: "blob", signal: controller.signal });
       if (controller.signal.aborted) return;
       const url = URL.createObjectURL(data);
+      const pdf = data.type === "application/pdf";
+      const fileName = pdf ? "CV.pdf" : data.type === "application/msword" ? "CV.doc" : "CV.docx";
+      if (view) {
+        setPreview({url, name: application.full_name ?? `Ứng viên #${id}`, fileName, pdf});
+        return;
+      }
       const link = document.createElement("a");
       link.href = url;
-      link.download = data.type === "application/pdf" ? "CV.pdf" : data.type === "application/msword" ? "CV.doc" : "CV.docx";
+      link.download = fileName;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
@@ -216,17 +133,25 @@ function ApplicationsWorkspace({ userId }: { userId: number }) {
     }
   }
 
+  function card(application: ApplicationItem, content?: ReactNode) {
+    const id = application.application_id;
+    return <EmployerApplicationCard key={id} application={application}
+      updating={updating.includes(id)} onUpdate={decision => { void updateStatus(id, decision); }}
+      downloading={downloading.includes(id)} onDownload={() => { void downloadCv(application); }}
+      onPreview={() => { void downloadCv(application, true); }}
+      onChat={() => setChatApplication(application)}>{content}</EmployerApplicationCard>;
+  }
+
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       <PageMeta title="Quản lý ứng viên | TopJob" description="Xem hồ sơ ứng tuyển và đối chiếu CV theo yêu cầu công việc." />
       <header className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 dark:border-gray-800 dark:bg-gray-900">
         <h1 className="text-2xl font-semibold tracking-tight text-gray-900 sm:text-3xl dark:text-white">Quản lý ứng viên</h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Theo dõi hồ sơ, xem CV và trao đổi với ứng viên theo từng tin tuyển dụng.</p>
-        <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-3 sm:gap-3">
+        <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:gap-3">
           {[
-            { icon: LuClipboardList, label: job ? "Hồ sơ của tin" : "Tổng hồ sơ", count: forJob.length },
+            { icon: LuClipboardList, label: jobId ? "Hồ sơ của tin" : "Tổng hồ sơ", count: forJob.length },
             { icon: LuClock3, label: "Chờ xử lý", count: forJob.filter((application) => application.status === "pending").length },
-            { icon: LuSparkles, label: "Đã đối chiếu AI", count: reviewedCount },
           ].map(({ icon: Icon, label, count }) => (
             <div key={label} className="flex min-w-0 items-center gap-2 rounded-lg bg-gray-50 px-2.5 py-2 sm:gap-3 sm:px-3 dark:bg-gray-800/70">
               <Icon aria-hidden="true" className="size-4 shrink-0 text-blue-700 dark:text-blue-300" />
@@ -249,16 +174,15 @@ function ApplicationsWorkspace({ userId }: { userId: number }) {
         </label>
         <div className="space-y-1.5">
           <label htmlFor="application-job" className="block text-sm font-medium text-gray-700 dark:text-gray-200">Tin tuyển dụng</label>
-          <select id="application-job" value={jobId} onChange={(event) => {
-            setJobId(event.target.value);
-            setSelectedIds([]);
-            setSource("job");
-            setCustomCriteria([{ id: "1", label: "", priority: "required" }]);
-            resetReviewContext();
+          <select id="application-job" value={jobId ?? ""} onChange={event => {
+            const next = new URLSearchParams(params);
+            if (event.target.value) next.set("job", event.target.value); else next.delete("job");
+            next.delete("run"); setParams(next, {replace: true});
           }} className={fieldClass}>
             <option value="">Tất cả tin tuyển dụng</option>
-            {[...jobs.values()].map((item) => <option key={item.job_id} value={item.job_id}>{item.job_title || `Tin #${item.job_id}`}</option>)}
+            {[...jobs.entries()].map(([id, title]) => <option key={id} value={id}>{title}</option>)}
           </select>
+          {jobsError && <button type="button" onClick={() => setLoadAttempt(n => n+1)} className="text-xs text-red-700 underline">Tải lại danh sách tin tuyển dụng</button>}
         </div>
         <div className="space-y-1.5">
           <label htmlFor="application-status" className="block text-sm font-medium text-gray-700 dark:text-gray-200">Trạng thái ứng tuyển</label>
@@ -276,55 +200,27 @@ function ApplicationsWorkspace({ userId }: { userId: number }) {
         </p>
       )}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="min-w-0 xl:order-last">
-          <ApplicationReviewPanel jobSelected={!!job} source={source} jobCriteria={jobCriteria} customCriteria={customCriteria}
-            criteria={criteriaError ? [] : currentCriteria} criteriaError={criteriaError} selectedCount={selectedIds.length}
-            progress={progress} notice={reviewNotice} filter={reviewFilter} onFilterChange={setReviewFilter}
-            onSourceChange={(next) => { if (source !== next) { setSource(next); resetReviewContext(); } }}
-            onCriteriaChange={(next) => { setCustomCriteria(next); resetReviewContext(); }}
-            onRun={() => { void runReview(selectedIds); }}
-            onStop={() => { stopReview(); setReviewNotice("Đã dừng đối chiếu. Các kết quả đã nhận vẫn hiển thị."); }} />
-        </div>
-
-        <section aria-labelledby="applications-title" className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h2 id="applications-title" className="text-lg font-semibold text-gray-900 dark:text-white">Danh sách hồ sơ{loadState === "ready" ? ` (${visibleApplications.length})` : ""}</h2>
-            {!!selectedIds.length && (
-              <div className="flex flex-wrap items-center gap-x-2 text-sm text-gray-600 dark:text-gray-400">
-                <span>Đã chọn {selectedIds.length}{hiddenSelectionCount ? ` (${hiddenSelectionCount} ngoài bộ lọc)` : ""}</span>
-                <button type="button" disabled={!!progress} onClick={() => setSelectedIds([])} className="px-1.5 py-1 font-semibold text-blue-700 hover:underline disabled:opacity-50 dark:text-blue-300">Bỏ chọn</button>
-              </div>
-            )}
-          </div>
-          {loadState === "loading" && <p role="status" className="flex items-center gap-2 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"><LuLoaderCircle aria-hidden="true" className="size-4 animate-spin" /> Đang tải hồ sơ…</p>}
-          {loadState === "error" && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-              <p role="alert" className="text-sm text-red-700 dark:text-red-300">Không thể tải danh sách ứng viên.</p>
-              <button type="button" onClick={() => { setLoadState("loading"); setLoadAttempt((current) => current + 1); }} className="mt-2 py-1 text-sm font-semibold text-blue-700 hover:underline dark:text-blue-300">Thử lại</button>
-            </div>
-          )}
-          {loadState === "ready" && !visibleApplications.length && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 text-center dark:border-gray-800 dark:bg-gray-900">
-              <LuClipboardList aria-hidden="true" className="mx-auto size-7 text-gray-400" />
-              <p className="mt-2 text-sm font-medium text-gray-800 dark:text-gray-200">{applications.length ? "Không có hồ sơ phù hợp với bộ lọc." : "Chưa có hồ sơ ứng tuyển."}</p>
-              {!!applications.length && <button type="button" onClick={() => { setQuery(""); setStatus("all"); setReviewFilter(DEFAULT_REVIEW_FILTER); }} className="mt-2 py-1 text-sm font-semibold text-blue-700 hover:underline dark:text-blue-300">Xóa bộ lọc</button>}
-            </div>
-          )}
-          {visibleApplications.map((application) => {
-            const id = application.application_id;
-            const selected = selectedIds.includes(id);
-            return <EmployerApplicationCard key={id} application={application} selectable={!!job} selected={selected}
-              selectionDisabled={!!progress || (!selected && selectedIds.length >= MAX_REVIEW_BATCH)}
-              onToggle={() => toggleSelection(id)} review={progress?.currentId === id ? { state: "loading" } : reviews[id]}
-              canReview={!criteriaError && !progress} onReview={() => { void runReview([id]); }}
-              updating={updating.includes(id)} onUpdate={(decision) => { void updateStatus(id, decision); }}
-              downloading={downloading.includes(id)} onDownload={() => { void downloadCv(application); }}
-              onChat={() => setChatApplication(application)} />;
-          })}
-        </section>
-      </div>
+      {loadState === "loading" && <p role="status" className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300"><LuLoaderCircle className="size-4 animate-spin" aria-hidden="true" />Đang tải hồ sơ…</p>}
+      {loadState === "error" && <p role="alert" className="text-sm text-red-700 dark:text-red-300">Không thể tải danh sách ứng viên. <button type="button" className="underline" onClick={() => {setLoadState("loading"); setLoadAttempt(n => n+1);}}>Thử lại</button></p>}
+      {loadState === "ready" && (jobId ? <ApplicationReviewPanel key={jobId} jobId={jobId} userId={userId} applications={forJob} matches={matches} card={card} /> :
+        <section className="space-y-3" aria-label="Danh sách ứng viên">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Danh sách hồ sơ ({visibleApplications.length})</h2>
+          <p className="text-sm text-gray-600 dark:text-gray-300">Chọn tin tuyển dụng để cấu hình điều kiện và sàng lọc CV.</p>
+          {!visibleApplications.length && <p className="text-sm text-gray-600 dark:text-gray-300">{applications.length ? "Không có hồ sơ phù hợp với bộ lọc." : "Chưa có hồ sơ ứng tuyển."}</p>}
+          {visibleApplications.map(application => card(application))}
+        </section>)}
       {chatApplication && <ApplicationChatDialog key={chatApplication.application_id} application={chatApplication} userId={userId} onClose={() => setChatApplication(null)} />}
+      {preview && <Modal isOpen onClose={() => setPreview(null)} showCloseButton={false} className="mx-3 max-w-5xl p-4 sm:p-6">
+        <section role="dialog" aria-modal="true" aria-labelledby="cv-preview-title" className="space-y-3">
+          <header className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="cv-preview-title" className="font-semibold text-gray-900 dark:text-white">CV gốc · {preview.name}</h2>
+            <button type="button" autoFocus onClick={() => setPreview(null)} className="rounded-lg border px-3 py-1.5 text-sm dark:text-white">Đóng</button>
+          </header>
+          {preview.pdf ? <iframe title={`CV của ${preview.name}`} src={preview.url} className="h-[65vh] w-full rounded-lg border" />
+            : <p className="text-sm text-gray-700 dark:text-gray-300">Tải bản Word để mở bằng ứng dụng đọc tài liệu.</p>}
+          <a href={preview.url} download={preview.fileName} className="text-sm font-semibold text-blue-700 dark:text-blue-300">Tải CV gốc</a>
+        </section>
+      </Modal>}
     </div>
   );
 }

@@ -27,8 +27,8 @@ const QUICK_PROMPTS = [
     icon: FiFileText,
   },
   {
-    id: "packages-info",
-    label: "Hỏi về 4 gói dịch vụ Tuyển dụng",
+    id: "applications",
+    label: "Nộp CV chưa có phản hồi, nên làm gì?",
     icon: FiLayers,
   },
   {
@@ -80,6 +80,7 @@ export default function SupportPopup({ onClose }) {
     status: "ai_handling",
   });
   const [messages, setMessages] = useState([]);
+  const [sendError, setSendError] = useState("");
   const [inputText, setInputText] = useState("");
   const [sending, setSending] = useState(false);
   const [escalating, setEscalating] = useState(false);
@@ -138,6 +139,7 @@ export default function SupportPopup({ onClose }) {
     if (!trimmed || sending) return;
 
     setInputText("");
+    setSendError("");
     setSending(true);
 
     try {
@@ -156,6 +158,9 @@ export default function SupportPopup({ onClose }) {
         if (res?.session) setSession(res.session);
         if (Array.isArray(res?.messages)) setMessages(res.messages);
       }
+    } catch (error) {
+      setInputText(trimmed);
+      setSendError(error.response?.data?.message || "Chưa nhận được phản hồi. Bạn có thể gửi lại câu hỏi.");
     } finally {
       setSending(false);
     }
@@ -188,6 +193,7 @@ export default function SupportPopup({ onClose }) {
   };
 
   const handleResetSession = () => {
+    setSendError("");
     const newKey = supportChatService.resetSessionKey();
     setSessionKey(newKey);
     setSession({ sessionKey: newKey, status: "ai_handling" });
@@ -225,6 +231,7 @@ export default function SupportPopup({ onClose }) {
               type="button"
               className="reset-session-btn"
               onClick={handleResetSession}
+              disabled={sending}
               title="Làm mới phiên / Quay lại hỏi AI"
             >
               <FiRefreshCw />
@@ -416,7 +423,7 @@ export default function SupportPopup({ onClose }) {
             <div className="session-resolved-banner">
               ✅ Phiên hỗ trợ đã được Chuyên viên đánh dấu hoàn tất. Bạn có thể
               tiếp tục nhắn tin hoặc bấm{" "}
-              <button type="button" onClick={handleResetSession}>
+              <button type="button" onClick={handleResetSession} disabled={sending}>
                 Làm mới phiên / Quay lại hỏi AI
               </button>
               .
@@ -441,7 +448,7 @@ export default function SupportPopup({ onClose }) {
           </div>
         )}
 
-        {/* FOOTER INPUT */}
+        {sendError && <p role="alert" className="support-send-error">{sendError}</p>}
         <form
           className="support-chat-input-bar"
           onSubmit={(e) => {
@@ -452,6 +459,7 @@ export default function SupportPopup({ onClose }) {
           <input
             type="text"
             value={inputText}
+            maxLength={isHumanMode ? undefined : 4000}
             onChange={(e) => setInputText(e.target.value)}
             placeholder={
               isHumanMode

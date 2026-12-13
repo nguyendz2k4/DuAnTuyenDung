@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiến trúc hệ thống | TuyenDung</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b111c; --panel: #111b2b; --canvas: #0d1625; --raised: #172439;
+      --border: #2b3b53; --text: #edf3fb; --muted: #a5b6cd; --soft: #8095b1;
+      --web: #87b4ff; --api: #56dcbb; --data: #e7be82; --external: #c1aaff;
+      --accent: #74e0c5; --accent-text: #0c231e; --line: #6d86a6; --dot: #304461;
+      --shadow: 0 20px 60px #0004;
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #edf2f8; --panel: #fff; --canvas: #f7faff; --raised: #e9f0fa;
+      --border: #cbd7e7; --text: #14253b; --muted: #445b76; --soft: #566e8d;
+      --web: #265db5; --api: #08725f; --data: #8b5515; --external: #6443a8;
+      --accent: #086e5a; --accent-text: #fff; --line: #577493; --dot: #c2d1e4;
+      --shadow: 0 20px 60px #355b8316;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 "Segoe UI", system-ui, sans-serif; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--web); text-underline-offset: .24em; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    code, .mono { font-family: "Cascadia Code", Consolas, monospace; }
+    code { overflow-wrap: anywhere; color: var(--api); font-size: .9em; }
+    h1, h2, h3, p { margin: 0; }
+    .wrap { width: min(1500px, calc(100% - 80px)); margin-inline: auto; }
+    .top { border-bottom: 1px solid var(--border); }
+    .top .wrap, .brand { display: flex; align-items: center; gap: 12px; }
+    .top .wrap { min-height: 62px; justify-content: space-between; }
+    .brand { font-weight: 670; letter-spacing: -.02em; }
+    .brand span:last-child { color: var(--soft); font-weight: 400; letter-spacing: 0; }
+    .mark { width: 34px; height: 34px; display: grid; place-items: center; color: var(--accent); background: var(--raised); border: 1px solid var(--border); border-radius: 10px; }
+    .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2em; flex: none; }
+    .control { display: inline-flex; justify-content: center; align-items: center; gap: 7px; padding: 7px 11px; color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+    .control:hover { color: var(--text); background: var(--raised); }
+    .control:disabled { opacity: .48; cursor: default; }
+    .control.primary { color: var(--accent-text); background: var(--accent); border-color: transparent; font-weight: 650; }
+    .hero { padding: 26px 0 18px; background: radial-gradient(ellipse at 79% -10%, color-mix(in srgb, var(--api) 9%, transparent), transparent 55%); }
+    .eyebrow { font: 650 11px/1.45 "Cascadia Code", Consolas, monospace; letter-spacing: .11em; color: var(--accent); text-transform: uppercase; }
+    h1 { font-size: clamp(34px, 4.2vw, 60px); line-height: 1.08; letter-spacing: -.045em; margin: 6px 0 9px; }
+    h2 { font-size: 21px; letter-spacing: -.025em; }
+    h3 { font-size: 16px; letter-spacing: -.015em; }
+    .lead, .subtle { color: var(--muted); }
+    .lead { font-size: clamp(14px, 1.45vw, 17px); }
+    .tabs { display: flex; gap: 23px; overflow-x: auto; margin-bottom: 21px; border-bottom: 1px solid var(--border); }
+    .tab { position: relative; display: flex; align-items: center; gap: 8px; flex: none; border: 0; border-bottom: 2px solid transparent; padding: 11px 2px; background: none; color: var(--muted); font-weight: 620; }
+    .tab:hover, .tab[aria-selected="true"] { color: var(--accent); }
+    .tab[aria-selected="true"] { border-color: var(--accent); }
+    .tab:focus-visible { outline-offset: -3px; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); min-width: 0; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+    .panel-head p { color: var(--muted); font-size: 13px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(247px, 286px); gap: 16px; align-items: start; }
+    .diagram-tools { display: flex; justify-content: flex-end; gap: 5px; }
+    .diagram-tools .control { min-width: 32px; padding: 4px 7px; font-size: 13px; }
+    .graph-scroll { overflow: auto; background: var(--canvas); scrollbar-color: var(--border) var(--canvas); }
+    .graph { display: block; width: 100%; min-width: 660px; height: auto; max-width: none; font-family: inherit; }
+    .column-title { fill: var(--muted); font-size: 12px; font-weight: 670; letter-spacing: .05em; }
+    .column-rule { stroke: var(--border); stroke-dasharray: 3 6; }
+    .dots { fill: var(--dot); }
+    .graph-node { cursor: pointer; transition: opacity .2s; }
+    .graph-node rect.node-body { fill: var(--panel); stroke: color-mix(in srgb, var(--kind) 44%, var(--border)); stroke-width: 1; }
+    .graph-node:hover rect.node-body, .graph-node:focus-visible rect.node-body, .graph-node.active rect.node-body { stroke: var(--kind); stroke-width: 2; fill: var(--raised); }
+    .graph-node:focus:not(:focus-visible) { outline: none; }
+    .graph-node text, .graph-label { user-select: none; }
+    .graph-node .node-title { fill: var(--text); font-size: 16px; font-weight: 700; }
+    .graph-node .node-caption { fill: var(--muted); font-size: 11.5px; }
+    .graph-node .node-mark { fill: color-mix(in srgb, var(--kind) 13%, var(--panel)); }
+    .graph-node .node-icon { color: var(--kind); }
+    .web { --kind: var(--web); } .api { --kind: var(--api); }
+    .data { --kind: var(--data); } .external { --kind: var(--external); }
+    .graph-edge { fill: none; stroke: var(--line); stroke-width: 1.45; transition: stroke .2s, opacity .2s; }
+    .graph-edge.secondary { stroke-dasharray: 5 5; }
+    .graph-edge.highlight { stroke: var(--accent); stroke-width: 2.1; }
+    .graph-edge.highlight.secondary { animation: trace 1.4s linear infinite; }
+    .graph .dim { opacity: .27; }
+    .arrow { fill: var(--line); } .arrow-active { fill: var(--accent); }
+    .graph-label { fill: var(--muted); font-size: 11px; font-weight: 590; paint-order: stroke fill; stroke: var(--canvas); stroke-width: 5px; stroke-linejoin: round; transition: opacity .2s; }
+    @keyframes trace { to { stroke-dashoffset: -20; } }
+    .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 18px; padding: 13px 18px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--kind); flex: none; }
+    .dashed { width: 16px; border-top: 1px dashed var(--soft); }
+    .inspector { padding: 18px; }
+    .inspector h2 { margin: 5px 0 8px; }
+    .inspector p { font-size: 14px; }
+    .inspector-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .inspector ul { padding: 0; list-style: none; margin: 9px 0 0; }
+    .inspector li { padding: 8px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+    .neighbor { color: var(--accent); background: transparent; border: 0; padding: 0; text-align: left; font-weight: 650; }
+    .neighbor:hover { text-decoration: underline; }
+    .inspect-section { margin-top: 17px; }
+    .launch { margin-top: 16px; display: flex; gap: 13px; }
+    .source-list { display: grid; gap: 6px; margin-top: 8px; }
+    .source { display: flex; align-items: start; gap: 6px; text-decoration: none; overflow-wrap: anywhere; font: 12px/1.5 "Cascadia Code", Consolas, monospace; }
+    .source:hover { text-decoration: underline; }
+    .source .icon { width: 13px; height: 13px; margin-top: 2px; }
+    .section-head { margin: 2px 0 14px; }
+    .section-head p { color: var(--muted); margin-top: 3px; }
+    .filter-bar { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    .search { min-width: 225px; flex: 1; max-width: 400px; }
+    .search label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+    .search input { width: 100%; border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; background: var(--panel); color: var(--text); }
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filters .control[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--raised); }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 13px; }
+    .card { padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+    .card h3 { margin: 7px 0 4px; }
+    .card p { color: var(--muted); }
+    .card .source-list { margin-top: 13px; }
+    .kind { color: var(--kind, var(--muted)); display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 650; }
+    .kind .icon { width: 15px; height: 15px; }
+    .contract { margin-top: 9px; font-size: 13px; }
+    .flow-layout { grid-template-columns: minmax(200px, 244px) minmax(0, 1fr); }
+    .flow-list { padding: 7px; }
+    .flow-choice { display: block; width: 100%; padding: 10px 11px; background: transparent; border: 1px solid transparent; color: var(--muted); text-align: left; border-radius: 8px; }
+    .flow-choice:hover, .flow-choice[aria-pressed="true"] { background: var(--raised); color: var(--text); }
+    .flow-choice[aria-pressed="true"] { border-color: var(--border); color: var(--accent); font-weight: 650; }
+    .flow-content { padding: 18px 20px 20px; }
+    .flow-content > p { color: var(--muted); margin: 4px 0 13px; }
+    .play-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 12px; }
+    .progress-label { color: var(--muted); font-size: 13px; }
+    .sequence { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .sequence-step { display: grid; width: 100%; grid-template-columns: 24px minmax(77px, .65fr) minmax(0, 2.3fr) minmax(77px, .65fr); align-items: center; gap: 8px; padding: 8px 9px; text-align: left; border: 1px solid var(--border); border-radius: 8px; background: var(--canvas); color: var(--text); transition: background .2s, border-color .2s; }
+    .sequence-step:hover { background: var(--raised); }
+    .sequence-step[aria-current="step"] { border-color: var(--accent); background: var(--raised); }
+    .sequence-step small { color: var(--muted); }
+    .actor { color: var(--kind, var(--text)); font-size: 12px; font-weight: 680; overflow-wrap: anywhere; }
+    .actor.to { text-align: right; }
+    .signal { display: grid; gap: 3px; text-align: center; font-size: 12px; overflow-wrap: anywhere; }
+    .signal .shaft { height: 1px; background: var(--line); position: relative; margin: 2px 5px; }
+    .signal .shaft::after { content: ""; position: absolute; top: -3px; right: 0; border-block: 4px solid transparent; border-left: 6px solid var(--line); }
+    .response .shaft { background: none; border-top: 1px dashed var(--line); }
+    .sequence-step:not(.response)[aria-current="step"] .shaft { background: var(--accent); }
+    .sequence-step.response[aria-current="step"] .shaft { border-color: var(--accent); }
+    .sequence-step[aria-current="step"] .shaft::after { border-left-color: var(--accent); }
+    .step-detail { margin-top: 12px; background: var(--canvas); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 10px 12px; }
+    .step-detail p { color: var(--muted); margin-top: 2px; }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--text); background: var(--raised); font-size: 13px; }
+    td { color: var(--muted); }
+    td:first-child { color: var(--text); font-weight: 650; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .section-gap { margin-top: 20px; }
+    .note { border-left: 2px solid var(--border); padding-left: 10px; color: var(--muted); font-size: 13px; margin-top: 12px; }
+    footer { border-top: 1px solid var(--border); margin-top: 29px; padding: 15px 0 22px; color: var(--soft); font-size: 12px; }
+    @media (max-width: 1100px) { .wrap { width: calc(100% - 42px); } .layout { grid-template-columns: minmax(0, 1fr); } .flow-layout { grid-template-columns: minmax(185px, 222px) minmax(0, 1fr); } .launch { flex-wrap: wrap; } }
+    @media (max-width: 660px) { .wrap { width: calc(100% - 26px); } .brand span:last-child { display: none; } .top .wrap { min-height: 56px; } .hero { padding: 25px 0 16px; } .tabs { gap: 15px; } .tab { font-size: 13px; } .tab .icon { width: 15px; height: 15px; } .panel-head { padding: 12px; gap: 6px; } .graph { min-width: 700px; } .flow-layout { grid-template-columns: 1fr; } .flow-list { display: flex; overflow-x: auto; } .flow-choice { width: auto; flex: none; font-size: 13px; } .flow-content { padding: 13px; } .sequence-step { gap: 5px; padding: 6px; grid-template-columns: 17px minmax(56px, .65fr) minmax(0, 2.1fr) minmax(56px, .65fr); } .actor, .signal { font-size: 11px; } th, td { padding: 9px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-network" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-13 5h3m3 0h2"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-sequence" viewBox="0 0 24 24"><path d="M4 4v16M20 4v16M7 8h10l-3-3m3 3-3 3M17 16H7l3-3m-3 3 3 3"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 5-2 2a3 3 0 0 0 4 4l4-4a3 3 0 0 0 0-4m2-2 2-2a3 3 0 0 0-4-4l-4 4a3 3 0 0 0 0 4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6zM14 2v5h4m-9 6h6m-6 4h6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2m-3-7-1.5 1.5m-11 11L5 19M5 5l1.5 1.5m11 11L19 19"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 14.1a9 9 0 0 1-10.9-10.9A9 9 0 1 0 20.8 14.1Z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+  </svg>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg></span> TuyenDung <span> / Tài liệu kỹ thuật</span></div>
+      <button class="control" id="theme" type="button"></button>
+    </div>
+  </header>
+  <div class="hero">
+    <div class="wrap">
+      <h1>Kiến trúc hệ thống</h1>
+      <p class="lead">Từ cổng tìm việc và dashboard tuyển dụng đến API, dữ liệu và dịch vụ AI.</p>
+    </div>
+  </div>
+  <main class="wrap">
+    <nav class="tabs" role="tablist" aria-label="Các góc nhìn kiến trúc">
+      <button class="tab" id="tab-graph" role="tab" aria-selected="true" aria-controls="graph-panel" type="button"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg>Tổng quan</button>
+      <button class="tab" id="tab-modules" role="tab" aria-selected="false" aria-controls="modules-panel" type="button" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Mô-đun</button>
+      <button class="tab" id="tab-flows" role="tab" aria-selected="false" aria-controls="flows-panel" type="button" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-sequence"/></svg>Luồng xử lý</button>
+      <button class="tab" id="tab-data" role="tab" aria-selected="false" aria-controls="data-panel" type="button" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg>Dữ liệu</button>
+      <button class="tab" id="tab-integrations" role="tab" aria-selected="false" aria-controls="integrations-panel" type="button" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>Tích hợp</button>
+    </nav>
+    <section id="graph-panel" role="tabpanel" aria-labelledby="tab-graph">
+      <div class="layout">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>Sơ đồ thành phần</h2><p>Chọn một thành phần để xem kết nối và mã nguồn.</p></div>
+            <div class="diagram-tools" aria-label="Thu phóng sơ đồ">
+              <button class="control" id="zoom-out" type="button" aria-label="Thu nhỏ">−</button>
+              <button class="control mono" id="zoom-reset" type="button" aria-label="Đặt thu phóng về mặc định">100%</button>
+              <button class="control" id="zoom-in" type="button" aria-label="Phóng to">+</button>
+            </div>
+          </div>
+          <div class="graph-scroll" id="graph-scroll" tabindex="0" aria-label="Vùng cuộn sơ đồ">
+            <svg class="graph" id="architecture-graph" viewBox="0 0 900 476" aria-label="Mối phụ thuộc giữa giao diện, backend, kho dữ liệu và Gemini" role="group"></svg>
+          </div>
+          <div class="legend" aria-label="Chú giải">
+            <span><i class="dot web"></i>Giao diện</span><span><i class="dot api"></i>Backend</span>
+            <span><i class="dot data"></i>Lưu trữ</span><span><i class="dot external"></i>Dịch vụ ngoài</span>
+            <span><i class="dashed"></i>Điều hướng hoặc sử dụng có điều kiện</span>
+          </div>
+        </div>
+        <aside class="panel inspector" id="inspector" aria-label="Chi tiết sơ đồ" aria-live="polite"></aside>
+      </div>
+    </section>
+    <section id="modules-panel" role="tabpanel" aria-labelledby="tab-modules" hidden>
+      <div class="section-head"><h2>Mô-đun và trách nhiệm</h2></div>
+      <div class="filter-bar">
+        <div class="search"><label for="module-search">Tìm theo chức năng, tuyến API hoặc tên tệp</label><input id="module-search" type="search" placeholder="Ví dụ: sàng lọc, /api/jobs"></div>
+        <div class="filters" id="module-filters" aria-label="Lọc theo tầng"></div>
+      </div>
+      <p id="empty-modules" class="subtle" role="status" hidden>Không tìm thấy mô-đun phù hợp.</p>
+      <div class="card-grid" id="module-grid"></div>
+    </section>
+    <section id="flows-panel" role="tabpanel" aria-labelledby="tab-flows" hidden>
+      <div class="section-head"><h2>Luồng yêu cầu và phản hồi</h2><p>Mũi tên đi từ bên gửi đến bên nhận. Đường đứt biểu thị phản hồi.</p></div>
+      <div class="layout flow-layout">
+        <div class="panel flow-list" id="flow-list" aria-label="Chọn luồng xử lý"></div>
+        <div class="panel flow-content" id="flow-content"></div>
+      </div>
+    </section>
+    <section id="data-panel" role="tabpanel" aria-labelledby="tab-data" hidden>
+      <div class="section-head"><h2>Kho dữ liệu</h2></div>
+      <div class="card-grid" id="storage-grid"></div>
+      <div class="section-head section-gap"><h2>Quan hệ dữ liệu theo nghiệp vụ</h2><p>Tên bảng và liên kết dùng trong EF Core, truy vấn và migration.</p></div>
+      <div class="panel table-wrap" id="data-table"></div>
+    </section>
+    <section id="integrations-panel" role="tabpanel" aria-labelledby="tab-integrations" hidden>
+      <div class="section-head"><h2>Dịch vụ ngoài</h2></div>
+      <div class="card-grid" id="integrations-grid"></div>
+      <div class="section-head section-gap"><h2>Phụ thuộc kỹ thuật</h2></div>
+      <div class="panel table-wrap" id="dependency-table"></div>
+    </section>
+    <noscript><p class="note">Bật JavaScript để hiển thị sơ đồ, xem các mô-đun và chạy luồng tương tác.</p></noscript>
+  </main>
+  <footer><div class="wrap">Đối chiếu với mã nguồn trong cây làm việc. Các mốc dòng phản ánh phiên bản tại thời điểm lập sơ đồ.</div></footer>
+  <script>
+    "use strict";
+    const be = "BE/DoAnTotNghiep/DoAnTotNghiep/";
+    const seeker = "FE/job-finder/src/";
+    const admin = "FE/admin-dashboard/src/";
+    const py = "python_service/";
+    const refs = {
+      router: [seeker + "router.js", 55], seekerApi: [seeker + "services/api.js", 5],
+      seekerAuth: [seeker + "context/AuthContext.jsx", 100],
+      dashboard: [admin + "App.tsx", 29], dashboardApi: [admin + "services/apiConfig.ts", 14],
+      handoff: [admin + "context/AuthContext.tsx", 113],
+      portal: [seeker + "pages/employerPortal/EmployerPortalPage.jsx", 156],
+      provinces: [seeker + "services/openAdminDataService.js", 1],
+      cvEditor: [seeker + "pages/users/cvBuilder/index.jsx", 271],
+      cvLibrary: [seeker + "pages/users/cvBuilder/utils/defaultCvData.js", 1109],
+      cvClient: [seeker + "services/cvAiService.js", 7],
+      careerClient: [seeker + "services/careerAiService.js", 30],
+      seekerJobs: [seeker + "services/jobService.js", 5],
+      applyClient: [seeker + "services/applicationService.js", 5],
+      applyModal: [seeker + "components/common/ApplyModal.jsx", 1],
+      supportWeb: [seeker + "services/supportChatService.js", 189],
+      supportBoard: [admin + "services/supportRealtimeService.ts", 155],
+      screenClient: [admin + "services/screeningService.ts", 41],
+      screenPolling: [admin + "pages/Forms/ApplicationReviewPanel.tsx", 44],
+      boardApplications: [admin + "pages/Forms/application.tsx", 1],
+      avatars: [admin + "pages/Forms/UserManagement.tsx", 104],
+      dashboardFonts: [admin + "index.css", 1],
+      seekerFonts: ["FE/job-finder/public/index.html", 18],
+      adminMap: [admin + "utils/mapUrlHelper.ts", 140],
+      viteMap: ["FE/admin-dashboard/vite.config.ts", 20],
+      payment: [admin + "pages/topcvPro/TopCVProRegister.tsx", 224],
+      seekerDeps: ["FE/job-finder/package.json", 5], dashboardDeps: ["FE/admin-dashboard/package.json", 14],
+      hosting: [be + "Program.cs", 185], sql: [be + "Program.cs", 23], jwt: [be + "Program.cs", 42],
+      google: [be + "Program.cs", 96], facebook: [be + "Program.cs", 126], di: [be + "Program.cs", 115],
+      aiHost: [be + "Program.cs", 16], deps: [be + "DoAnTotNghiep.csproj", 4],
+      orm: [be + "Models/AppDbContext.cs", 10], seeder: [be + "Data/DbSeeder.cs", 12],
+      auth: [be + "Features/users/Auth/AuthController.cs", 85],
+      oauth: [be + "Features/users/Auth/AuthController.cs", 115],
+      authService: [be + "Features/users/Auth/AuthService.cs", 739],
+      jobs: [be + "Features/users/Jobs/JobsController.cs", 27],
+      jobsQuery: [be + "Features/users/Jobs/JobQueryService.cs", 51],
+      favorites: [be + "Features/users/Jobs/FavoritesController.cs", 9],
+      categories: [be + "Features/users/Jobs/CategoriesController.cs", 8],
+      companies: [be + "Features/users/Companies/CompanyController.cs", 8],
+      employer: [be + "Features/users/Companies/EmployerController.cs", 41],
+      employerMap: [be + "Features/users/Companies/EmployerService.cs", 258],
+      employerFiles: [be + "Features/users/Companies/EmployerService.cs", 390],
+      posts: [be + "Features/admin/JobPosts/JobPostsController.cs", 18],
+      postService: [be + "Features/admin/JobPosts/JobPostService.cs", 76],
+      apply: [be + "Features/users/Applications/ApplicationsController.cs", 27],
+      applyService: [be + "Features/users/Applications/ApplicationService.cs", 19],
+      download: [be + "Features/users/Applications/ApplicationService.cs", 143],
+      review: [be + "Features/admin/Applications/ApplicationsController.cs", 19],
+      screenRules: [be + "Features/admin/Applications/ScreeningRulesController.cs", 21],
+      screen: [be + "Features/admin/Applications/ScreeningController.cs", 50],
+      screenRead: [be + "Features/admin/Applications/ScreeningController.cs", 25],
+      screenProcess: [be + "Features/admin/Applications/ScreeningProcessor.cs", 60],
+      screenWorker: [be + "Features/admin/Applications/ScreeningProcessor.cs", 172],
+      screenModel: [be + "Models/ScreeningRun.cs", 7],
+      screenMigration: [be + "Migrations/20261202133248_AddCvScreening.cs", 15],
+      cv: [be + "Features/users/CareerTools/CvController.cs", 20],
+      career: [be + "Features/users/CareerTools/CareerAiController.cs", 10],
+      history: [be + "Features/users/CareerTools/CareerResultsController.cs", 19],
+      aiClient: [be + "Common/InternalAiClient.cs", 7],
+      packages: [be + "Features/users/Packages/PackagesController.cs", 34],
+      purchase: [be + "Features/users/Packages/PackageService.cs", 430],
+      transactions: [be + "Features/admin/Transactions/TransactionsController.cs", 9],
+      articles: [be + "Features/users/Articles/ArticlesController.cs", 14],
+      articleAdmin: [be + "Features/admin/Articles/AdminArticlesController.cs", 142],
+      support: [be + "Features/admin/Support/SupportController.cs", 138],
+      supportRule: [be + "Features/admin/Support/SupportController.cs", 695],
+      feedback: [be + "Features/users/Feedback/FeedbackController.cs", 9],
+      accounts: [be + "Features/admin/Accounts/UsersController.cs", 12],
+      dashboardStats: [be + "Features/admin/Dashboard/DashboardController.cs", 9],
+      profile: [be + "Features/admin/Profile/ProfileUser.cs", 12],
+      notifications: [be + "Features/admin/Notifications/NotificationsController.cs", 9],
+      messages: [be + "Features/admin/Messages/MessagesController.cs", 9],
+      calendar: [be + "Features/admin/Calendar/CalendarController.cs", 9],
+      flask: [py + "app_cv.py", 30], token: [py + "app_cv.py", 116],
+      flaskCv: [py + "app_cv.py", 154], flaskReview: [py + "app_cv.py", 205],
+      flaskCareer: [py + "app_cv.py", 216], quota: [py + "app_cv.py", 78],
+      gemini: [py + "ai_service.py", 50], cvReview: [py + "cv_review.py", 80],
+      schemas: [py + "schemas.py", 35], quotaDb: [py + "paid_usage.py", 15],
+      aiDeps: [py + "requirements.txt", 1],
+      smoke: ["BE/BackendSmoke/Program.cs", 1],
+      apiTest: ["BE/DoAnTotNghiep/DoAnTotNghiep.Tests/ScreeningRunTests.cs", 1],
+      flaskTest: [py + "tests/test_app_cv.py", 1],
+      aiBench: [py + "benchmark_screening.py", 1]
+    };
+
+    const nodes = [
+      {id: "finder", name: "Job Finder", meta: "React 19 · cổng tìm việc", kind: "web", icon: "box", x: 24, y: 75,
+        summary: "Cổng công khai và không gian ứng viên. Hiển thị tin tuyển dụng, lưu việc, nộp và theo dõi hồ sơ, soạn CV, trắc nghiệm, định hướng và cẩm nang. Có cổng giới thiệu và đăng ký cho nhà tuyển dụng.",
+        refs: ["router", "seekerApi", "portal"]},
+      {id: "dashboard", name: "Admin Dashboard", meta: "React 18 · theo vai trò", kind: "web", icon: "box", x: 24, y: 204,
+        summary: "Dashboard dùng chung có route theo vai trò. Nhà tuyển dụng đăng tin, quản lý hồ sơ, sàng lọc và dùng gói dịch vụ. Admin và Support thực hiện các thao tác quản trị theo quyền được cấp.",
+        refs: ["dashboard", "dashboardApi", "handoff"]},
+      {id: "browser", name: "Bộ nhớ trình duyệt", meta: "sessionStorage · localStorage", kind: "data", icon: "db", x: 24, y: 369,
+        summary: "Lưu phiên theo tab và dữ liệu tài khoản đã lưu. Job Finder lưu bản nháp và thư viện CV theo khóa người dùng; mô-đun hỗ trợ có bộ nhớ đệm và tín hiệu giữa các tab cùng origin.",
+        refs: ["seekerAuth", "handoff", "cvEditor", "cvLibrary", "supportWeb"]},
+      {id: "api", name: "ASP.NET Core API", meta: ".NET 8 · Identity / JWT", kind: "api", icon: "code", x: 341, y: 129,
+        summary: "API chính xử lý xác thực, tuyển dụng, tài khoản, hỗ trợ và các yêu cầu AI. Controller gọi service đã đăng ký qua DI hoặc truy cập AppDbContext trực tiếp, tùy chức năng.",
+        refs: ["hosting", "jwt", "di", "orm"]},
+      {id: "worker", name: "Screening Worker", meta: "BackgroundService · .NET", kind: "api", icon: "gear", x: 341, y: 250,
+        summary: "Tìm hạng mục sàng lọc trong SQL Server, dùng lease trên lượt chạy, thực hiện lọc cứng và điều phối trích xuất, đối chiếu CV. Kết quả từng hồ sơ được ghi lại để dashboard đọc qua API.",
+        refs: ["di", "screenWorker", "screenProcess", "screenModel"]},
+      {id: "flask", name: "Python AI Service", meta: "Flask · Pydantic", kind: "api", icon: "spark", x: 341, y: 369,
+        summary: "Kiểm tra payload bằng Pydantic. Xử lý AI cho trình soạn CV, trắc nghiệm, định hướng và đối chiếu hồ sơ. Đọc PDF/DOCX và kiểm chứng trích dẫn. Các tuyến /internal/* yêu cầu token nội bộ.",
+        refs: ["flask", "token", "flaskReview", "gemini"]},
+      {id: "sql", name: "SQL Server", meta: "EF Core · AppDbContext", kind: "data", icon: "db", x: 657, y: 75,
+        summary: "Cơ sở dữ liệu nghiệp vụ và bảng ASP.NET Identity. Lưu tài khoản, công ty, tin việc, đơn ứng tuyển, giao dịch, nội dung, nhắn tin, kết quả nghề nghiệp và trạng thái sàng lọc.",
+        refs: ["sql", "orm", "screenMigration", "seeder"]},
+      {id: "files", name: "Tệp trên máy chủ API", meta: "CV riêng tư · ảnh tĩnh", kind: "data", icon: "file", x: 657, y: 174,
+        summary: "CV đính kèm nằm trong App_Data/cvs, tải qua API kiểm tra quyền. Ảnh công ty và ảnh bài đăng được ghi dưới wwwroot/uploads và phục vụ qua middleware tệp tĩnh.",
+        refs: ["applyService", "download", "employerFiles", "postService", "hosting"]},
+      {id: "quota", name: "SQLite", meta: "Hạn mức yêu cầu Gemini", kind: "data", icon: "db", x: 657, y: 287,
+        summary: "Dịch vụ Flask dùng SQLite để giữ bộ đếm số lượt gọi theo tháng Việt Nam khi GeminiService được gắn cơ chế giữ lượt. Dữ liệu tuyển dụng nằm trong SQL Server.",
+        refs: ["quota", "quotaDb"]},
+      {id: "gemini", name: "Google Gemini", meta: "Google Gen AI SDK", kind: "external", icon: "spark", x: 657, y: 393,
+        summary: "Flask gọi models.generate_content và kiểm tra JSON trả về bằng schema. Việc gọi nhà cung cấp phụ thuộc khóa, model và chế độ đã cấu hình.",
+        refs: ["gemini", "quota", "aiDeps"]}
+    ];
+
+    // Paths are laid out in the SVG viewBox so edges stay aligned at all zoom levels.
+    const edges = [
+      {from: "finder", to: "api", path: "M246 108 H282 Q293 108 293 119 V140 Q293 148 303 148 H339", label: "REST / JSON", x: 287, y: 97, detail: "Axios gửi yêu cầu /api/*, thường kèm Bearer token nếu đã đăng nhập."},
+      {from: "dashboard", to: "api", path: "M246 237 H274 Q286 237 286 227 V189 Q286 180 296 180 H339", label: "REST / JSON", x: 289, y: 255, detail: "Dashboard gọi API theo màn hình và quyền; tải CV dưới dạng tệp."},
+      {from: "finder", to: "dashboard", path: "M130 143 V202", label: "Chuyển cổng", x: 185, y: 177, secondary: true, detail: "Điều hướng nhà tuyển dụng từ Job Finder sang dashboard có bàn giao phiên trong URL fragment."},
+      {from: "finder", to: "browser", path: "M24 115 H16 Q10 115 10 122 V386 Q10 392 16 392 H22", detail: "Giữ phiên, CV soạn thảo và dữ liệu đệm hỗ trợ trong trình duyệt."},
+      {from: "dashboard", to: "browser", path: "M130 272 V367", label: "Phiên theo tab", x: 185, y: 326, detail: "Dashboard lưu phiên và dữ liệu đệm hỗ trợ bằng Web Storage."},
+      {from: "api", to: "sql", path: "M563 152 H603 Q613 152 613 141 V112 Q613 104 624 104 H655", label: "EF Core", x: 613, y: 94, detail: "AppDbContext dùng UseSqlServer và lưu Identity cùng các bảng nghiệp vụ."},
+      {from: "api", to: "files", path: "M563 179 H610 Q621 179 621 189 V204 H655", label: "Đọc / ghi tệp", x: 609, y: 223, detail: "API đọc CV đính kèm có kiểm tra quyền và phục vụ ảnh tĩnh."},
+      {from: "api", to: "worker", path: "M450 197 V248", label: "Hosted service", x: 510, y: 231, secondary: true, detail: "Program.cs khởi tạo worker cùng tiến trình ASP.NET Core; worker tự đọc công việc từ SQL Server."},
+      {from: "worker", to: "sql", path: "M563 267 H628 Q638 267 638 257 V143 Q638 134 647 134 H655", detail: "Đọc lượt chạy, ghi trạng thái và điểm trong SQL Server."},
+      {from: "worker", to: "files", path: "M563 280 H637 Q650 280 650 266 V231 H655", detail: "Dùng IApplicationService mở tệp CV cho bước trích xuất và chấm."},
+      {from: "api", to: "flask", path: "M341 163 H319 Q310 163 310 173 V390 Q310 400 322 400 H339", label: "HTTP", x: 312, y: 331, detail: "InternalAiClient chuyển tiếp yêu cầu CV và nghề nghiệp; có tuyến CV cũ dùng HttpClient riêng."},
+      {from: "worker", to: "flask", path: "M450 318 V367", label: "HTTP nội bộ", x: 505, y: 348, secondary: true, detail: "Gửi multipart tới /internal/applications/extract hoặc /review khi cần đọc và đối chiếu tệp."},
+      {from: "flask", to: "quota", path: "M563 394 H598 Q608 394 608 384 V331 Q608 321 618 321 H655", label: "Đếm lượt", x: 606, y: 308, secondary: true, detail: "Giữ lượt trước khi gọi Gemini khi cấu hình quota được bật cho luồng."},
+      {from: "flask", to: "gemini", path: "M563 420 H655", label: "Gen AI SDK", x: 609, y: 407, secondary: true, detail: "Gửi yêu cầu sinh nội dung và nhận JSON có cấu trúc."}
+    ];
+
+    const modules = [
+      ["web", "Tìm việc và tài khoản ứng viên", "Hiển thị danh sách, bộ lọc và chi tiết tin, công ty, yêu thích và đơn đã gửi. Điều phối route công khai và route có xác thực qua AuthContext.", "/api/jobs · /api/companies · /api/favorites · /api/applications", ["router", "seekerJobs", "seekerAuth"]],
+      ["web", "Trình soạn CV và công cụ nghề nghiệp", "Chọn mẫu, sửa CV trên canvas A4, lưu nháp/thư viện trong trình duyệt, in PDF từ trình duyệt. Gọi API để phân tích, viết lại, tạo nháp AI, thi kỹ năng và định hướng.", "/api/cv/* · /api/career-ai/* · /api/career-results", ["cvEditor", "cvLibrary", "cvClient", "careerClient"]],
+      ["web", "Cổng nhà tuyển dụng công khai", "Hiển thị giải pháp và giá, nhận liên hệ, đăng ký/đăng nhập nhà tuyển dụng, lấy danh sách tỉnh và phường/xã và điều hướng sang dashboard.", "/api/auth/register-employer · /api/employer/inquiries", ["portal", "router", "provinces", "handoff"]],
+      ["web", "Dashboard nhà tuyển dụng", "Đăng tin, xem và phản hồi đơn ứng tuyển, cấu hình điều kiện, sàng lọc theo tin, xem gói dịch vụ và trao đổi với bộ phận hỗ trợ.", "/api/employer/* · /api/admin/applications · /api/admin/jobs/{jobId}/screening", ["dashboard", "boardApplications", "screenClient"]],
+      ["web", "Dashboard quản trị và hỗ trợ", "Dùng các màn hình được mở theo vai trò để duyệt doanh nghiệp, kiểm duyệt tin, quản lý tài khoản, bài viết, gói dịch vụ và hộp thư hỗ trợ. Có trang tổng quan, hồ sơ, thông báo và lịch.", "/api/admin/* · /api/profile · /api/notifications", ["dashboard", "dashboardApi", "supportBoard"]],
+      ["api", "Xác thực và danh tính", "Đăng ký, đăng nhập ứng viên và nhà tuyển dụng, đăng nhập dashboard, OAuth Google / Facebook. Identity kiểm tra thông tin đăng nhập, JWT chứa danh tính và vai trò; middleware đối chiếu người dùng đang hoạt động.", "/api/auth/*", ["auth", "authService", "jwt", "oauth"]],
+      ["api", "Tài khoản và hồ sơ", "Liệt kê, xem, khóa/xóa theo trạng thái, khôi phục và tạo tài khoản quản trị theo quyền. Đọc và cập nhật hồ sơ qua API riêng.", "/api/admin/users · /api/profile", ["accounts", "profile"]],
+      ["api", "Danh mục, tìm việc và lưu tin", "JobQueryService lọc, phân trang, trả chi tiết và cung cấp dữ liệu tin cho công cụ nghề nghiệp. CategoriesController cấp danh mục và FavoritesController lưu/bỏ lưu theo người dùng.", "/api/jobs · /api/jobs/matching · /api/jobs/categories · /api/favorites", ["jobs", "jobsQuery", "categories", "favorites"]],
+      ["api", "Doanh nghiệp", "Trả danh sách công ty, sửa hồ sơ doanh nghiệp, tải ảnh, phân giải bản đồ, theo dõi trạng thái và tiếp nhận đăng ký/liên hệ. Admin hoặc Support xét duyệt hoặc từ chối hồ sơ doanh nghiệp.", "/api/companies · /api/employer/* · /api/admin/employers/*", ["companies", "employer", "employerMap"]],
+      ["api", "Đăng tin và kiểm duyệt", "Kiểm tra doanh nghiệp, danh mục và hạn mức theo gói. Lưu tin, danh mục và tính năng đi kèm. Admin/Support có thể gỡ, đánh dấu vi phạm, nhắc hoặc khôi phục/duyệt tin.", "/api/employer/jobs · /api/admin/job-posts", ["posts", "postService"]],
+      ["api", "Ứng tuyển và phản hồi hồ sơ", "Nhận CV multipart cùng câu trả lời sàng lọc, chống nộp trùng và phát thông báo. Quản lý danh sách, tải tệp có kiểm tra quyền, chuyển trạng thái và hỗ trợ đối chiếu AI từng hồ sơ.", "/api/applications · /api/applications/{id}/cv · /api/admin/applications", ["apply", "applyService", "download", "review"]],
+      ["api", "Quy tắc và lượt sàng lọc", "Lưu điều kiện bắt buộc theo tin, công bố câu hỏi khi ứng viên mở form. Chụp bộ tiêu chí theo phiên bản, lập lượt chạy và hỗ trợ xác minh, thử lại, tiếp tục.", "/api/jobs/{jobId}/screening-questions · /api/admin/jobs/{jobId}/screening*", ["screenRules", "screen", "screenRead", "screenModel"]],
+      ["api", "Xử lý nền sàng lọc", "Worker lấy hạng mục theo trạng thái trong SQL Server. Processor chạy bộ lọc cứng, đọc CV khi cần, gọi AI lấy minh chứng và ghi điểm/trạng thái. Việc quyết định trạng thái ứng tuyển có endpoint riêng.", "ScreeningWorker · ScreeningProcessor · HardFilterEvaluator · ScreeningScoring", ["screenWorker", "screenProcess", "review"]],
+      ["api", "CV AI và lịch sử nghề nghiệp", "Chuyển tiếp phân tích, viết lại và tạo nháp CV; chuyển tiếp trắc nghiệm và hội thoại nghề nghiệp. Lịch sử trắc nghiệm và định hướng được đọc/lưu riêng theo người dùng.", "/api/cv/* · /api/career-ai/* · /api/career-results", ["cv", "career", "history", "aiClient"]],
+      ["api", "Gói dịch vụ và giao dịch", "Đọc, quản trị danh mục gói, đăng ký, xem thuê bao và hủy. Lưu giao dịch và quyền lợi trong SQL Server; controller giao dịch có thao tác xác nhận giao dịch đang chờ.", "/api/packages/* · /api/admin/packages/* · /api/admin/transactions", ["packages", "purchase", "transactions"]],
+      ["api", "Cẩm nang nghề nghiệp", "Đọc bài viết theo danh mục, bộ lọc và slug/ID. Admin/Support quản lý nội dung, trạng thái nổi bật, danh mục và thẻ.", "/api/articles · /api/admin/articles", ["articles", "articleAdmin"]],
+      ["api", "Hỗ trợ và góp ý", "Lưu phiên và tin nhắn hỗ trợ, chuyển cho nhân viên, đóng phiên, tiếp nhận và trả lời góp ý. Nhánh ai-chat tạo câu trả lời theo từ khóa trong C#.", "/api/support/* · /api/admin/support/* · /api/feedback", ["support", "supportRule", "feedback"]],
+      ["api", "Điều hành và trao đổi", "Tổng hợp thống kê dashboard, doanh thu và đơn gần đây. Quản lý lịch, trạng thái đã đọc thông báo và trao đổi tin nhắn giữa người dùng.", "/api/admin/dashboard/* · /api/admin/calendar · /api/notifications · /api/messages", ["dashboardStats", "calendar", "notifications", "messages"]],
+      ["ai", "API Flask và hợp đồng dữ liệu", "Đăng ký các route công khai và nội bộ. Kiểm tra token của lời gọi nội bộ, kiểm tra request/response bằng Pydantic và chuẩn hóa lỗi trả về.", "/health · /api/* · /internal/*", ["flask", "token", "schemas"]],
+      ["ai", "GeminiService và đếm lượt", "Gọi Google Gen AI với schema JSON. Cung cấp phân tích CV, viết lại, tạo bản nháp, sinh/đánh giá bài kiểm tra và định hướng. Luồng có giữ lượt sử dụng SQLite.", "google-genai · sqlite3", ["gemini", "flaskCareer", "quotaDb"]],
+      ["ai", "Trích xuất và đối chiếu CV", "Đọc PDF hoặc DOCX, làm sạch và ẩn dữ liệu nhận dạng. Trích xuất phục vụ bộ lọc hoặc gọi Gemini đối chiếu tiêu chí, sau đó kiểm tra minh chứng trích dẫn trong văn bản.", "/internal/applications/extract · /internal/applications/review", ["flaskReview", "cvReview", "gemini"]],
+      ["dev", "Khởi tạo, migration và kiểm thử", "Khi API khởi động, DbSeeder chạy migration và khởi tạo dữ liệu theo cấu hình. Kho mã có bộ test backend, frontend, Python, chương trình BackendSmoke và benchmark sàng lọc.", "DbSeeder · Migrations · BackendSmoke · test suites", ["seeder", "screenMigration", "smoke", "apiTest", "flaskTest", "aiBench"]]
+    ];
+
+    const flows = [
+      {name: "Tìm và xem việc làm", about: "Request đọc từ Job Finder đến SQL Server và phản hồi JSON về giao diện.", steps: [
+        ["finder", "api", "GET /api/jobs?…", "jobService gọi danh sách với tham số tìm kiếm, lọc và phân trang. Endpoint chi tiết dùng GET /api/jobs/{id}.", "seekerJobs"],
+        ["api", "sql", "Truy vấn qua JobQueryService", "Service truy vấn tin, công ty, gói hiển thị và danh mục. Luồng danh sách áp dụng bộ lọc và phân trang.", "jobsQuery"],
+        ["sql", "api", "Tập bản ghi phù hợp", "Service chiếu kết quả thành DTO. Controller trả 404 nếu tìm chi tiết không có kết quả.", "jobs", true],
+        ["api", "finder", "200 · JSON danh sách hoặc chi tiết", "Job Finder nhận dữ liệu và cập nhật danh sách hoặc trang chi tiết tin.", "router", true]
+      ]},
+      {name: "Đăng nhập và phân quyền", about: "Đăng nhập bằng mật khẩu, bàn giao phiên dashboard và kiểm tra Bearer token ở request sau.", steps: [
+        ["finder", "api", "POST /api/auth/login", "Job Finder gửi thông tin đăng nhập. Dashboard sử dụng tuyến /api/auth/admin-login.", "auth"],
+        ["api", "sql", "Đọc Identity, người dùng và vai trò", "AuthService đọc tài khoản Identity và hồ sơ nghiệp vụ trước khi phát JWT.", "authService"],
+        ["api", "finder", "200 · token và dữ liệu người dùng", "AuthContext lưu phiên theo tab. Khi chuyển nhà tuyển dụng từ cổng công khai, dashboard nhận dữ liệu bàn giao từ URL fragment.", "handoff", true],
+        ["finder", "api", "Authorization: Bearer …", "Axios gắn token lên request cần xác thực. Middleware JWT kiểm tra token, trạng thái tài khoản và bổ sung claim vai trò từ cơ sở dữ liệu.", "jwt"],
+        ["api", "finder", "HTTP status và payload của endpoint", "Authorization áp dụng theo metadata trên route. Các controller có thể kiểm tra thêm quyền sở hữu trong truy vấn.", "hosting", true]
+      ]},
+      {name: "Ứng viên nộp CV", about: "Mẫu ứng tuyển nhận câu hỏi theo tin rồi gửi CV và dữ liệu ứng tuyển qua multipart.", steps: [
+        ["finder", "api", "GET /api/jobs/{id}/screening-questions", "Form lấy câu hỏi sàng lọc công khai của tin, nếu có cấu hình.", "applyClient"],
+        ["api", "finder", "200 · danh sách câu hỏi", "Controller lấy câu hỏi được phép công bố từ quy tắc lưu trên tin đang mở.", "screenRules", true],
+        ["finder", "api", "POST /api/applications · multipart", "JobSeeker gửi ID tin, thông tin ứng tuyển, tệp CV và dữ liệu sàng lọc qua ApplyModal.", "applyModal"],
+        ["api", "sql", "Kiểm tra tin, người nộp và đơn trùng", "ApplicationService mở transaction, kiểm tra trạng thái/hạn tin, câu trả lời và kích thước/định dạng tệp. Đơn đã có trả 409.", "applyService"],
+        ["api", "files", "Ghi CV vào App_Data/cvs", "Lưu tệp riêng tư tối đa 5 MB. Lần tải sau đi qua API kiểm tra chủ hồ sơ, nhà tuyển dụng của tin hoặc admin.", "download"],
+        ["api", "sql", "Ghi CV, đơn và thông báo", "Ghi metadata CV, đơn ứng tuyển, câu trả lời và thông báo nhà tuyển dụng nếu có, rồi commit.", "applyService"],
+        ["api", "finder", "200 · success và application_id", "Giao diện nhận kết quả. Ứng viên xem lại qua GET /api/applications.", "apply", true]
+      ]},
+      {name: "Sàng lọc CV theo tin", about: "Dashboard tạo lượt chạy, worker xử lý độc lập và dashboard đọc tiến độ qua API.", steps: [
+        ["dashboard", "api", "POST /api/admin/jobs/{jobId}/screening/runs", "Nhà tuyển dụng gửi requestId. API truy cập tin thuộc quyền quản lý của họ và lấy bộ tiêu chí hiện hành.", "screen"],
+        ["api", "sql", "Ghi snapshot, phiên bản và hạng mục", "Tái sử dụng lượt đã tồn tại theo requestId, hoặc lưu lượt mới cùng các hồ sơ đủ điều kiện được chọn.", "screen"],
+        ["api", "dashboard", "200 · id của lượt chạy", "Giao diện nhận mã lượt. Kết quả từng hồ sơ sẽ được đọc bằng GET endpoint tổng quan.", "screenClient", true],
+        ["worker", "sql", "Lấy hạng mục filtering / ready", "ScreeningWorker lặp và ScreeningProcessor lấy lease. Điều kiện cứng cho kết quả failed, verify hoặc ready.", "screenProcess"],
+        ["worker", "flask", "POST /internal/applications/extract hoặc /review", "Worker lấy CV PDF/DOCX từ kho tệp khi cần. Extract phục vụ kiểm tra dữ kiện; review gửi tiêu chí và ngữ cảnh để đối chiếu.", "screenProcess"],
+        ["flask", "gemini", "Yêu cầu minh chứng theo tiêu chí", "Nhánh review gọi Gemini khi có văn bản và tiêu chí phù hợp. Flask xác thực trích dẫn trong CV trước khi trả dữ liệu.", "cvReview"],
+        ["flask", "worker", "JSON · dữ liệu trích xuất hoặc đối chiếu", "Kết quả có thể cần xử lý thủ công. Worker tính điểm khi đủ dữ liệu, ghi trạng thái, xử lý lỗi và có thể tạm dừng theo lỗi hạn mức.", "screenProcess", true],
+        ["worker", "sql", "Ghi trạng thái, điểm và bằng chứng", "Bảng screening_items giữ trạng thái, dữ liệu lọc, minh chứng, điểm và thông tin lỗi theo lượt.", "screenModel"],
+        ["dashboard", "api", "GET /api/admin/jobs/{jobId}/screening", "Dashboard đọc runs, items và số hồ sơ còn lại. Khi còn hạng mục đang xử lý, giao diện lên lịch đọc lại sau 2,2 giây.", "screenPolling"],
+        ["api", "dashboard", "200 · version, remaining, runs, items", "Các kết quả được sắp xếp để nhà tuyển dụng xem. Cập nhật trạng thái đơn ứng tuyển đi qua API khác.", "screenRead", true]
+      ]},
+      {name: "CV AI và định hướng", about: "Hai nhóm API dùng chung dịch vụ Flask và adapter Gemini. Kết quả nghề nghiệp có tuyến lưu độc lập.", steps: [
+        ["finder", "api", "POST /api/cv/{operation} hoặc /api/career-ai/{operation}", "CV dùng analyze, rewrite hoặc draft. Công cụ nghề nghiệp dùng generate-skill-quiz, evaluate-skill-quiz hoặc career-chat; giao diện có thể đọc /api/jobs/matching để lấy ngữ cảnh tin.", "careerClient"],
+        ["api", "flask", "POST /internal/cv/* hoặc /internal/career/*", "InternalAiClient gắn X-AI-Internal-Token. Flask xác thực token và kiểm tra kiểu dữ liệu bằng Pydantic.", "aiClient"],
+        ["flask", "gemini", "generate_content · schema JSON", "GeminiService chọn model theo cấu hình, giữ lượt nếu có quota và gửi yêu cầu sinh nội dung.", "gemini"],
+        ["gemini", "flask", "Nội dung trả về", "Dịch vụ kiểm tra JSON theo schema kết quả và trả payload hoặc lỗi ứng với lỗi nhà cung cấp/kiểm tra dữ liệu.", "gemini", true],
+        ["flask", "api", "HTTP status · JSON có cấu trúc", "InternalAiClient chuyển phản hồi về API. Lỗi cấu hình và timeout kết nối được xử lý tại bridge.", "aiClient", true],
+        ["api", "finder", "Kết quả CV, bài thi hoặc tư vấn", "Giao diện hiển thị kết quả. Trình soạn CV có luồng lưu nháp cục bộ và in từ canvas.", "cvClient", true],
+        ["finder", "api", "PUT /api/career-results/{id}", "Client lưu báo cáo nghề nghiệp qua API riêng. Backend ghi ReportJson theo user vào SQL Server và hỗ trợ GET lịch sử.", "history"],
+        ["api", "finder", "200 · success và id", "API trả mã báo cáo đã lưu. Giao diện dùng tuyến đọc lịch sử để lấy các báo cáo trước đó.", "history", true]
+      ]},
+      {name: "Hỗ trợ và chuyển nhân viên", about: "Chat hỗ trợ lưu theo phiên. Trả lời tự động dựa trên quy tắc từ khóa trong mã C#.", steps: [
+        ["finder", "api", "POST /api/support/ai-chat", "Widget gửi nội dung và khóa phiên hỗ trợ. Dashboard nhà tuyển dụng có thể gọi cùng tuyến.", "supportWeb"],
+        ["api", "sql", "Tạo hoặc cập nhật phiên và tin nhắn", "SupportController lưu tin của người dùng và câu trả lời do GenerateSmartAiReply dựng theo từ khóa.", "supportRule"],
+        ["api", "finder", "200 · phiên và cặp tin nhắn", "Widget cập nhật nội dung hội thoại. Trình duyệt có cache, polling và đồng bộ Firestore khi đã cấu hình.", "supportWeb", true],
+        ["finder", "api", "POST /api/support/escalate", "Người dùng chuyển phiên sang hỗ trợ viên. Backend cập nhật phiên và tạo thông báo cho vai trò liên quan.", "support"],
+        ["dashboard", "api", "GET /api/admin/support/sessions", "Admin/Support đọc hộp thư. Gửi tin và đóng phiên thông qua các tuyến hỗ trợ tương ứng.", "supportBoard"],
+        ["api", "dashboard", "200 · phiên, trạng thái và dữ liệu hội thoại", "Dashboard hiển thị các phiên lấy qua API; service frontend đọc tin theo sessionKey.", "supportBoard", true]
+      ]},
+      {name: "Đăng tin và kiểm duyệt", about: "Luồng xuất bản dùng hồ sơ doanh nghiệp, danh mục và hạn mức gói.", steps: [
+        ["dashboard", "api", "POST /api/employer/jobs", "Nhà tuyển dụng gửi nội dung tin, danh mục, dữ liệu có cấu trúc và ảnh nếu có.", "posts"],
+        ["api", "sql", "Đọc công ty, danh mục và gói đang dùng", "JobPostService kiểm tra quyền, trạng thái doanh nghiệp và hạn mức, rồi lưu tin, nhóm danh mục và tính năng theo gói.", "postService"],
+        ["api", "dashboard", "Phản hồi tạo tin hoặc lỗi xác thực dữ liệu", "Controller trả kết quả từ service. Ảnh đính kèm, nếu có, được ghi dưới wwwroot/uploads/jobs/imgs.", "posts", true],
+        ["dashboard", "api", "PUT /api/admin/job-posts/{id}/remove hoặc /restore", "Người quản trị có quyền kiểm duyệt dùng API gỡ hoặc khôi phục tin. Backend chuyển trạng thái, ghi thông báo tương ứng.", "posts"],
+        ["api", "dashboard", "200 · kết quả kiểm duyệt", "Frontend nhận kết quả cập nhật và làm mới danh sách tin.", "postService", true]
+      ]},
+      {name: "Đăng ký gói dịch vụ", about: "Cách API tạo giao dịch và cập nhật quyền lợi thuê bao.", steps: [
+        ["dashboard", "api", "POST /api/packages/register", "Giao diện gửi gói và phương thức đã chọn. Phương thức là trường dữ liệu của yêu cầu.", "payment"],
+        ["api", "sql", "Ghi hoặc dùng lại giao dịch completed", "RegisterAsync xử lý thuê bao cũ, tạo hoặc dùng lại giao dịch completed và cấp EmployerPackage đang hoạt động cho doanh nghiệp nếu cần.", "purchase"],
+        ["api", "dashboard", "200 · success, transaction_id và status", "Giao diện hiển thị kết quả và lấy lại trạng thái qua /api/packages/my-subscription. API giao dịch có endpoint riêng để xác nhận bản ghi pending.", "transactions", true]
+      ]}
+    ];
+
+    const stores = ["sql", "files", "browser", "quota"];
+    const relationships = [
+      ["Danh tính", "AspNetUsers · AspNetRoles · AspNetUserRoles · users · user_profiles · job_seekers · employers", "IdentityUserId nối người dùng nghiệp vụ với Identity. Hồ sơ ứng viên và doanh nghiệp gắn với UserId.", ["orm", "jwt"]],
+      ["Tin tuyển dụng", "job_posts · job_categories · job_post_categories · job_post_features · employers · industry · saved_jobs", "Tin thuộc doanh nghiệp; bảng nối liên kết tin với danh mục. Tính năng đi kèm gắn với tin; saved_jobs lưu liên kết việc đã lưu.", ["orm", "jobsQuery", "favorites"]],
+      ["CV và ứng tuyển", "applications · cv_uploads · resumes · job_seekers · job_posts", "Đơn nối ứng viên với tin. CvId trỏ tới metadata tệp CV. Mô hình có ResumeId; luồng upload lưu CvUpload và tệp trong kho API.", ["orm", "applyService", "download"]],
+      ["Lượt sàng lọc", "screening_runs · screening_items · job_posts · applications", "Lượt gắn với JobId và requestId; mục thuộc lượt, có ApplicationId và Version. Quy tắc và câu trả lời nằm trong các cột JSON tương ứng trên tin và đơn.", ["screenModel", "screenMigration"]],
+      ["Gói và thuê bao", "service_packages · employer_packages · transactions · employers", "Giao dịch ghi người dùng và gói. EmployerPackage gắn quyền lợi gói với doanh nghiệp.", ["orm", "purchase", "transactions"]],
+      ["Nội dung, hỗ trợ và điều hành", "career_articles · article_categories · article_category_map · article_tags · article_tag_map · support_sessions · support_messages · seeker_feedback · messages · notifications · calendar_events", "Bảng nối gắn bài viết với thẻ/danh mục. Phiên hỗ trợ chứa tin nhắn; góp ý, trao đổi, thông báo và lịch được lưu theo mô hình từng chức năng.", ["orm", "articleAdmin", "support"]],
+      ["Lịch sử nghề nghiệp", "career_results", "Giữ báo cáo JSON và loại kết quả theo người dùng, tra cứu theo thời điểm tạo.", ["history", "orm"]]
+    ];
+    const integrations = [
+      ["Google OAuth", "ASP.NET Core Identity → Google", "Đăng nhập liên kết, nhận hồ sơ và ảnh đại diện nếu có. Callback hoàn tất đăng nhập và đưa người dùng về Job Finder.", ["google", "oauth"]],
+      ["Facebook OAuth", "ASP.NET Core Identity → Facebook / Graph API", "Đăng nhập liên kết được đăng ký khi có AppId và AppSecret. Backend đọc thông tin hồ sơ qua Graph API.", ["facebook", "oauth"]],
+      ["Google Gemini", "Flask → Google Gen AI SDK", "AI cho CV, đối chiếu bằng chứng, trắc nghiệm và định hướng. Model, khóa và chế độ demo/trả phí do cấu hình ứng dụng xác định.", ["gemini", "quota"]],
+      ["Firebase Firestore", "Job Finder và Dashboard → Firestore REST", "Đồng bộ hỗ trợ tùy chọn khi có Project ID và API key ở từng frontend. Kênh hỗ trợ còn dùng API, Web Storage, BroadcastChannel và polling.", ["supportWeb", "supportBoard"]],
+      ["OpenAdminData", "Job Finder → API đơn vị hành chính", "Lấy tỉnh/thành và phường/xã trong form cổng nhà tuyển dụng.", ["provinces", "portal"]],
+      ["Google Maps", "Dashboard và API → Google Maps", "Tạo URL nhúng; phân giải link rút gọn qua middleware Vite khi phát triển hoặc endpoint /api/employer/resolve-map-url.", ["adminMap", "viteMap", "employerMap"]],
+      ["Ảnh Unsplash", "Trình duyệt → CDN ảnh", "URL ảnh mặc định hoặc nội dung mẫu trong cẩm nang được trình duyệt tải khi hiển thị.", ["articleAdmin", "seeder"]],
+      ["Google Fonts", "Hai frontend → dịch vụ font", "Job Finder tải Plus Jakarta Sans. Dashboard tải Outfit và dùng thêm Space Mono trên trang đăng nhập.", ["seekerFonts", "dashboardFonts"]],
+      ["UI Avatars", "Dashboard → dịch vụ ảnh đại diện", "Màn hình quản lý người dùng dùng URL ảnh đại diện dự phòng tạo từ tên hiển thị.", ["avatars"]]
+    ];
+    const dependencies = [
+      ["Job Finder", "React 19, React Router, Axios, React Scripts, Sass", "Các route cổng công khai/ứng viên, HTTP client và giao diện.", ["seekerDeps", "seekerApi"]],
+      ["Admin Dashboard", "React 18, TypeScript, Vite, Tailwind CSS, Axios", "Dashboard theo vai trò. FullCalendar cho lịch, ApexCharts cho biểu đồ.", ["dashboardDeps", "dashboard"]],
+      ["ASP.NET Core API", ".NET 8, EF Core SQL Server, ASP.NET Identity, JWT Bearer, AutoMapper, Swagger", "Middleware HTTP, xác thực, DI, ánh xạ DTO và lưu dữ liệu quan hệ. Swagger được bật ở Development.", ["deps", "hosting", "di"]],
+      ["API và worker → Flask", "HttpClient, JSON hoặc multipart, X-AI-Internal-Token", "Các tuyến nội bộ dùng AI_SERVICE_URL, mặc định loopback cổng 5000. Tuyến /api/cv/generate cũ gọi /api/process-cv riêng.", ["aiHost", "aiClient", "cv", "token"]],
+      ["Flask", "Flask, flask-cors, Pydantic, google-genai, httpx, pypdf, sqlite3", "Tuyến HTTP, schema, gọi Gemini, đọc PDF và đếm hạn mức. DOCX được đọc bằng ZIP/XML.", ["aiDeps", "cvReview", "quotaDb"]]
+    ];
+
+    const element = id => document.getElementById(id);
+    const icon = name => '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+    const escape = value => String(value).replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+    const byId = Object.fromEntries(nodes.map(node => [node.id, node]));
+    const kinds = {all: "Tất cả", web: "Giao diện", api: "API .NET", ai: "Dịch vụ Python", dev: "Phát triển"};
+
+    function sourceList(keys) {
+      return '<div class="source-list">' + keys.map(key => {
+        const [path, line] = refs[key];
+        const file = path.split("/").at(-1);
+        return '<a class="source" title="' + escape(path + " · dòng " + line) + '" href="../../' +
+          encodeURI(path) + '" target="_blank" rel="noopener">' + icon("file") + '<span>' +
+          escape(file) + ':' + line + '</span></a>';
+      }).join("") + '</div>';
+    }
+
+    const graph = element("architecture-graph");
+    const inspector = element("inspector");
+    let selectedNode = null;
+    let zoom = 100;
+
+    function renderGraph() {
+      const defs = '<defs><pattern id="grid-dots" width="18" height="18" patternUnits="userSpaceOnUse">' +
+        '<circle class="dots" cx="2" cy="2" r="1"/></pattern>' +
+        '<marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="arrow" d="M0 0 8 4 0 8Z"/></marker>' +
+        '<marker id="arrow-active" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="arrow-active" d="M0 0 8 4 0 8Z"/></marker></defs>';
+      const columns = [[24, "GIAO DIỆN VÀ PHIÊN"], [341, "BACKEND VÀ XỬ LÝ NỀN"], [657, "LƯU TRỮ VÀ NHÀ CUNG CẤP"]];
+      graph.innerHTML = defs + '<rect width="900" height="476" fill="url(#grid-dots)" opacity=".48"/>' +
+        columns.map(([x, title]) => '<text class="column-title" x="' + x + '" y="36">' + title +
+          '</text><line class="column-rule" x1="' + x + '" x2="' + (x + 222) + '" y1="49" y2="49"/>').join("") +
+        edges.map((edge, index) => '<path class="graph-edge' + (edge.secondary ? ' secondary' : '') +
+          '" data-edge="' + index + '" d="' + edge.path + '" marker-end="url(#arrow)"/>').join("") +
+        edges.map((edge, index) => edge.label ? '<text class="graph-label" data-label="' + index + '" x="' +
+          edge.x + '" y="' + edge.y + '" text-anchor="middle">' + escape(edge.label) + '</text>' : '').join("") +
+        nodes.map(node => '<g class="graph-node ' + node.kind + '" data-node="' + node.id +
+          '" transform="translate(' + node.x + ' ' + node.y + ')" tabindex="0" role="button" aria-label="' +
+          escape(node.name) + '" aria-pressed="false"><title>' + escape(node.name + " · " + node.meta) +
+          '</title><rect class="node-body" width="222" height="68" rx="10"/>' +
+          '<rect class="node-mark" width="30" height="30" rx="8" x="12" y="19"/>' +
+          '<use class="node-icon icon" href="#i-' + node.icon + '" x="18" y="25" width="18" height="18"/>' +
+          '<text class="node-title" x="51" y="29">' + escape(node.name) + '</text>' +
+          '<text class="node-caption" x="51" y="47">' + escape(node.meta) + '</text></g>').join("");
+      graph.querySelectorAll("[data-node]").forEach(group => {
+        const toggle = () => selectNode(selectedNode === group.dataset.node ? null : group.dataset.node);
+        group.addEventListener("click", toggle);
+        group.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            toggle();
+          }
+        });
+      });
+      selectNode(null);
+    }
+
+    function selectNode(id) {
+      selectedNode = id;
+      const links = edges.filter(edge => edge.from === id || edge.to === id);
+      const neighbors = new Set(links.flatMap(edge => [edge.from, edge.to]));
+      graph.querySelectorAll("[data-node]").forEach(group => {
+        const name = group.dataset.node;
+        group.classList.toggle("active", name === id);
+        group.classList.toggle("dim", Boolean(id) && !neighbors.has(name));
+        group.setAttribute("aria-pressed", String(name === id));
+      });
+      edges.forEach((edge, index) => {
+        const path = graph.querySelector('[data-edge="' + index + '"]');
+        const active = links.includes(edge);
+        path.classList.toggle("highlight", active);
+        path.classList.toggle("dim", Boolean(id) && !active);
+        path.setAttribute("marker-end", active ? "url(#arrow-active)" : "url(#arrow)");
+        graph.querySelector('[data-label="' + index + '"]')?.classList.toggle("dim", Boolean(id) && !active);
+      });
+      if (!id) {
+        inspector.innerHTML = '<div class="eyebrow">Ranh giới hệ thống</div><h2>Hai giao diện, một API chính</h2>' +
+          '<p class="subtle">Job Finder và Dashboard gọi ASP.NET Core. API giữ dữ liệu nghiệp vụ trong SQL Server và chuyển các tác vụ AI sang Flask. Worker sàng lọc chạy trong tiến trình API.</p>' +
+          '<div class="inspect-section"><h3>Điểm vào trong mã nguồn</h3>' + sourceList(["router", "dashboard", "hosting", "flask"]) + '</div>' +
+          '<div class="launch"><button class="neighbor" type="button" data-open="flows">Xem luồng ' + icon("arrow") +
+          '</button><button class="neighbor" type="button" data-open="integrations">Tích hợp ' + icon("arrow") + '</button></div>';
+        return;
+      }
+      const node = byId[id];
+      inspector.innerHTML = '<div class="inspector-head"><div class="kind ' + node.kind + '">' +
+        icon(node.icon) + escape(node.meta) + '</div><button class="control" type="button" data-clear aria-label="Bỏ chọn">×</button></div>' +
+        '<h2>' + escape(node.name) + '</h2><p class="subtle">' + escape(node.summary) + '</p>' +
+        '<div class="inspect-section"><h3>Kết nối trực tiếp</h3><ul>' +
+        links.map(edge => {
+          const outgoing = edge.from === id;
+          const other = byId[outgoing ? edge.to : edge.from];
+          return '<li><button class="neighbor" type="button" data-neighbor="' + other.id + '">' +
+            (outgoing ? '→ ' : '← ') + escape(other.name) + '</button><div>' + escape(edge.detail) + '</div></li>';
+        }).join("") + '</ul></div><div class="inspect-section"><h3>Mã nguồn</h3>' + sourceList(node.refs) + '</div>';
+    }
+
+    function setZoom(value) {
+      zoom = Math.max(75, Math.min(value, 175));
+      graph.style.width = zoom + "%";
+      element("zoom-reset").textContent = zoom + "%";
+      element("zoom-out").disabled = zoom === 75;
+      element("zoom-in").disabled = zoom === 175;
+      if (zoom === 100) element("graph-scroll").scrollLeft = 0;
+    }
+
+    let moduleFilter = "all";
+    const moduleSearch = element("module-search");
+    const normalize = value => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
+    function card(kind, badge, name, summary, contract, sources) {
+      return '<article class="card"><div class="kind ' + kind + '">' + icon("layers") + escape(badge) +
+        '</div><h3>' + escape(name) + '</h3><p>' + escape(summary) + '</p>' +
+        (contract ? '<div class="contract"><code>' + escape(contract) + '</code></div>' : '') +
+        sourceList(sources) + '</article>';
+    }
+
+    function renderModules() {
+      const searchWords = normalize(moduleSearch.value).trim().split(/\s+/).filter(Boolean);
+      const visible = modules.filter(([kind, name, description, route, sources]) => {
+        const searchable = normalize([name, description, route, ...sources.map(key => refs[key][0])].join(" "));
+        return (moduleFilter === "all" || moduleFilter === kind) && searchWords.every(word => searchable.includes(word));
+      });
+      element("module-grid").innerHTML = visible.map(([kind, name, summary, contract, sources]) =>
+        card(kind === "ai" ? "api" : kind, kinds[kind], name, summary, contract, sources)).join("");
+      element("empty-modules").hidden = visible.length > 0;
+      element("module-filters").querySelectorAll("button").forEach(button =>
+        button.setAttribute("aria-pressed", String(button.dataset.filter === moduleFilter)));
+    }
+
+    const actorNames = {finder: "Job Finder", dashboard: "Dashboard", api: ".NET API", worker: "Worker",
+      flask: "Flask", sql: "SQL Server", files: "Kho tệp", gemini: "Gemini"};
+    let flowIndex = 0;
+    let flowStep = 0;
+    let playback = null;
+    const flowContent = element("flow-content");
+    function renderFlow() {
+      const {name, about, steps} = flows[flowIndex];
+      element("flow-list").querySelectorAll("button").forEach((button, index) =>
+        button.setAttribute("aria-pressed", String(index === flowIndex)));
+      flowContent.innerHTML = '<h3>' + escape(name) + '</h3><p>' + escape(about) + '</p>' +
+        '<div class="play-controls"><button class="control primary" type="button" id="play-flow">Phát</button>' +
+        '<button class="control" type="button" id="prev-step">Bước trước</button>' +
+        '<button class="control" type="button" id="next-step">Bước sau</button>' +
+        '<span class="progress-label" id="flow-progress"></span></div><ol class="sequence">' +
+        steps.map(([from, to, signal, , , response], index) =>
+          '<li><button type="button" class="sequence-step' + (response ? ' response' : '') +
+          '" data-step="' + index + '" aria-label="' +
+          escape((response ? "Phản hồi " : "Bước ") + (index + 1) + " từ " + actorNames[from] + " đến " +
+            actorNames[to] + " — " + signal) + '"><small>' + (index + 1) +
+          '</small><span class="actor ' + (byId[from]?.kind || "web") + '">' + actorNames[from] +
+          '</span><span class="signal"><code>' + escape(signal) + '</code><i class="shaft" aria-hidden="true"></i></span>' +
+          '<span class="actor to ' + (byId[to]?.kind || "web") + '">' + actorNames[to] + '</span></button></li>').join("") +
+        '</ol><div class="step-detail" id="step-detail" aria-live="polite"></div>';
+      setStep(0);
+    }
+
+    function setStep(index) {
+      const {steps} = flows[flowIndex];
+      flowStep = Math.max(0, Math.min(index, steps.length - 1));
+      flowContent.querySelectorAll("[data-step]").forEach((button, position) => {
+        if (position === flowStep) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+      });
+      const [, , signal, detail, ref] = steps[flowStep];
+      element("flow-progress").textContent = "Bước " + (flowStep + 1) + "/" + steps.length;
+      element("step-detail").innerHTML = '<h3>' + escape(signal) + '</h3><p>' + escape(detail) + '</p>' + sourceList([ref]);
+      element("prev-step").disabled = flowStep === 0;
+      element("next-step").disabled = flowStep === steps.length - 1;
+    }
+
+    function stopPlayback() {
+      if (playback === null) return;
+      clearInterval(playback);
+      playback = null;
+      element("play-flow").textContent = "Phát";
+    }
+
+    function togglePlayback() {
+      if (playback !== null) {
+        stopPlayback();
+        return;
+      }
+      const last = flows[flowIndex].steps.length - 1;
+      if (flowStep === last) setStep(0);
+      element("play-flow").textContent = "Tạm dừng";
+      playback = setInterval(() => {
+        setStep(flowStep + 1);
+        if (flowStep === last) stopPlayback();
+      }, 1750);
+    }
+
+    function renderTable(id, headers, rows) {
+      element(id).innerHTML = '<table><thead><tr>' + headers.map(header => '<th scope="col">' + escape(header) + '</th>').join("") +
+        '</tr></thead><tbody>' + rows.map(([name, contract, detail, sources]) => '<tr><td>' + escape(name) +
+          '</td><td><code>' + escape(contract) + '</code></td><td>' + escape(detail) +
+          '</td><td>' + sourceList(sources) + '</td></tr>').join("") + '</tbody></table>';
+    }
+
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    function openTab(id, focus = false) {
+      if (!tabs.some(tab => tab.id === "tab-" + id)) return;
+      if (id !== "flows") stopPlayback();
+      tabs.forEach(tab => {
+        const active = tab.id === "tab-" + id;
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+        element(tab.getAttribute("aria-controls")).hidden = !active;
+        if (active && focus) tab.focus();
+      });
+    }
+
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const dark = theme === "dark";
+      element("theme").innerHTML = icon(dark ? "sun" : "moon") + (dark ? "Giao diện sáng" : "Giao diện tối");
+      try { localStorage.setItem("tuyendung-architecture-theme", theme); } catch { /* File URL storage may be disabled. */ }
+    }
+
+    renderGraph();
+    setZoom(100);
+    element("zoom-in").addEventListener("click", () => setZoom(zoom + 25));
+    element("zoom-out").addEventListener("click", () => setZoom(zoom - 25));
+    element("zoom-reset").addEventListener("click", () => setZoom(100));
+    inspector.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.hasAttribute("data-clear")) {
+        const lastNode = graph.querySelector('[data-node="' + selectedNode + '"]');
+        selectNode(null);
+        lastNode?.focus({preventScroll: true});
+      } else if (button.dataset.neighbor) {
+        selectNode(button.dataset.neighbor);
+        graph.querySelector('[data-node="' + selectedNode + '"]').focus({preventScroll: true});
+      } else if (button.dataset.open) {
+        location.hash = button.dataset.open;
+        openTab(button.dataset.open, true);
+      }
+    });
+
+    element("module-filters").innerHTML = Object.entries(kinds).map(([key, name]) =>
+      '<button class="control" type="button" data-filter="' + key + '" aria-pressed="false">' + name + '</button>').join("");
+    element("module-filters").addEventListener("click", event => {
+      const button = event.target.closest("[data-filter]");
+      if (button) {
+        moduleFilter = button.dataset.filter;
+        renderModules();
+      }
+    });
+    moduleSearch.addEventListener("input", renderModules);
+    renderModules();
+
+    element("flow-list").innerHTML = flows.map((flow, index) =>
+      '<button class="flow-choice" type="button" data-flow="' + index + '" aria-pressed="false">' +
+      escape(flow.name) + '</button>').join("");
+    element("flow-list").addEventListener("click", event => {
+      const button = event.target.closest("[data-flow]");
+      if (button) {
+        stopPlayback();
+        flowIndex = Number(button.dataset.flow);
+        renderFlow();
+      }
+    });
+    flowContent.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.id === "play-flow") {
+        togglePlayback();
+        return;
+      }
+      stopPlayback();
+      if (button.id === "prev-step") setStep(flowStep - 1);
+      if (button.id === "next-step") setStep(flowStep + 1);
+      if (button.dataset.step !== undefined) setStep(Number(button.dataset.step));
+    });
+    renderFlow();
+
+    element("storage-grid").innerHTML = stores.map(id => {
+      const node = byId[id];
+      return card("data", node.meta, node.name, node.summary, "", node.refs);
+    }).join("");
+    renderTable("data-table", ["Nghiệp vụ", "Tên bảng", "Liên kết", "Mã nguồn"], relationships);
+    element("integrations-grid").innerHTML = integrations.map(([name, caller, detail, sources]) =>
+      card("external", caller, name, detail, "", sources)).join("");
+    renderTable("dependency-table", ["Thành phần", "Công nghệ / giao thức", "Vai trò", "Mã nguồn"], dependencies);
+
+    tabs.forEach((tab, index) => {
+      function activate(target) {
+        const id = target.id.slice(4);
+        location.hash = id;
+        openTab(id, true);
+      }
+      tab.addEventListener("click", () => activate(tab));
+      tab.addEventListener("keydown", event => {
+        const moves = {ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length,
+          Home: 0, End: tabs.length - 1};
+        if (!(event.key in moves)) return;
+        event.preventDefault();
+        activate(tabs[moves[event.key]]);
+      });
+    });
+    const readTab = () => openTab(location.hash.slice(1) || "graph");
+    window.addEventListener("hashchange", readTab);
+    readTab();
+    let savedTheme = null;
+    try { savedTheme = localStorage.getItem("tuyendung-architecture-theme"); } catch { /* Optional preference. */ }
+    setTheme(savedTheme === "light" ? "light" : "dark");
+    element("theme").addEventListener("click", () =>
+      setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+  </script>
+</body>
+</html>

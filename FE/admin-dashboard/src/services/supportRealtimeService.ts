@@ -301,81 +301,6 @@ const upsertLocalSession = (session: Partial<SupportSessionItem> & { sessionKey:
   }
 };
 
-export const generateSmartAiFallbackReply = (question: string, userRole = "Employer"): string => {
-  const q = question.toLowerCase();
-
-  if (
-    q.includes("gói") ||
-    q.includes("standard") ||
-    q.includes("plus") ||
-    q.includes("pro") ||
-    q.includes("ultra") ||
-    q.includes("bảng giá") ||
-    q.includes("chi phí")
-  ) {
-    return (
-      "🤖 **Trợ lý AI TopJob xin tư vấn hệ thống 4 gói dịch vụ Tuyển dụng chuẩn hóa:**\n\n" +
-      "1. **Gói Standard (Miễn phí - 0đ)**: Tối đa **30 bài đăng**, hiển thị 30 ngày/tin, phù hợp nhu cầu tuyển dụng cơ bản.\n" +
-      "2. **Gói Plus (500.000đ / 14 ngày)**: Mở rộng hạn mức tin đăng, tặng **60 Top Credits**, hiển thị **Nền vàng** nổi bật, đẩy top 2 lần khung giờ thường và tích hợp AI đề xuất CV.\n" +
-      "3. **Gói Pro (1.125.000đ / 14 ngày)**: Tặng **200 Top Credits**, hiển thị **Nền xanh** tại Việc làm liên quan & Tìm kiếm, đẩy top 1 lần khung giờ vàng + 3 lần giờ thường, có **Top Job Alert** và **Bảo hành dưới 15 CV**.\n" +
-      "4. **Gói Ultra (2.250.000đ / 14 ngày)**: Đặc quyền cao nhất — Hiển thị trong **Box Việc làm tốt nhất**, phủ **Nền xanh toàn bộ 4 vị trí ưu tiên**, đẩy top 14 lần giờ vàng + 14 lần giờ thường, tặng **500 Credits** và **Bảo hành dưới 30 CV**.\n\n" +
-      "👉 Quý Nhà tuyển dụng có thể đăng ký/nâng cấp trực tiếp tại mục **Đăng ký gói dịch vụ (TopCV Pro)** trên thanh menu trái!"
-    );
-  }
-
-  if (
-    q.includes("nhắc nhở") ||
-    q.includes("gỡ") ||
-    q.includes("vi phạm") ||
-    q.includes("bài tuyển dụng") ||
-    q.includes("hậu kiểm")
-  ) {
-    return (
-      "🤖 **Về cơ chế hậu kiểm & lý do bài tuyển dụng bị nhắc nhở hoặc tạm gỡ:**\n\n" +
-      "• Trên TopJob, Nhà tuyển dụng được **đăng tin trực tiếp (hiển thị ngay)** mà không phải chờ duyệt từng bài.\n" +
-      "• Tuy nhiên, đội ngũ **Người hỗ trợ (Support) & Admin** thực hiện hậu kiểm thường xuyên. Bài đăng sẽ bị gửi nhắc nhở hoặc gỡ nếu:\n" +
-      "  1. Thiếu thông tin mô tả công việc, yêu cầu ứng viên hoặc địa điểm làm việc cụ thể.\n" +
-      "  2. Có dấu hiệu thu phí ứng viên trái quy định hoặc mức lương không minh bạch.\n" +
-      "  3. Tiêu đề viết tắt khó hiểu hoặc trùng lặp spam.\n\n" +
-      "💡 **Cách khắc phục:** Bạn hãy kiểm tra thông báo tại mục **Thông báo**, chỉnh sửa lại nội dung JD rõ ràng và yêu cầu Chuyên viên Hỗ trợ khôi phục hiển thị ngay!"
-    );
-  }
-
-  if (
-    q.includes("duyệt") ||
-    q.includes("tài khoản") ||
-    q.includes("công ty") ||
-    q.includes("xác thực")
-  ) {
-    return (
-      "🤖 **Quy trình duyệt tài khoản Nhà tuyển dụng & Hồ sơ Công ty:**\n\n" +
-      "1. **Bước 1**: Hoàn thiện đầy đủ thông tin doanh nghiệp (Tên công ty, Mã số thuế, Địa chỉ, Website, Logo) tại trang **Thông tin công ty / Hồ sơ cá nhân**.\n" +
-      "2. **Bước 2**: Đội ngũ **Người hỗ trợ (Support)** hoặc **Admin** sẽ kiểm tra và phê duyệt trong vòng **15 - 30 phút làm việc**.\n" +
-      "3. **Bước 3**: Sau khi được duyệt (`Approved`), bạn có thể đăng tin tuyển dụng ngay lập tức và tiếp cận kho CV ứng viên.\n\n" +
-      "Nếu bạn cần duyệt gấp, hãy bấm **\"Chưa hài lòng — Yêu cầu gặp Người hỗ trợ trực tiếp\"** bên dưới để chuyên viên duyệt ngay trên phiên chat này!"
-    );
-  }
-
-  if (q.includes("cv") || q.includes("ứng viên") || q.includes("lọc") || q.includes("hồ sơ")) {
-    return (
-      "🤖 **Hướng dẫn quản lý & lọc CV ứng viên hiệu quả cho Nhà tuyển dụng:**\n\n" +
-      "• Truy cập mục **Quản lý ứng tuyển (Application)** trên menu bên trái để xem toàn bộ danh sách ứng viên nộp đơn vào từng vị trí.\n" +
-      "• Bạn có thể lọc nhanh ứng viên theo **Vị trí công việc**, **Trạng thái duyệt (Chờ duyệt / Đã duyệt / Từ chối)**, xem trực tiếp file CV đính kèm và gửi phản hồi phỏng vấn chỉ với 1 cú nhấp chuột.\n" +
-      "• Đặc biệt, khi sử dụng gói **Plus / Pro / Ultra**, hệ thống **AI Matching** sẽ tự động chấm điểm mức độ phù hợp của CV với JD để bạn ưu tiên liên hệ ứng viên sáng giá nhất!"
-    );
-  }
-
-  return userRole === "Employer"
-    ? "🤖 **Trợ lý AI TopJob dành cho Nhà tuyển dụng xin chào bạn!**\n\n" +
-        "Tôi đã ghi nhận câu hỏi của bạn: *\"" +
-        question +
-        "\"*.\n" +
-        "Hệ thống TopJob hỗ trợ Nhà tuyển dụng đăng tin hiển thị ngay (tối đa 30 tin với gói Standard 0đ, hoặc mở rộng đẩy Top giờ vàng & bảo hành CV với gói Plus 500k, Pro 1.125M, Ultra 2.25M). Bạn có thể xem chi tiết tại mục **Quản lý tin đăng** hoặc **Đăng ký gói dịch vụ**.\n\n" +
-        "Nếu bạn cần chuyên viên kiểm tra trực tiếp tài khoản hoặc hỗ trợ nghiệp vụ chuyên sâu, hãy bấm nút **Gặp Người hỗ trợ trực tiếp** ngay bên dưới nhé!"
-    : "🤖 **Trợ lý AI TopJob xin chào!**\n\n" +
-        "Tôi có thể hỗ trợ bạn về cách tạo CV chuyên nghiệp, tìm kiếm việc làm an toàn, định hướng nghề nghiệp AI và thông tin các gói dịch vụ tuyển dụng. Nếu bạn muốn trao đổi trực tiếp với Chuyên viên Hỗ trợ, vui lòng bấm nút chuyển tiếp bên dưới!";
-};
-
 // Normalize message object from Backend
 const normalizeMessage = (raw: any, fallbackSessionKey?: string): SupportMessageItem => ({
   messageId:
@@ -450,115 +375,54 @@ export const sendAiChatMessage = async (payload: SendAiChatPayload) => {
   const senderRole =
     (payload.userRole || "").toLowerCase() === "employer" ? "employer" : "user";
 
-  try {
-    const res = await api.post(`${API_BASE_URL}/api/support/ai-chat`, payload);
-    const data = res.data || {};
-    const userMsg = data.userMessage
-      ? normalizeMessage(data.userMessage, payload.sessionKey)
-      : {
-          messageId: `u-${Date.now()}`,
-          sessionKey: payload.sessionKey,
-          senderRole,
-          senderName: payload.userName || "Nhà tuyển dụng",
-          content: payload.message,
-          createdAt: now,
-        };
-    const aiMsg = data.aiMessage
-      ? normalizeMessage(data.aiMessage, payload.sessionKey)
-      : {
-          messageId: `ai-${Date.now() + 1}`,
-          sessionKey: payload.sessionKey,
-          senderRole: "ai",
-          senderName: "Trợ lý AI TopJob",
-          content: generateSmartAiFallbackReply(payload.message, payload.userRole),
-          createdAt: new Date(Date.now() + 200).toISOString(),
-        };
+  const res = await api.post(`${API_BASE_URL}/api/support/ai-chat`, payload, { timeout: 100000 });
+  const data = res.data || {};
+  const userMsg = data.userMessage
+    ? normalizeMessage(data.userMessage, payload.sessionKey)
+    : {
+        messageId: `u-${Date.now()}`,
+        sessionKey: payload.sessionKey,
+        senderRole,
+        senderName: payload.userName || "Nhà tuyển dụng",
+        content: payload.message,
+        createdAt: now,
+      };
+  if (!data.aiMessage?.content?.trim()) throw new Error("Trợ lý chưa trả về câu trả lời.");
+  const aiMsg = normalizeMessage(data.aiMessage, payload.sessionKey);
 
-    const existing = getLocalMessages(payload.sessionKey);
-    const updated = [...existing, userMsg, aiMsg];
-    saveLocalMessages(payload.sessionKey, updated);
+  const existing = getLocalMessages(payload.sessionKey);
+  const updated = [...existing, userMsg, aiMsg];
+  saveLocalMessages(payload.sessionKey, updated);
 
-    upsertLocalSession({
-      sessionKey: payload.sessionKey,
-      userId: payload.userId,
-      userName: payload.userName || "Nhà tuyển dụng",
-      userEmail: payload.userEmail || "",
-      userRole: payload.userRole || "Employer",
-      status: data.status || "ai_handling",
-      lastMessage: aiMsg.content,
-      lastSenderRole: "ai",
-      updatedAt: aiMsg.createdAt,
-    });
+  upsertLocalSession({
+    sessionKey: payload.sessionKey,
+    userId: payload.userId,
+    userName: payload.userName || "Nhà tuyển dụng",
+    userEmail: payload.userEmail || "",
+    userRole: payload.userRole || "Employer",
+    status: data.status || "ai_handling",
+    lastMessage: aiMsg.content,
+    lastSenderRole: "ai",
+    updatedAt: aiMsg.createdAt,
+  });
 
-    void syncMessageToFirestore(payload.sessionKey, userMsg, data.status || "ai_handling");
-    void syncMessageToFirestore(payload.sessionKey, aiMsg, data.status || "ai_handling");
-    emitRealtimeEvent({
-      type: "NEW_AI_CHAT",
-      sessionKey: payload.sessionKey,
-      status: data.status || "ai_handling",
-    });
+  void syncMessageToFirestore(payload.sessionKey, userMsg, data.status || "ai_handling");
+  void syncMessageToFirestore(payload.sessionKey, aiMsg, data.status || "ai_handling");
+  emitRealtimeEvent({
+    type: "NEW_AI_CHAT",
+    sessionKey: payload.sessionKey,
+    status: data.status || "ai_handling",
+  });
 
-    return {
-      success: true,
-      sessionId: data.sessionId,
-      sessionKey: data.sessionKey || payload.sessionKey,
-      status: (data.status || "ai_handling") as SupportSessionStatus,
-      userMessage: userMsg,
-      aiMessage: aiMsg,
-      askSatisfaction: data.askSatisfaction ?? true,
-    };
-  } catch {
-    // Fallback when Backend is unreachable
-    const userMsg: SupportMessageItem = {
-      messageId: `u-${Date.now()}`,
-      sessionKey: payload.sessionKey,
-      senderRole,
-      senderName: payload.userName || "Nhà tuyển dụng",
-      content: payload.message,
-      createdAt: now,
-    };
-    const aiMsg: SupportMessageItem = {
-      messageId: `ai-${Date.now() + 1}`,
-      sessionKey: payload.sessionKey,
-      senderRole: "ai",
-      senderName: "Trợ lý AI TopJob",
-      content: generateSmartAiFallbackReply(payload.message, payload.userRole),
-      createdAt: new Date(Date.now() + 300).toISOString(),
-    };
-
-    const existing = getLocalMessages(payload.sessionKey);
-    const updated = [...existing, userMsg, aiMsg];
-    saveLocalMessages(payload.sessionKey, updated);
-
-    upsertLocalSession({
-      sessionKey: payload.sessionKey,
-      userId: payload.userId,
-      userName: payload.userName || "Nhà tuyển dụng",
-      userEmail: payload.userEmail || "",
-      userRole: payload.userRole || "Employer",
-      status: "ai_handling",
-      lastMessage: aiMsg.content,
-      lastSenderRole: "ai",
-      updatedAt: aiMsg.createdAt,
-    });
-
-    void syncMessageToFirestore(payload.sessionKey, userMsg, "ai_handling");
-    void syncMessageToFirestore(payload.sessionKey, aiMsg, "ai_handling");
-    emitRealtimeEvent({
-      type: "NEW_AI_CHAT",
-      sessionKey: payload.sessionKey,
-      status: "ai_handling",
-    });
-
-    return {
-      success: true,
-      sessionKey: payload.sessionKey,
-      status: "ai_handling" as SupportSessionStatus,
-      userMessage: userMsg,
-      aiMessage: aiMsg,
-      askSatisfaction: true,
-    };
-  }
+  return {
+    success: true,
+    sessionId: data.sessionId,
+    sessionKey: data.sessionKey || payload.sessionKey,
+    status: (data.status || "ai_handling") as SupportSessionStatus,
+    userMessage: userMsg,
+    aiMessage: aiMsg,
+    askSatisfaction: data.askSatisfaction ?? true,
+  };
 };
 
 export const escalateToHuman = async ({ sessionKey, reason }: EscalatePayload) => {

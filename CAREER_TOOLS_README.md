@@ -80,8 +80,6 @@ dotnet test
 
 Bản cuối vượt qua 23 kiểm thử frontend, 33 kiểm thử Python và 7 kiểm thử .NET; production build thành công. Đã xác nhận API lưu báo cáo trên SQL Server thật và truy cập lịch sử chưa đăng nhập trả về HTTP 401. Có một tài khoản `career_qa_20261011` cùng ba báo cáo kiểm thử trong cơ sở dữ liệu Development để kiểm chứng luồng lưu/xem lại; thông tin đăng nhập không nằm trong mã nguồn.
 
-Ảnh kiểm chứng: [giao diện desktop](artifacts/career-tools/skill-assessment-desktop.jpg), [mobile](artifacts/career-tools/skill-assessment-mobile.jpg), [báo cáo hướng nghiệp](artifacts/career-tools/career-report-desktop.jpg).
-
 Ở lần kiểm tra ngày 11/10/2026, môi trường cục bộ chưa cấu hình Gemini key và không có tin được duyệt còn mở. Các luồng Gemini được kiểm tra bằng provider giả lập; gọi Gemini thật và gợi ý tin thật cần key hợp lệ và dữ liệu tin mở. Giao diện ghi rõ dự phòng và danh sách trống. Không có việc làm mẫu được đưa vào dữ liệu sản phẩm.
 
 Kết quả bài ngắn và % tương đồng là gợi ý học tập/khám phá, cần đối chiếu kinh nghiệm và yêu cầu tuyển dụng thực tế; RIASEC ở đây chưa phải thang đo tâm lý được chuẩn hóa.

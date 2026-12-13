@@ -49,6 +49,9 @@ public partial class Application
     [Column("cover_letter")]
     public string? CoverLetter { get; set; }
 
+    [Column("screening_answers_json")]
+    public string? ScreeningAnswersJson { get; set; }
+
     [Column("status")]
     [StringLength(255)]
     public string? Status { get; set; }

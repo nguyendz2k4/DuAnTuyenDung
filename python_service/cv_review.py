@@ -8,6 +8,7 @@ from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
 
 from ai_service import ServiceError
+from experience_dates import is_month_range, summarize_experience
 
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -33,6 +34,20 @@ PERSONAL_LINE = re.compile(
     r"marital status|cccd|cmnd|passport(?: number)?)\s*[:：][^\n]*",
     re.IGNORECASE | re.MULTILINE,
 )
+CLAUSE_BREAK = re.compile(
+    r"\n|[;!?•]|(?<=\.)\s+|\b(?:but|however|nhưng|tuy nhiên|mặc dù)\b"
+    r"|,\s*(?=(?:đã|từng|built|used|created|implemented|developed)\b)"
+)
+NEGATED_EXPERIENCE = re.compile(
+    r"\b(?:no|not(?!\s+only\b)|never|without|unfamiliar with|new to|still learning|currently learning|"
+    r"lack(?:s| of)?|chưa|không(?!\s+(?:chỉ|những)\b)|đang học|chỉ mới học|mong muốn học)\b"
+)
+MANUAL_MESSAGE = "Hãy mở CV để kiểm tra thủ công. Không trích được văn bản phù hợp để đối chiếu AI."
+STRENGTH_RATIONALES = {
+    "exact": "Bằng chứng trong CV nêu trực tiếp tiêu chí.",
+    "equivalent": "Bằng chứng trong CV tương đương tiêu chí theo ngữ cảnh công việc.",
+    "related": "Bằng chứng có liên quan đến tiêu chí. HR cần xem phạm vi kinh nghiệm cụ thể.",
+}
 
 
 def clean_text(text):
@@ -45,6 +60,11 @@ def normalized_excerpt(text):
     return " ".join(clean_text(text).split()).casefold()
 
 
+def literal_pattern(value):
+    words = r"\s+".join(re.escape(word) for word in value.split())
+    return r"(?<![\w+#.])" + words + r"(?![\w+#]|\.\w)"
+
+
 def redact_review_text(text, known_values):
     text = PERSONAL_LINE.sub("", clean_text(text))
     for value in sorted(set(known_values), key=len, reverse=True):
@@ -54,38 +74,107 @@ def redact_review_text(text, known_values):
             text = re.sub(pattern, "[đã ẩn]", text, flags=re.IGNORECASE)
     text = EMAIL.sub("[đã ẩn]", text)
     text = LINK.sub("[đã ẩn]", text)
-    return PHONE.sub("[đã ẩn]", text).strip()
+    return PHONE.sub(lambda match: match[0] if is_month_range(match[0]) else "[đã ẩn]", text).strip()
+
+
+def extract_document(file, payload):
+    text = redact_review_text(read_review_text(file), payload.redactions)
+    if len(text) > MAX_REVIEW_CHARS or not any(char.isalpha() for char in text.replace("[đã ẩn]", "")):
+        return {"state": "manual", "message": MANUAL_MESSAGE, "text": "", "experience_months": None,
+                "experience_needs_verification": True}
+    months, needs_verification = summarize_experience(text)
+    return {"state": "extracted", "text": text, "experience_months": months,
+            "experience_needs_verification": needs_verification}
+
+
+def review_job_context(payload):
+    context = {}
+    for key, value in payload.job_context.model_dump().items():
+        text = redact_review_text(value, payload.redactions)
+        safe = "\n".join(line for line in text.splitlines() if not PRIVATE_CRITERION.search(line))
+        if safe:
+            context[key] = safe
+    return context
+
+
+def eligible_criteria(payload):
+    return [index for index, criterion in enumerate(payload.criteria)
+            if not PRIVATE_CRITERION.search(clean_text(criterion.label))
+            and redact_review_text(criterion.label, payload.redactions) == clean_text(criterion.label).strip()]
 
 
 def review_document(service, file, payload):
-    text = redact_review_text(read_review_text(file), payload.redactions)
-    rows = [dict(criterion.model_dump(), status="verify", quote="") for criterion in payload.criteria]
-    if len(text) > MAX_REVIEW_CHARS or not any(char.isalpha() for char in text.replace("[đã ẩn]", "")):
-        return {"state": "manual", "message": "Hãy mở CV để kiểm tra thủ công. Không trích được văn bản phù hợp để đối chiếu AI.",
-                "criteria": rows}
+    extraction = extract_document(file, payload)
+    text = extraction.pop("text")
+    if extraction["state"] == "manual":
+        return {**extraction, "criteria": review_rows(payload)}
 
-    eligible = [index for index, criterion in enumerate(payload.criteria)
-                if not PRIVATE_CRITERION.search(clean_text(criterion.label))
-                and redact_review_text(criterion.label, payload.redactions) == clean_text(criterion.label).strip()]
+    eligible = eligible_criteria(payload)
     if not eligible:
-        return {"state": "manual", "message": "Hãy dùng tiêu chí về kỹ năng, kinh nghiệm hoặc bằng cấp liên quan đến công việc.",
-                "criteria": rows}
+        return {**extraction, "state": "manual",
+                "message": "Hãy dùng tiêu chí về kỹ năng, kinh nghiệm hoặc bằng cấp liên quan đến công việc.",
+                "criteria": review_rows(payload)}
 
-    result = service.review_application(text, [payload.criteria[index] for index in eligible])
+    result = service.review_application(text, [payload.criteria[index] for index in eligible], review_job_context(payload))
+    return {**extraction, "state": "reviewed",
+            "message": "Đã đối chiếu văn bản CV. Hãy kiểm tra bằng chứng trước khi cập nhật hồ sơ.",
+            "criteria": validate_review_evidence(text, payload, eligible, result)}
+
+
+def review_rows(payload):
+    return [dict(criterion.model_dump(exclude_none=True), status="verify", quote="", strength="none",
+                 rationale="Cần xem thêm bằng chứng cho tiêu chí này.") for criterion in payload.criteria]
+
+
+def find_quote(text, quote):
+    if not quote or "[đã ẩn]" in quote:
+        return False, False
+    found = False
+    negated = False
+    for match in re.finditer(literal_pattern(quote), text):
+        found = True
+        prefix = CLAUSE_BREAK.split(text[max(0, match.start() - 256):match.start()])[-1]
+        suffix = CLAUSE_BREAK.split(text[match.end():match.end() + 128], maxsplit=1)[0]
+        if NEGATED_EXPERIENCE.search(prefix + match[0] + suffix):
+            negated = True
+    return found, negated
+
+
+def validate_review_evidence(text, payload, eligible, result):
+    rows = review_rows(payload)
+
     if sorted(item.index for item in result.criteria) != list(range(1, len(eligible) + 1)):
         raise ServiceError("ai_invalid_response", "AI chưa trả đủ kết quả theo tiêu chí. Hãy thử lại.", 502)
-    normalized = normalized_excerpt(text)
+    normalized = "\n".join(normalized_excerpt(line) for line in text.splitlines())
     for item in result.criteria:
         row = rows[eligible[item.index - 1]]
         if item.status == "not_found":
-            row["status"] = item.status
+            row.update(status="not_found", rationale="Chưa thấy bằng chứng cho tiêu chí này trong CV.")
             continue
         quote = normalized_excerpt(item.quote)
-        if quote and "[đã ẩn]" not in quote and re.search(r"(?<!\w)" + re.escape(quote) + r"(?!\w)", normalized):
-            row.update(status=item.status, quote=item.quote)
-
-    return {"state": "reviewed", "message": "Đã đối chiếu văn bản CV. Hãy kiểm tra bằng chứng trước khi cập nhật hồ sơ.",
-            "criteria": rows}
+        grounded, negated = find_quote(normalized, quote)
+        if not grounded:
+            continue
+        row["quote"] = item.quote
+        if negated:
+            row["rationale"] = "Trích dẫn có ngữ cảnh phủ định hoặc đang học. HR cần xác minh."
+            continue
+        if item.status == "verify":
+            continue
+        strength = item.strength
+        label = normalized_excerpt(row["label"])
+        exact_term_in_quote = bool(re.search(literal_pattern(label), quote))
+        if "strength" not in item.model_fields_set:
+            strength = "exact" if exact_term_in_quote else "related"
+        elif strength == "exact" and re.fullmatch(r"[\w.+#-]+", label) and not exact_term_in_quote:
+            continue
+        if strength == "none":
+            continue
+        explanation = redact_review_text(item.rationale, payload.redactions)
+        if not explanation or PRIVATE_CRITERION.search(explanation) or "[đã ẩn]" in explanation:
+            explanation = STRENGTH_RATIONALES[strength]
+        row.update(status="evidence", strength=strength, rationale=" ".join(explanation.split()))
+    return rows
 
 
 def read_review_text(file):

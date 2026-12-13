@@ -21,6 +21,8 @@ public partial class AppDbContext : IdentityDbContext<ApplicationUser>
     public virtual DbSet<User> DomainUsers { get; set; }
 
     public virtual DbSet<Application> Applications { get; set; }
+    public DbSet<ScreeningRun> ScreeningRuns => Set<ScreeningRun>();
+    public DbSet<ScreeningItem> ScreeningItems => Set<ScreeningItem>();
     public virtual DbSet<SavedJob> SavedJobs { get; set; }
     public virtual DbSet<CareerResult> CareerResults { get; set; }
     public virtual DbSet<CalendarEvent> CalendarEvents { get; set; }

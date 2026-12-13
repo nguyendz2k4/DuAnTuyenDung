@@ -71,6 +71,9 @@ public partial class JobPost
     [Column("preferred_skills")]
     public string? PreferredSkills { get; set; }
 
+    [Column("screening_rules_json")]
+    public string? ScreeningRulesJson { get; set; }
+
     [Column("working_time")]
     public string? WorkingTime { get; set; }
 

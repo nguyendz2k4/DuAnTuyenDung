@@ -35,7 +35,7 @@ async Task<JsonElement> Call(string label, string method, string path, string? t
     using var response = await http.SendAsync(request);
     string text = await response.Content.ReadAsStringAsync();
     if (response.StatusCode != expected) throw new Exception($"{label}: expected {(int)expected}, got {(int)response.StatusCode}: {text[..Math.Min(text.Length, 700)]}");
-    Console.WriteLine("PASS " + label); passed++;
+    Console.WriteLine("PASS " + label); Interlocked.Increment(ref passed);
     return text.StartsWith("{") || text.StartsWith("[") ? JsonDocument.Parse(text).RootElement.Clone() : default;
 }
 void Check(bool condition, string label) { if (!condition) throw new Exception(label); Console.WriteLine("PASS " + label); passed++; }
@@ -83,15 +83,37 @@ try
     await Call("anonymous applications denied", "GET", "/api/applications", null, HttpStatusCode.Unauthorized);
     await Call("candidate cannot access admin stats", "GET", "/api/admin/dashboard/stats", seeker, HttpStatusCode.Forbidden);
     await Call("categories alias", "GET", "/api/jobs/categories", null, HttpStatusCode.OK);
-    MultipartFormDataContent ApplyForm(string extension = ".pdf")
+    var rulesUrl = $"/api/admin/jobs/{job.JobId}/screening-rules";
+    var screeningUrl = $"/api/admin/jobs/{job.JobId}/screening";
+    var rules = new { questions = new[] { new { key = "onsite", label = "Làm tại văn phòng?", expected = true } }, maxSalary = 30_000_000 };
+    await Call("screening rules require job ownership", "PUT", rulesUrl, other, HttpStatusCode.NotFound, rules);
+    await Call("employer configures knockout questions", "PUT", rulesUrl, owner, HttpStatusCode.OK, rules);
+    var questions = await Call("applicant sees questions", "GET", $"/api/jobs/{job.JobId}/screening-questions", null, HttpStatusCode.OK);
+    Check(questions.GetProperty("askSalary").GetBoolean() && !questions.GetProperty("questions")[0].TryGetProperty("expected", out _), "application exposes questions without answer key");
+    MultipartFormDataContent ApplyForm(string extension = ".pdf", bool includeAnswers = true)
     {
         var form = new MultipartFormDataContent();
         foreach (var pair in new Dictionary<string, string> { ["job_id"] = job.JobId.ToString(), ["full_name"] = "Smoke Candidate", ["email"] = "smoke@example.test", ["phone"] = "0900000000", ["location"] = "Ha Noi" }) form.Add(new StringContent(pair.Value), pair.Key);
+        if (includeAnswers) form.Add(new StringContent(JsonSerializer.Serialize(new {
+            questions = new { onsite = false }, salary = 20_000_000 })), "screening_answers");
         form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("%PDF-1.4 smoke")), "cv_file", "cv" + extension); return form;
     }
     await Call("unsafe CV extension rejected", "POST", "/api/applications", seeker, HttpStatusCode.BadRequest, content: ApplyForm(".html"));
+    await Call("application with unanswered knockout question", "POST", "/api/applications", seeker, HttpStatusCode.BadRequest, content: ApplyForm(includeAnswers: false));
     var applied = await Call("multipart application creates CV and seeker", "POST", "/api/applications", seeker, HttpStatusCode.OK, content: ApplyForm());
     int applicationId = applied.GetProperty("application_id").GetInt32();
+    var startRun = new { requestId = Guid.NewGuid() };
+    var run = await Call("start persisted screening run", "POST", screeningUrl + "/runs", owner, HttpStatusCode.OK, startRun);
+    var repeatedRun = await Call("repeat start request", "POST", screeningUrl + "/runs", owner, HttpStatusCode.OK, startRun);
+    Check(run.GetProperty("id").GetInt32() == repeatedRun.GetProperty("id").GetInt32(), "start is idempotent");
+    var screenItem = await db.ScreeningItems.AsNoTracking().SingleAsync(i => i.ApplicationId == applicationId);
+    for (var attempt = 0; attempt < 30 && screenItem.State == "filtering"; attempt++)
+    {
+        await Task.Delay(500);
+        screenItem = await db.ScreeningItems.AsNoTracking().SingleAsync(i => i.Id == screenItem.Id);
+    }
+    Check(screenItem.State == "failed" && screenItem.Score is null, "worker applies saved applicant answers before calling Gemini");
+    Check((await db.Applications.AsNoTracking().SingleAsync(a => a.ApplicationId == applicationId)).Status == "pending", "hard filter leaves final decision with HR");
     await Call("duplicate application rejected", "POST", "/api/applications", seeker, HttpStatusCode.Conflict, content: ApplyForm());
     var own = await Call("candidate list ignores forged seeker ID", "GET", "/api/applications?seeker_id=9999", seeker, HttpStatusCode.OK);
     Check(own.GetProperty("data").GetArrayLength() == 1, "candidate sees own application");
@@ -208,6 +230,29 @@ try
     Check(myStatus.GetProperty("approvalStatus").GetString() == "approved" && myStatus.GetProperty("role").GetString() == "Employer", "employer status and role upgraded after admin approval");
     users[2].Status = -1; await db.SaveChangesAsync();
     await Call("deleted account token revoked", "GET", "/api/notifications", other, HttpStatusCode.Unauthorized);
+    // Old applications can lack every new question. They should await HR and occupy one slot each.
+    var legacyUsers = Enumerable.Range(1, 51).Select(i => new User { FullName = $"Legacy {i}", Status = 1 }).ToArray();
+    db.DomainUsers.AddRange(legacyUsers);
+    await db.SaveChangesAsync();
+    var legacySeekers = legacyUsers.Select(u => new JobSeeker { UserId = u.UserId, FullName = u.FullName }).ToArray();
+    db.JobSeekers.AddRange(legacySeekers);
+    await db.SaveChangesAsync();
+    db.Applications.AddRange(legacySeekers.Select((s, i) => new Application {
+        JobId = job.JobId, SeekerId = s.SeekerId, FullName = s.FullName, Status = "pending", AppliedAt = DateTime.Today.AddMinutes(i)
+    }));
+    await db.SaveChangesAsync();
+    var nextBatch = new { requestId = Guid.NewGuid() };
+    var admissions = await Task.WhenAll(
+        Call("start 50 legacy applications", "POST", screeningUrl + "/runs", owner, HttpStatusCode.OK, nextBatch),
+        Call("replay start while first request is active", "POST", screeningUrl + "/runs", owner, HttpStatusCode.OK, nextBatch));
+    var batchId = admissions[0].GetProperty("id").GetInt32();
+    Check(admissions[1].GetProperty("id").GetInt32() == batchId, "concurrent SQL admissions share one run");
+    for (var attempt = 0; attempt < 100 && await db.ScreeningItems.AnyAsync(i => i.RunId == batchId && i.State == "filtering"); attempt++)
+        await Task.Delay(200);
+    var progress = await Call("load persisted batch progress", "GET", screeningUrl, owner, HttpStatusCode.OK);
+    var batchItems = progress.GetProperty("items").EnumerateArray().Where(i => i.GetProperty("runId").GetInt32() == batchId).ToArray();
+    Check(progress.GetProperty("remaining").GetInt32() == 1 && batchItems.Length == 50 &&
+        batchItems.All(i => i.GetProperty("state").GetString() == "verify"), "50 require HR verification and the 51st remains available");
     Console.WriteLine($"{passed} checks passed.");
 }
 finally

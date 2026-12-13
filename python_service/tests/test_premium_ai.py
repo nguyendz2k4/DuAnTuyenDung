@@ -79,6 +79,7 @@ class PaidGeminiTests(unittest.TestCase):
             "GEMINI_PAID_ENABLED": False,
             "GEMINI_PAID_API_KEY": "",
             "GEMINI_PAID_QUOTA_DB": self.database,
+            "GEMINI_MONTHLY_REQUEST_LIMIT": MONTHLY_LIMIT,
             "GEMINI_CV_MODEL": "gemini-4-hydrogen",
             "GEMINI_REVIEW_MODEL": "gemini-4-hydrogen",
             "GEMINI_API_KEY": "offline-legacy-key",
@@ -207,6 +208,63 @@ class PaidGeminiTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200, response.json)
             self.assertEqual(response.json["data"]["state"], "manual")
         self.transport.assert_called_once()
+
+    def test_extracts_redacted_text_and_merged_work_history_without_gemini(self):
+        client = create_app({**self.config, "GEMINI_PAID_ENABLED": False, "GEMINI_DEMO_ENABLED": False,
+                             "GEMINI_HYDROGEN_ENABLED": False, "GEMINI_API_KEY": ""}).test_client()
+        path = "/internal/applications/extract"
+        self.assertEqual(client.post(path).status_code, 403)
+        response = client.post(path, headers=self.headers, data={
+            "file": (sample_docx("Hà Anh", "test@example.test", "Kinh nghiệm làm việc",
+                                 "01.2020 - 12.2021: Python", "Jan 2021 - Dec 2022: C# và .NET",
+                                 "Học vấn", "09/2015 - 08/2019"), "fictional.docx"),
+            "redactions": json.dumps(["Hà Anh"]),
+        })
+        self.assertEqual(response.status_code, 200, response.json)
+        result = response.json["data"]
+        self.assertEqual(result["state"], "extracted")
+        self.assertEqual(result["experience_months"], 36)
+        self.assertFalse(result["experience_needs_verification"])
+        self.assertIn("C# và .NET", result["text"])
+        self.assertNotIn("Hà Anh", result["text"])
+        self.assertNotIn("test@example.test", result["text"])
+        scan = client.post(path, headers=self.headers, data={"file": (sample_pdf(), "scan.pdf")})
+        self.assertEqual(scan.json["data"]["state"], "manual")
+        self.assertTrue(scan.json["data"]["experience_needs_verification"])
+        self.transport.assert_not_called()
+
+    def test_domain_context_strengths_and_evidence_validation(self):
+        self.reply({"criteria": [
+            {"index": 1, "status": "evidence", "strength": "equivalent", "quote": "Đối soát công nợ nhà cung cấp",
+             "rationale": "Đối soát công nợ nhà cung cấp là nghiệp vụ kiểm tra số dư phải trả."},
+            {"index": 2, "status": "evidence", "strength": "exact", "quote": "SAP"},
+            {"index": 3, "status": "evidence", "strength": "related", "quote": "đối chiếu công nợ khách hàng"},
+            {"index": 4, "status": "evidence", "strength": "exact", "quote": "Certified CPA"},
+        ]})
+        criteria = [
+            {"id": "ap", "label": "Accounts payable reconciliation", "priority": "required", "category": "required_skill"},
+            {"id": "sap", "label": "SAP", "priority": "required"},
+            {"id": "erp", "label": "ERP ledger reconciliation", "priority": "preferred"},
+            {"id": "cpa", "label": "CPA", "priority": "preferred"},
+        ]
+        response = self.client.post("/internal/applications/review", headers=self.headers, data={
+            "file": (sample_docx("Đối soát công nợ nhà cung cấp hàng tuần.", "Chưa từng triển khai SAP.",
+                                 "Thực hiện đối chiếu công nợ khách hàng."), "accounting.docx"),
+            "criteria": json.dumps(criteria),
+            "job_context": json.dumps({"title": "Kế toán", "description": "Đối soát công nợ.\nChỉ nữ", "industry": "Tài chính"}),
+        })
+        self.assertEqual(response.status_code, 200, response.json)
+        rows = response.json["data"]["criteria"]
+        self.assertEqual([(row["status"], row["strength"]) for row in rows], [
+            ("evidence", "equivalent"), ("verify", "none"), ("evidence", "related"), ("verify", "none"),
+        ])
+        self.assertTrue(all(row["rationale"] for row in rows))
+        self.assertIn("kiểm tra số dư phải trả", rows[0]["rationale"])
+        self.assertEqual(rows[3]["quote"], "")
+        body = self.transport.call_args.args[3]
+        sent = json.loads(body["contents"][0]["parts"][0]["text"])
+        self.assertEqual(sent["criteria"][0]["category"], "required_skill")
+        self.assertEqual(sent["job_context"], {"title": "Kế toán", "description": "Đối soát công nợ.", "industry": "Tài chính"})
 
     def test_paid_cap_is_shared_across_routes_and_survives_restart(self):
         def reserve(_):

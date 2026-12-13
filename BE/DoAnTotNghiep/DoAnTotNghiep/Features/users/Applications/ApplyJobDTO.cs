@@ -17,6 +17,8 @@ public class ApplyJobDTO
     public string Location { get; set; } = "";
     [FromForm(Name = "cover_letter"), StringLength(5000)]
     public string? CoverLetter { get; set; }
+    [FromForm(Name = "screening_answers"), StringLength(16000)]
+    public string? ScreeningAnswers { get; set; }
     [FromForm(Name = "cv_file"), Required]
     public IFormFile CvFile { get; set; } = null!;
 }

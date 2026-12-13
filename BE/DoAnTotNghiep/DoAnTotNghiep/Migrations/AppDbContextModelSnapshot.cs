@@ -90,6 +90,10 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnName("resume_id")
                         .HasDefaultValueSql("(NULL)");
 
+                    b.Property<string>("ScreeningAnswersJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("screening_answers_json");
+
                     b.Property<int?>("SeekerId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -882,6 +886,10 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnName("salary_range")
                         .HasDefaultValueSql("(NULL)");
 
+                    b.Property<string>("ScreeningRulesJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("screening_rules_json");
+
                     b.Property<string>("Status")
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
@@ -1280,6 +1288,123 @@ namespace DoAnTotNghiep.Migrations
                     b.HasKey("UserId", "JobId");
 
                     b.ToTable("saved_jobs", "tuyendung");
+                });
+
+            modelBuilder.Entity("DoAnTotNghiep.Models.ScreeningItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ApplicationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ChecksJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CriteriaJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("FiltersCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("RetryAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RunId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Score")
+                        .HasColumnType("int");
+
+                    b.Property<string>("State")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("SummaryJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VerificationNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("VerifiedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId", "Version")
+                        .IsUnique();
+
+                    b.HasIndex("RunId", "State");
+
+                    b.ToTable("screening_items", "tuyendung");
+                });
+
+            modelBuilder.Entity("DoAnTotNghiep.Models.ScreeningRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("JobId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("LeaseId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LeaseUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Paused")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId", "RequestId")
+                        .IsUnique();
+
+                    b.ToTable("screening_runs", "tuyendung");
                 });
 
             modelBuilder.Entity("DoAnTotNghiep.Models.SeekerFeedback", b =>
@@ -1735,6 +1860,28 @@ namespace DoAnTotNghiep.Migrations
                     b.Navigation("Employer");
                 });
 
+            modelBuilder.Entity("DoAnTotNghiep.Models.ScreeningItem", b =>
+                {
+                    b.HasOne("DoAnTotNghiep.Models.ScreeningRun", "Run")
+                        .WithMany("Items")
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Run");
+                });
+
+            modelBuilder.Entity("DoAnTotNghiep.Models.ScreeningRun", b =>
+                {
+                    b.HasOne("DoAnTotNghiep.Models.JobPost", "Job")
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Job");
+                });
+
             modelBuilder.Entity("DoAnTotNghiep.Models.Transaction", b =>
                 {
                     b.HasOne("DoAnTotNghiep.Models.ServicePackage", "ServicePackage")
@@ -1803,6 +1950,11 @@ namespace DoAnTotNghiep.Migrations
             modelBuilder.Entity("DoAnTotNghiep.Models.JobCategory", b =>
                 {
                     b.Navigation("JobPosts");
+                });
+
+            modelBuilder.Entity("DoAnTotNghiep.Models.ScreeningRun", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

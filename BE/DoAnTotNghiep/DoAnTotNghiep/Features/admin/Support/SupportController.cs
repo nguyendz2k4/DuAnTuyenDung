@@ -1,4 +1,7 @@
 using System.Text.RegularExpressions;
+using System.Text.Json;
+using DoAnTotNghiep.Common;
+using DoAnTotNghiep.Features.users.Packages;
 using DoAnTotNghiep.Data;
 using DoAnTotNghiep.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -127,7 +130,7 @@ public class SupportController : ControllerBase
                     SessionId = sampleEmployerSession.SessionId,
                     SenderRole = "ai",
                     SenderName = "Trợ lý AI TopJob",
-                    Content = "Chào Quý Doanh nghiệp! TopJob hiện cung cấp 4 gói dịch vụ tuyển dụng:\n• **Standard (0đ)**: Tối đa 3 tin tiêu chuẩn.\n• **Plus (500.000đ / 30 ngày)**: Không giới hạn tin đăng + Nhãn Nổi bật ưu tiên (Priority 100).\n• **Pro (1.125.000đ / 30 ngày)**: Đẩy top đầu trang chủ & trang ngành nghề (Priority 200) + Mở khóa kho CV ứng viên.\n• **Ultra (2.250.000đ / 30 ngày)**: Ưu tiên hiển thị cao nhất toàn hệ thống (Priority 500) + Banner thương hiệu VIP + Chuyên viên CSKH 1-1.",
+                    Content = "Với các vị trí IT khó tuyển, hãy chọn một vị trí để kiểm tra hiệu quả trước. Pro phù hợp nếu bạn cần đẩy tin vào giờ vàng. Ultra đáng cân nhắc khi cần duy trì độ phủ cho một chiến dịch lớn. Bạn cần tuyển bao nhiêu người trong đợt này?",
                     CreatedAt = now.AddHours(-2)
                 }
             );
@@ -137,12 +140,15 @@ public class SupportController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("api/support/ai-chat")]
-    public async Task<IActionResult> AiChat([FromBody] AiChatRequestDTO request)
+    public async Task<IActionResult> AiChat([FromBody] AiChatRequestDTO request, [FromServices] InternalAiClient ai, CancellationToken cancellation)
     {
         if (string.IsNullOrWhiteSpace(request.Message))
         {
             return BadRequest(new { success = false, message = "Nội dung tin nhắn không được để trống." });
         }
+
+        if (request.Message.Trim().Length > 4000)
+            return BadRequest(new { message = "Mỗi tin nhắn hỗ trợ tối đa 4.000 ký tự." });
 
         await EnsureSchemaAndSampleDataAsync();
 
@@ -150,18 +156,74 @@ public class SupportController : ControllerBase
             ? $"sess-{Guid.NewGuid():N}"
             : request.SessionKey.Trim();
 
+        var sentAt = DateTime.Now;
+        var session = await _context.SupportSessions.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.SessionKey == sessionKey, cancellation);
+
+        bool member = User.IsInRole("Employer") || User.IsInRole("JobSeeker") || User.IsInRole("Candidate");
+        var normalizedRole = member ? (User.IsInRole("Employer") ? "Employer" : "JobSeeker") : "Guest";
+        int? userId = int.TryParse(User.FindFirst("UserId")?.Value, out var authenticatedId) ? authenticatedId : null;
+        if (session != null && session.UserId != userId)
+            return Conflict(new { message = "Phiên này thuộc tài khoản khác. Hãy mở phiên hỗ trợ mới." });
+        if (session?.Status is "waiting_support" or "active_support")
+            return Conflict(new { message = "Phiên đã chuyển sang chuyên viên. Hãy gửi câu hỏi trong khung hỗ trợ trực tiếp." });
+
+        var senderRole = normalizedRole == "Employer" ? "employer" : "user";
+        var historySessionId = session?.SessionId ?? 0;
+        var recent = await _context.SupportMessages.AsNoTracking()
+            .Where(m => m.SessionId == historySessionId && (m.SenderRole == senderRole || m.SenderRole == "ai"))
+            .OrderByDescending(m => m.MessageId)
+            .Select(m => new { role = m.SenderRole == "ai" ? "ai" : "user", content = m.Content.Length > 1500 ? m.Content.Substring(0, 1500) : m.Content })
+            .Take(8).ToListAsync(cancellation);
+        recent.Reverse();
+        var packages = await PackageService.ReadCatalogAsync(_context);
+        var payload = new
+        {
+            audience = normalizedRole, message = request.Message.Trim(), history = recent,
+            packages = packages.Take(32).Select(p => new
+            {
+                name = p.Name ?? "", price = p.Price, durationDays = p.DurationDays,
+                description = LimitDescription(p.Description)
+            })
+        };
+        var route = member ? "/internal/support/chat" : "/internal/support/guest-chat";
+        var result = await ai.PostAsync(route, JsonContent.Create(payload), cancellation);
+        if (result is not ContentResult { StatusCode: 200, Content: { } json })
+        {
+            var status = result is ContentResult upstream ? upstream.StatusCode ?? 503 : 503;
+            return StatusCode(status == 429 ? 429 : 503, new
+            {
+                message = status == 429 ? "Trợ lý đã hết lượt tư vấn. Bạn có thể chuyển sang chuyên viên hỗ trợ."
+                    : "Trợ lý tạm thời chưa kết nối được. Bạn có thể gửi lại câu hỏi hoặc chuyển sang chuyên viên hỗ trợ."
+            });
+        }
+
+        string? aiReplyText;
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            aiReplyText = document.RootElement.GetProperty("data").GetProperty("message").GetString()?.Trim();
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            aiReplyText = null;
+        }
+        if (string.IsNullOrEmpty(aiReplyText) || aiReplyText.Length > 3000)
+            return StatusCode(502, new { message = "Trợ lý chưa hoàn tất câu trả lời. Bạn hãy gửi lại câu hỏi." });
+
+        // A support agent may have joined while the model was generating its answer.
+        await using var transaction = _context.Database.IsRelational()
+            ? await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellation) : null;
+        session = await _context.SupportSessions.FirstOrDefaultAsync(s => s.SessionKey == sessionKey, cancellation);
+        if (session != null && (session.UserId != userId || session.Status is "waiting_support" or "active_support"))
+            return Conflict(new { message = "Phiên hỗ trợ đã thay đổi. Hãy kiểm tra hội thoại trước khi gửi tiếp." });
         var now = DateTime.Now;
-        var session = await _context.SupportSessions
-            .FirstOrDefaultAsync(s => s.SessionKey == sessionKey);
-
-        var normalizedRole = NormalizeUserRole(request.UserRole);
-
         if (session == null)
         {
             session = new SupportSession
             {
                 SessionKey = sessionKey,
-                UserId = request.UserId,
+                UserId = userId,
                 UserName = string.IsNullOrWhiteSpace(request.UserName)
                     ? (normalizedRole == "Employer" ? "Nhà tuyển dụng" : "Ứng viên TopJob")
                     : request.UserName.Trim(),
@@ -176,10 +238,9 @@ public class SupportController : ControllerBase
         }
         else
         {
-            if (request.UserId.HasValue) session.UserId = request.UserId;
             if (!string.IsNullOrWhiteSpace(request.UserName)) session.UserName = request.UserName.Trim();
             if (!string.IsNullOrWhiteSpace(request.UserEmail)) session.UserEmail = request.UserEmail.Trim();
-            if (!string.IsNullOrWhiteSpace(request.UserRole)) session.UserRole = normalizedRole;
+            session.UserRole = normalizedRole;
             if (session.Status == "resolved" || session.Status == "resolved_by_ai")
             {
                 session.Status = "ai_handling";
@@ -187,29 +248,28 @@ public class SupportController : ControllerBase
             session.UpdatedAt = now;
         }
 
-        var senderRole = normalizedRole == "Employer" ? "employer" : "user";
         var userMessage = new SupportMessage
         {
             SessionId = session.SessionId,
             SenderRole = senderRole,
             SenderName = session.UserName ?? "Người dùng",
             Content = request.Message.Trim(),
-            CreatedAt = now
+            CreatedAt = sentAt
         };
         _context.SupportMessages.Add(userMessage);
 
-        var aiReplyText = GenerateSmartAiReply(request.Message.Trim(), normalizedRole, session.UserName);
         var aiMessage = new SupportMessage
         {
             SessionId = session.SessionId,
             SenderRole = "ai",
             SenderName = "Trợ lý AI TopJob",
             Content = aiReplyText,
-            CreatedAt = now.AddSeconds(1)
+            CreatedAt = now
         };
         _context.SupportMessages.Add(aiMessage);
 
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellation);
+        if (transaction != null) await transaction.CommitAsync(cancellation);
 
         return Ok(new
         {
@@ -674,6 +734,8 @@ public class SupportController : ControllerBase
         });
     }
 
+    private static string LimitDescription(string? text) => text is { Length: > 1000 } ? text[..1000] : text ?? "";
+
     private static string NormalizeUserRole(string? role)
     {
         if (string.IsNullOrWhiteSpace(role)) return "JobSeeker";
@@ -692,67 +754,4 @@ public class SupportController : ControllerBase
         createdAt = m.CreatedAt
     };
 
-    private static string GenerateSmartAiReply(string message, string userRole, string? userName)
-    {
-        var lower = message.ToLowerInvariant();
-        var greeting = !string.IsNullOrWhiteSpace(userName) ? $"Chào **{userName}**!" : "Chào bạn!";
-
-        if (lower.Contains("gói") || lower.Contains("bảng giá") || lower.Contains("standard") || lower.Contains("plus") || lower.Contains("pro") || lower.Contains("ultra") || lower.Contains("phí") || lower.Contains("dịch vụ"))
-        {
-            return $"{greeting} **Trợ lý AI TopJob** xin thông tin chi tiết **4 gói dịch vụ Tuyển dụng** hiện hành:\n\n" +
-                   "1. **Gói Standard (Miễn phí - 0đ)**: Đăng tối đa **03 tin tuyển dụng tiêu chuẩn**, hiển thị công khai sau khi tài khoản được duyệt.\n" +
-                   "2. **Gói Plus (500.000đ / 30 ngày)**: Đăng tin không giới hạn + gắn nhãn **Tin Nổi Bật (Priority 100)** thu hút ứng viên.\n" +
-                   "3. **Gói Pro (1.125.000đ / 30 ngày)**: Ưu tiên đẩy Top đầu trang việc làm (**Priority 200**) + Mở khóa tính năng **Tìm kiếm & Xem kho CV ứng viên**.\n" +
-                   "4. **Gói Ultra (2.250.000đ / 30 ngày)**: Ưu tiên hiển thị **VIP cao nhất toàn hệ thống (Priority 500)** + Quảng bá thương hiệu nổi bật + Chuyên viên CSKH hỗ trợ 1-1.\n\n" +
-                   "💡 *Nhà tuyển dụng có thể đăng ký nâng cấp ngay tại mục **Đăng ký gói dịch vụ** trên thanh menu trái.*";
-        }
-
-        if (lower.Contains("cv") || lower.Contains("hồ sơ") || lower.Contains("sơ yếu lý lịch") || lower.Contains("ats"))
-        {
-            return $"{greeting} Để **Tạo & Tối ưu CV xin việc chuẩn HR** trên TopJob, bạn có thể thực hiện theo 3 bước:\n\n" +
-                   "• **Bước 1**: Vào menu **Hồ sơ & CV -> Tạo CV**, chọn mẫu thiết kế phù hợp ngành nghề (IT, Marketing, Kinh doanh, Kế toán...).\n" +
-                   "• **Bước 2**: Trình bày kinh nghiệm làm việc theo công thức **STAR** (Bối cảnh - Nhiệm vụ - Hành động - Kết quả định lượng bằng con số).\n" +
-                   "• **Bước 3**: Sử dụng **Công cụ Đánh giá Năng lực AI** trên thanh menu **Công cụ** để chấm điểm độ khớp CV trước khi ứng tuyển.\n\n" +
-                   "Nếu bạn cần chuyên viên góp ý trực tiếp cho bản CV của mình, hãy bấm nút **Gặp Người hỗ trợ trực tiếp** bên dưới nhé!";
-        }
-
-        if (lower.Contains("an toàn") || lower.Contains("lừa đảo") || lower.Contains("tìm việc") || lower.Contains("ứng tuyển"))
-        {
-            return $"{greeting} Dưới đây là **Cẩm nang Tìm việc an toàn & hiệu quả** trên TopJob:\n\n" +
-                   "1. **Ưu tiên công ty đã xác thực**: Lựa chọn các tin tuyển dụng có thông tin địa chỉ, website rõ ràng và nhãn **PRO / Đã xác thực**.\n" +
-                   "2. **Cảnh giác yêu cầu thu phí**: TopJob nghiêm cấm mọi hành vi thu phí đặt cọc, phí đồng phục hoặc làm nhiệm vụ nạp tiền.\n" +
-                   "3. **Theo dõi trạng thái ứng tuyển**: Sau khi nộp CV, bạn sẽ nhận được thông báo trực tiếp qua chuông thông báo khi Nhà tuyển dụng xem hồ sơ hoặc mời phỏng vấn.";
-        }
-
-        if (lower.Contains("duyệt") || lower.Contains("nhắc nhở") || lower.Contains("gỡ") || lower.Contains("vi phạm") || lower.Contains("nhà tuyển dụng") || lower.Contains("công ty"))
-        {
-            return $"{greeting} Về **Quy trình Duyệt tài khoản & Kiểm duyệt tin đăng Nhà tuyển dụng**:\n\n" +
-                   "• **Duyệt hồ sơ công ty**: Sau khi đăng ký Nhà tuyển dụng, bộ phận **Người hỗ trợ (Support) / Admin** sẽ xác minh thông tin doanh nghiệp trong vòng 2 - 4 giờ làm việc.\n" +
-                   "• **Lý do tin đăng bị nhắc nhở hoặc gỡ**: Tin tuyển dụng thiếu mô tả công việc rõ ràng, mức lương không minh bạch hoặc yêu cầu thu phí ứng viên.\n" +
-                   "• **Cách khôi phục**: Sau khi chỉnh sửa nội dung tin đúng quy định, bạn hãy bấm **Yêu cầu gặp Người hỗ trợ trực tiếp** để chuyên viên mở lại hiển thị ngay!";
-        }
-
-        if (lower.Contains("tài khoản") || lower.Contains("mật khẩu") || lower.Contains("đăng nhập") || lower.Contains("email"))
-        {
-            return $"{greeting} Về **Hướng dẫn Quản lý & Bảo mật Tài khoản**:\n\n" +
-                   "• Bạn có thể cập nhật Họ tên, Số điện thoại, Ảnh đại diện và Địa chỉ tại mục **Thông tin cá nhân / Hồ sơ của tôi**.\n" +
-                   "• Nếu muốn nâng cấp từ tài khoản Ứng viên lên **Nhà tuyển dụng**, hãy bấm nút **Đăng tuyển & tìm hồ sơ** ở góc phải màn hình và sử dụng đúng email đang đăng nhập.\n" +
-                   "• Nếu gặp sự cố khóa tài khoản hoặc cần hỗ trợ kỹ thuật, hãy bấm **Gặp Người hỗ trợ trực tiếp** ngay bên dưới!";
-        }
-
-        if (userRole == "Employer")
-        {
-            return $"{greeting} Tôi là **Trợ lý AI TopJob** dành cho Nhà tuyển dụng. Tôi đã ghi nhận câu hỏi của bạn: *\"{message}\"*.\n\n" +
-                   "Hiện tại hệ thống hỗ trợ tự động các vấn đề:\n" +
-                   "• Tư vấn **4 gói dịch vụ Standard / Plus / Pro / Ultra**\n" +
-                   "• Hỗ trợ **Duyệt hồ sơ doanh nghiệp & Kiểm duyệt tin đăng**\n" +
-                   "• Hướng dẫn **Quản lý chiến dịch tuyển dụng & Lọc hồ sơ ứng viên**\n\n" +
-                   "Nếu bạn cần **Chuyên viên Hỗ trợ TopJob** kiểm tra trực tiếp tài khoản doanh nghiệp của mình, vui lòng chọn **Chưa hài lòng — Yêu cầu gặp Người hỗ trợ trực tiếp** bên dưới!";
-        }
-
-        return $"{greeting} Tôi là **Trợ lý AI TopJob** (Phản hồi tự động 24/7). Với câu hỏi *\"{message}\"*, bạn có thể tham khảo nhanh:\n\n" +
-               "• **Tìm việc làm mới nhất**: Sử dụng thanh tìm kiếm theo Ngành nghề & Tỉnh/Thành phố tại Trang chủ.\n" +
-               "• **Tạo CV & Định hướng nghề nghiệp**: Khám phá mục **Hồ sơ & CV**, **Công cụ AI** và **Cẩm nang nghề nghiệp** trên thanh menu.\n\n" +
-               "Nếu câu trả lời tự động chưa giải quyết đúng vấn đề riêng của bạn, hãy bấm nút **👎 Chưa hài lòng — Gặp Người hỗ trợ trực tiếp** ngay bên dưới để trò chuyện trực tiếp với Chuyên viên Hỗ trợ TopJob nhé!";
-    }
 }

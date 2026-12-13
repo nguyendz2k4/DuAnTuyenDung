@@ -40,7 +40,7 @@ User Secrets ở môi trường Development, hoặc trong biến môi trường 
 | --- | --- | --- |
 | Sinh đề, chấm trắc nghiệm, chat hướng nghiệp | `POST /api/career-ai/{generate-skill-quiz,evaluate-skill-quiz,career-chat}` | `GEMINI_MODEL` |
 | Phân tích, viết lại, tạo nháp CV Studio | `POST /api/cv/{analyze,rewrite,draft}` | `GEMINI_CV_MODEL` |
-| Đối chiếu hồ sơ đã nộp với tiêu chí của tin | `POST /api/admin/applications/{id}/ai-review` | `GEMINI_REVIEW_MODEL` |
+| Sàng lọc tối đa 50 CV của một tin | `POST /api/admin/jobs/{jobId}/screening/runs` | `GEMINI_REVIEW_MODEL` cho từng CV đủ điều kiện |
 
 Ba biến mặc định là `gemini-3.1-flash-lite`. Để thử với CV giả lập, đặt
 `GEMINI_API_KEY` và `GEMINI_DEMO_ENABLED=true`. Cấu hình cũ dùng
@@ -227,10 +227,11 @@ Mọi lỗi trả `{ "status": "error", "code": "...", "message": "..." }`.
 | 504 | Gemini hoặc proxy xử lý quá thời gian |
 
 CV Studio gửi JWT tới `POST /api/cv/analyze`, `/api/cv/rewrite` và
-`/api/cv/draft` của ASP.NET, với timeout 95 giây. Trang quản lý ứng viên gọi
-`POST /api/admin/applications/{id}/ai-review`. Backend kiểm tra quyền với tin
-tuyển dụng trước khi mở tệp. Khi AI gặp lỗi, giao diện hiển thị thông báo cùng
-các công cụ chỉnh sửa hoặc xem hồ sơ thủ công. Phản hồi dùng `Cache-Control: no-store`.
+`/api/cv/draft` của ASP.NET, với timeout 95 giây.
+
+Trong **Quản lý ứng viên**, nhà tuyển dụng chọn một tin để cấu hình câu hỏi, lương, kinh nghiệm, địa điểm và biểu thức Boolean. Khi bắt đầu một lượt, backend lưu tối đa 50 hồ sơ nộp sớm nhất cùng phiên bản tiêu chí vào SQL Server. Câu trả lời chưa rõ được chuyển cho HR xác minh. CV đã xác nhận không đạt nằm cuối danh sách.
+
+Đối với mỗi CV đủ điều kiện, dịch vụ đối chiếu nội dung đã ẩn thông tin liên hệ với JD. Mỗi tiêu chí có mức quan hệ kỹ năng và đoạn trích làm căn cứ. Backend tính điểm từ các kết quả này. Khi hết hạn mức, HR có thể quay lại đúng tin và bấm **Tiếp tục chấm điểm** sau khi hạn mức phục hồi. API đối chiếu từng hồ sơ tại `POST /api/admin/applications/{id}/ai-review` vẫn phục vụ các tích hợp hiện có.
 
 `POST /api/Cv/generate` là API tương thích với trình phân tích cũ tại
 `/api/process-cv`. Để xuất PDF, chọn **Tải PDF** trong CV Studio. Trình duyệt
@@ -247,3 +248,17 @@ Tests dùng Flask test client và giả lập kết nối Gemini, không gửi d
 ra Google và không cần API key. Bao phủ contract, lỗi input/output, timeout,
 quota, CORS và việc không tự sửa/lưu CV. Muốn đánh giá chất lượng gợi ý thực tế
 cần key hợp lệ và thử CV Việt/Anh/Nhật/Trung từ giao diện sau khi nối API.
+
+### Đo đối chiếu chuyên ngành trên CV mô phỏng
+
+Ngày 03/12/2026, phép thử với mô hình Gemini của luồng sàng lọc dùng 10 đoạn CV mô phỏng tiếng Việt và tiếng Anh, gồm 5 CV lập trình backend và 5 CV kế toán công nợ. Mỗi CV có 2 tiêu chí đã gán đáp án trước. Mỗi kết quả được so theo 4 mức gồm trực tiếp, tương đương, liên quan và thiếu bằng chứng.
+
+| Cách gọi | Số yêu cầu | Mức khớp đúng | Khớp phát hiện đúng trên 13 khớp kỳ vọng | Thời gian |
+|---|---:|---:|---:|---:|
+| Từng CV | 10 | 17/20 | 11/13 | 54,84 giây |
+| Hai nhóm, mỗi nhóm 5 CV | 2 | 18/20 | 12/13 | 19,95 giây |
+| Hai nhóm, đảo thứ tự CV | 2 | 19/20 | 12/13 | 17,53 giây |
+
+Ba mức khớp thay đổi khi đảo thứ tự trong nhóm. Bộ kiểm tra ghi nhận 0 trích dẫn sai nguồn ở cả ba lượt đo. Vì vậy luồng HR chấm độc lập từng CV đủ điều kiện. Phép thử dùng 14 yêu cầu, 13.836 token đầu vào, 4.125 token kết quả và 6.761 token suy luận. Thời gian trên đo các đoạn CV mô phỏng; thời gian cho 50 tệp thực phụ thuộc độ dài CV, JD và tốc độ dịch vụ.
+
+`benchmark_screening.py` mặc định chỉ in quy mô phép thử. Tùy chọn `--live --max-requests 14` dùng hạn mức Gemini đã cấu hình, gồm cả lần thử lại.

@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý danh mục gói dịch vụ | TuyenDung</title>
+<style>
+:root{color-scheme:light;--page:#edf1f4;--panel:#fff;--canvas:#f7fafc;--fill:#eaf1f6;--ink:#172a3d;--muted:#4e657a;--border:#c8d6e1;--dot:#bacddd;--edge:#647c90;--brand:#0a665a;--green:#ddf4eb;--blue:#24598a;--pale:#eff6ff;--gold:#79500d;--sand:#fff1d2;--red:#a03349;--pink:#fff0f1;--shadow:0 10px 28px #1b354a10}
+[data-theme=dark]{color-scheme:dark;--page:#101925;--panel:#172536;--canvas:#111f2e;--fill:#203248;--ink:#ecf4fa;--muted:#acc0d2;--border:#425773;--dot:#425975;--edge:#8da8c0;--brand:#7ee3c1;--green:#173e36;--blue:#a9d1ff;--pale:#1d354f;--gold:#ffd184;--sand:#42331b;--red:#ffb0bd;--pink:#442738;--shadow:0 10px 28px #0003}
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,sans-serif}
+a{color:var(--brand);text-underline-offset:.2em}
+[hidden]{display:none!important}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2rem,4.2vw,3.5rem);line-height:1.11;letter-spacing:-.046em}
+h2{font-size:1.25rem;line-height:1.3;letter-spacing:-.018em}
+h3{font-size:1rem;line-height:1.4}
+code,.mono{font-family:"Cascadia Code",Consolas,monospace;overflow-wrap:anywhere}
+.wrap{width:min(1500px,calc(100% - 64px));margin-inline:auto}
+.top{background:var(--panel);border-bottom:1px solid var(--border)}
+.top-inner,.brand{display:flex;align-items:center;gap:9px}
+.top-inner{justify-content:space-between;min-height:59px}
+.brand{color:var(--ink);text-decoration:none;font-weight:740}
+.brand:hover{color:var(--brand)}
+.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--brand);background:var(--green)}
+.brand small{color:var(--muted);font-weight:400}
+.icon{width:16px;height:16px;display:inline-block;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;fill:none;vertical-align:-.18em;flex:none}
+.hero{padding:24px 0 17px}
+.home-hero{padding:36px 0 18px}
+.back{font-weight:660;font-size:.84rem;text-decoration:none;display:inline-block;margin-bottom:12px}
+.back:hover{text-decoration:underline}
+.eyebrow{color:var(--brand);font:680 .73rem/1.45 Consolas,monospace;letter-spacing:.07em;text-transform:uppercase;margin-bottom:5px}
+.lead{color:var(--muted);margin-top:8px;max-width:82ch}
+.endpoints{display:flex;flex-wrap:wrap;gap:4px;padding:0;list-style:none;margin:12px 0 0}
+.endpoints code{display:block;font-size:.75rem;background:var(--panel);color:var(--blue);border:1px solid var(--border);padding:3px 7px;border-radius:5px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,295px);gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:13px;min-width:0;box-shadow:var(--shadow)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:10px 12px;border-bottom:1px solid var(--border)}
+.cluster{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.btn{color:var(--ink);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:5px 9px;font-size:.81rem;min-height:32px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--fill)}
+.btn[aria-pressed=true]{border-color:var(--brand);background:var(--green);color:var(--brand);font-weight:650}
+.btn:disabled{opacity:.5;cursor:default}
+.canvas{max-height:70vh;min-height:240px;overflow:auto;background:var(--canvas);overscroll-behavior:contain;scrollbar-color:var(--edge) var(--canvas)}
+.canvas.drag{user-select:none;cursor:grabbing}
+.graph{display:block;height:auto;max-width:none;margin-inline:auto}
+.wire{fill:none;stroke:var(--edge);stroke-width:1.45;transition:opacity .18s,stroke .18s}
+.wire.loop{stroke-dasharray:5 4}
+.wire.active{stroke:var(--brand);stroke-width:2.15}
+.edge-label{fill:var(--muted);font-size:11px;font-weight:650;paint-order:stroke fill;stroke:var(--canvas);stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+.start,.success{--color:var(--brand);--node:var(--green)}
+.step{--color:var(--blue);--node:var(--pale)}
+.decision{--color:var(--gold);--node:var(--sand)}
+.error{--color:var(--red);--node:var(--pink)}
+.vertex{cursor:pointer;transition:opacity .18s}
+.vertex .shape{fill:var(--node);stroke:var(--color);stroke-opacity:.64;stroke-width:1.15}
+.vertex:hover .shape,.vertex:focus-visible .shape,.vertex[aria-pressed=true] .shape{stroke-width:2;stroke-opacity:1}
+.vertex:focus-visible{outline:none}
+.node-dot,.node-type{fill:var(--color)}
+.node-type{font-size:9.5px;font-weight:720;letter-spacing:.07em}
+.node-title{fill:var(--ink);font-size:14px;font-weight:660}
+.graph .dim{opacity:.25}
+.legend{display:flex;flex-wrap:wrap;gap:6px 13px;padding:9px 12px;border-top:1px solid var(--border);font-size:.74rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i,.chip{background:var(--node);color:var(--color);border:1px solid var(--color)}
+.legend i{width:8px;height:8px;border-radius:50%}
+.legend .decision i{border-radius:0;transform:rotate(45deg)}
+.chip{display:inline-flex;align-items:center;border-radius:12px;padding:2px 6px;font-size:.68rem;font-weight:700}
+.side{padding:15px;position:sticky;top:11px}
+.side h2{margin:5px 0}
+.side p{color:var(--muted);overflow-wrap:anywhere}
+.side-section{margin-top:15px}
+.side ul{list-style:none;display:grid;gap:5px;padding:0;margin:6px 0 0}
+.source{font-size:.77rem;text-decoration:none}
+.source:hover,.next:hover{text-decoration:underline}
+.next{color:var(--brand);font-size:.83rem;text-align:left;background:none;border:0;padding:0}
+.next:hover{color:var(--ink)}
+.steps{padding:10px;list-style:none;margin:0;display:grid;gap:5px;max-height:70vh;overflow:auto}
+.steps button{width:100%;display:grid;grid-template-columns:3ch 1fr;gap:7px;text-align:left;padding:7px;background:var(--canvas);color:var(--ink);border:1px solid var(--border);border-radius:7px;font-size:.84rem}
+.steps button[aria-pressed=true],.steps button:hover{background:var(--green);border-color:var(--brand)}
+.steps .chip{margin-right:5px;border-color:transparent}
+.note,footer{font-size:.78rem;color:var(--muted)}
+.note{margin-top:10px}
+footer{margin-top:24px;border-top:1px solid var(--border);padding:13px 0 20px}
+.search{display:flex;flex-wrap:wrap;align-items:end;gap:9px 15px;margin:5px 0 12px}
+.search-field{min-width:0;flex:0 1 380px}
+.search label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+.search input{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--border);border-radius:7px;padding:8px}
+.group{margin-top:18px}
+.group h2{margin-bottom:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr));gap:8px}
+.card{display:block;background:var(--panel);color:var(--ink);text-decoration:none;border:1px solid var(--border);border-radius:9px;padding:11px 13px}
+.card:hover{border-color:var(--brand);box-shadow:var(--shadow)}
+.card h3{display:flex;align-items:start;justify-content:space-between;gap:5px}
+.card .icon{color:var(--brand)}
+.card p{font-size:.82rem;color:var(--muted);margin-top:4px}
+@media(max-width:930px){.wrap{width:calc(100% - 38px)}.layout{grid-template-columns:minmax(0,1fr) minmax(215px,248px)}}
+@media(max-width:700px){.wrap{width:calc(100% - 24px)}.layout{grid-template-columns:1fr}.side{position:static}.top-inner{min-height:52px}.brand small{display:none}.hero{padding:16px 0 12px}.home-hero{padding:24px 0 15px}.toolbar{flex-wrap:wrap}.canvas,.steps{max-height:59vh}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap top-inner"><a href="index.html" class="brand"><span class="mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="5" rx="1"/><path d="M12 7v5m-7 4v-4h14v4"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/></svg></span>TuyenDung <small>/ Quy trình nghiệp vụ</small></a>
+<button class="btn" type="button" id="theme"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15a8 8 0 0 1-10-10 8.6 8.6 0 1 0 10 10z"/></svg><span>Giao diện tối</span></button></div></header>
+<main class="wrap">
+<section class="hero">
+  <a class="back" href="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg> Tất cả quy trình</a>
+  <p class="eyebrow">Gói dịch vụ</p>
+  <h1>Quản lý danh mục gói dịch vụ</h1>
+  <p class="lead">Đọc danh mục công khai và thao tác quản trị tạo, sửa, xóa hoặc chuẩn hóa danh mục.</p>
+  <ul class="endpoints" aria-label="Điểm vào"><li><code>GET /api/packages hoặc /api/admin/packages</code></li><li><code>POST /api/admin/packages</code></li><li><code>PUT /api/admin/packages/{id}</code></li><li><code>DELETE /api/admin/packages/{id}</code></li><li><code>POST /api/admin/packages/standardize</code></li></ul>
+</section>
+<div class="layout">
+  <section class="panel" aria-label="Sơ đồ và danh sách bước">
+    <div class="toolbar">
+      <div class="cluster" aria-label="Chế độ xem">
+        <button class="btn" id="show-diagram" type="button" aria-pressed="true">Sơ đồ</button>
+        <button class="btn" id="show-steps" type="button" aria-pressed="false">Danh sách bước</button>
+        <button class="btn" id="clear" type="button" disabled>Bỏ tô sáng</button>
+      </div>
+      <div class="cluster" id="zoom" aria-label="Thu phóng">
+        <button class="btn" id="zoom-out" type="button" aria-label="Thu nhỏ">−</button>
+        <button class="btn mono" id="zoom-value" type="button" aria-label="Về kích thước 100%">100%</button>
+        <button class="btn" id="zoom-in" type="button" aria-label="Phóng to">+</button>
+        <button class="btn" id="fit" type="button">Vừa chiều ngang</button>
+      </div>
+    </div>
+    <div class="canvas" id="canvas" tabindex="0" aria-label="Vùng cuộn sơ đồ"><svg class="graph" id="workflow-graph" width="856" height="938" viewBox="0 0 856 938" role="group" aria-label="Quản lý danh mục gói dịch vụ"><defs><pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="var(--dot)"/></pattern><marker id="arrow" refX="8" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8Z" fill="var(--edge)"/></marker><marker id="arrow-active" refX="8" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8Z" fill="var(--brand)"/></marker></defs><rect width="856" height="938" fill="url(#dots)" opacity=".55"/><path class="wire" data-edge="0" d="M428 92 C428 121 428 130 428 159" marker-end="url(#arrow)"><title>Chuyển bước</title></path>
+<path class="wire" data-edge="1" d="M415.5 229 C415.5 258 300 267 300 296" marker-end="url(#arrow)"><title>Đọc</title></path>
+<path class="wire" data-edge="2" d="M440.5 229 C440.5 258 549 267 549 296" marker-end="url(#arrow)"><title>Thay đổi</title></path>
+<path class="wire" data-edge="3" d="M536.5 366 C536.5 395 300 404 300 433" marker-end="url(#arrow)"><title>Không</title></path>
+<path class="wire" data-edge="4" d="M561.5 366 C561.5 395 549 404 549 433" marker-end="url(#arrow)"><title>Có</title></path>
+<path class="wire" data-edge="5" d="M586.5 503 C586.5 532 805 543 805 572 L805 640 C805 669 689.5 678 689.5 707" marker-end="url(#arrow)"><title>Tạo</title></path>
+<path class="wire" data-edge="6" d="M536.5 503 C536.5 532 407 541 407 570" marker-end="url(#arrow)"><title>Sửa</title></path>
+<path class="wire" data-edge="7" d="M511.5 503 C511.5 532 151 541 151 570" marker-end="url(#arrow)"><title>Xóa</title></path>
+<path class="wire" data-edge="8" d="M561.5 503 C561.5 532 656 541 656 570" marker-end="url(#arrow)"><title>Chuẩn hóa</title></path>
+<path class="wire" data-edge="9" d="M394.5 640 C394.5 669 440.5 678 440.5 707" marker-end="url(#arrow)"><title>Không</title></path>
+<path class="wire" data-edge="10" d="M419.5 640 C419.5 669 664.5 678 664.5 707" marker-end="url(#arrow)"><title>Có</title></path>
+<path class="wire" data-edge="11" d="M664.5 777 C664.5 806 440.5 815 440.5 844" marker-end="url(#arrow)"><title>Không</title></path>
+<path class="wire" data-edge="12" d="M689.5 777 C689.5 806 670 815 670 844" marker-end="url(#arrow)"><title>Có</title></path>
+<path class="wire" data-edge="13" d="M163.5 640 C163.5 669 415.5 678 415.5 707" marker-end="url(#arrow)"><title>Không</title></path>
+<path class="wire" data-edge="14" d="M138.5 640 C138.5 669 179 678 179 707" marker-end="url(#arrow)"><title>Có</title></path>
+<path class="wire" data-edge="15" d="M191.5 777 C191.5 806 415.5 815 415.5 844" marker-end="url(#arrow)"><title>Có</title></path>
+<path class="wire" data-edge="16" d="M166.5 777 C166.5 806 186 815 186 844" marker-end="url(#arrow)"><title>Không</title></path><text class="edge-label" text-anchor="middle" data-caption="1"><tspan x="357.75" y="251">Đọc</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="2"><tspan x="494.75" y="260">Thay đổi</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="3"><tspan x="418.25" y="388">Không</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="4"><tspan x="555.25" y="397">Có</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="5"><tspan x="695.75" y="525">Tạo</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="6"><tspan x="471.75" y="534">Sửa</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="7"><tspan x="331.25" y="543">Xóa</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="8"><tspan x="608.75" y="552">Chuẩn hóa</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="9"><tspan x="417.5" y="662">Không</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="10"><tspan x="542" y="671">Có</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="11"><tspan x="552.5" y="799">Không</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="12"><tspan x="679.75" y="808">Có</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="13"><tspan x="289.5" y="662">Không</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="14"><tspan x="158.75" y="671">Có</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="15"><tspan x="303.5" y="799">Có</tspan></text>
+<text class="edge-label" text-anchor="middle" data-caption="16"><tspan x="176.25" y="808">Không</tspan></text><g class="vertex start" data-id="start" transform="translate(326 24)" role="button" aria-pressed="false" tabindex="0" aria-label="Bắt đầu: Gọi chức năng danh mục gói"><title>Gọi chức năng danh mục gói</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">BẮT ĐẦU</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">Gọi chức năng danh mục</tspan><tspan x="102" y="51">gói</tspan></text></g>
+<g class="vertex decision" data-id="route" transform="translate(319 161)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Chỉ đọc hay thay đổi danh mục?"><title>Chỉ đọc hay thay đổi danh mục?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Chỉ đọc hay thay đổi</tspan><tspan x="109" y="51">danh mục?</tspan></text></g>
+<g class="vertex success" data-id="list" transform="translate(198 298)" role="button" aria-pressed="false" tabindex="0" aria-label="Kết quả: 200 · danh mục gói"><title>200 · danh mục gói</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">KẾT QUẢ</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">200 · danh mục gói</tspan></text></g>
+<g class="vertex decision" data-id="access" transform="translate(440 298)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Có vai trò Admin?"><title>Có vai trò Admin?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Có vai trò Admin?</tspan></text></g>
+<g class="vertex error" data-id="auth" transform="translate(198 435)" role="button" aria-pressed="false" tabindex="0" aria-label="Lỗi: 401 / 403 · bị từ chối"><title>401 / 403 · bị từ chối</title><rect class="shape" width="204" height="68" rx="8"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">LỖI</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">401 / 403 · bị từ chối</tspan></text></g>
+<g class="vertex decision" data-id="action" transform="translate(440 435)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Admin chọn thao tác nào?"><title>Admin chọn thao tác nào?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Admin chọn thao tác nào?</tspan></text></g>
+<g class="vertex decision" data-id="editTarget" transform="translate(298 572)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Gói cần sửa tồn tại?"><title>Gói cần sửa tồn tại?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Gói cần sửa tồn tại?</tspan></text></g>
+<g class="vertex error" data-id="missing" transform="translate(326 709)" role="button" aria-pressed="false" tabindex="0" aria-label="Lỗi: 404 · gói không tồn tại"><title>404 · gói không tồn tại</title><rect class="shape" width="204" height="68" rx="8"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">LỖI</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">404 · gói không tồn tại</tspan></text></g>
+<g class="vertex decision" data-id="values" transform="translate(568 709)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Dữ liệu hợp lệ và tên chưa trùng?"><title>Dữ liệu hợp lệ và tên chưa trùng?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Dữ liệu hợp lệ và tên</tspan><tspan x="109" y="51">chưa trùng?</tspan></text></g>
+<g class="vertex success" data-id="save" transform="translate(568 846)" role="button" aria-pressed="false" tabindex="0" aria-label="Kết quả: 200 · đã lưu gói"><title>200 · đã lưu gói</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">KẾT QUẢ</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">200 · đã lưu gói</tspan></text></g>
+<g class="vertex decision" data-id="deleteTarget" transform="translate(42 572)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Gói cần xóa tồn tại?"><title>Gói cần xóa tồn tại?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Gói cần xóa tồn tại?</tspan></text></g>
+<g class="vertex decision" data-id="inuse" transform="translate(70 709)" role="button" aria-pressed="false" tabindex="0" aria-label="Điều kiện: Gói đã có giao dịch hoặc quyền lợi?"><title>Gói đã có giao dịch hoặc quyền lợi?</title><path class="shape" d="M13 0H205L218 34 205 68H13L0 34Z"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">ĐIỀU KIỆN</text><text class="node-title" text-anchor="middle"><tspan x="109" y="36">Gói đã có giao dịch hoặc</tspan><tspan x="109" y="51">quyền lợi?</tspan></text></g>
+<g class="vertex error" data-id="bad" transform="translate(326 846)" role="button" aria-pressed="false" tabindex="0" aria-label="Lỗi: 400 · không thể ghi thay đổi"><title>400 · không thể ghi thay đổi</title><rect class="shape" width="204" height="68" rx="8"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">LỖI</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">400 · không thể ghi thay</tspan><tspan x="102" y="51">đổi</tspan></text></g>
+<g class="vertex success" data-id="deleted" transform="translate(84 846)" role="button" aria-pressed="false" tabindex="0" aria-label="Kết quả: 200 · đã xóa gói"><title>200 · đã xóa gói</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">KẾT QUẢ</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">200 · đã xóa gói</tspan></text></g>
+<g class="vertex success" data-id="standard" transform="translate(554 572)" role="button" aria-pressed="false" tabindex="0" aria-label="Kết quả: 200 · danh mục đã chuẩn hóa"><title>200 · danh mục đã chuẩn hóa</title><rect class="shape" width="204" height="68" rx="17"/><circle class="node-dot" cx="21" cy="13" r="3"/><text class="node-type" x="30" y="16">KẾT QUẢ</text><text class="node-title" text-anchor="middle"><tspan x="102" y="36">200 · danh mục đã chuẩn</tspan><tspan x="102" y="51">hóa</tspan></text></g></svg></div>
+    <ol class="steps" id="steps" hidden>
+      <li><button type="button" data-id="start" aria-pressed="false"><span>1</span><span><span class="chip start">Bắt đầu</span>Gọi chức năng danh mục gói</span></button></li>
+      <li><button type="button" data-id="route" aria-pressed="false"><span>2</span><span><span class="chip decision">Điều kiện</span>Chỉ đọc hay thay đổi danh mục?</span></button></li>
+      <li><button type="button" data-id="list" aria-pressed="false"><span>3</span><span><span class="chip success">Kết quả</span>200 · danh mục gói</span></button></li>
+      <li><button type="button" data-id="access" aria-pressed="false"><span>4</span><span><span class="chip decision">Điều kiện</span>Có vai trò Admin?</span></button></li>
+      <li><button type="button" data-id="auth" aria-pressed="false"><span>5</span><span><span class="chip error">Lỗi</span>401 / 403 · bị từ chối</span></button></li>
+      <li><button type="button" data-id="action" aria-pressed="false"><span>6</span><span><span class="chip decision">Điều kiện</span>Admin chọn thao tác nào?</span></button></li>
+      <li><button type="button" data-id="editTarget" aria-pressed="false"><span>7</span><span><span class="chip decision">Điều kiện</span>Gói cần sửa tồn tại?</span></button></li>
+      <li><button type="button" data-id="missing" aria-pressed="false"><span>8</span><span><span class="chip error">Lỗi</span>404 · gói không tồn tại</span></button></li>
+      <li><button type="button" data-id="values" aria-pressed="false"><span>9</span><span><span class="chip decision">Điều kiện</span>Dữ liệu hợp lệ và tên chưa trùng?</span></button></li>
+      <li><button type="button" data-id="save" aria-pressed="false"><span>10</span><span><span class="chip success">Kết quả</span>200 · đã lưu gói</span></button></li>
+      <li><button type="button" data-id="deleteTarget" aria-pressed="false"><span>11</span><span><span class="chip decision">Điều kiện</span>Gói cần xóa tồn tại?</span></button></li>
+      <li><button type="button" data-id="inuse" aria-pressed="false"><span>12</span><span><span class="chip decision">Điều kiện</span>Gói đã có giao dịch hoặc quyền lợi?</span></button></li>
+      <li><button type="button" data-id="bad" aria-pressed="false"><span>13</span><span><span class="chip error">Lỗi</span>400 · không thể ghi thay đổi</span></button></li>
+      <li><button type="button" data-id="deleted" aria-pressed="false"><span>14</span><span><span class="chip success">Kết quả</span>200 · đã xóa gói</span></button></li>
+      <li><button type="button" data-id="standard" aria-pressed="false"><span>15</span><span><span class="chip success">Kết quả</span>200 · danh mục đã chuẩn hóa</span></button></li>
+    </ol>
+    <div class="legend" id="legend" aria-label="Chú giải"><span class="start"><i></i>Bắt đầu</span><span class="step"><i></i>Thao tác</span><span class="decision"><i></i>Điều kiện</span><span class="success"><i></i>Kết quả</span><span class="error"><i></i>Lỗi</span></div>
+  </section>
+  <aside class="panel side" aria-label="Chi tiết bước">
+    <div aria-live="polite"><span id="kind" class="chip start">Bắt đầu</span>
+      <h2 id="node-label">Chi tiết bước</h2><p id="detail">Chọn một bước để xem mô tả.</p>
+    </div>
+    <div class="side-section" id="outgoing"><h3>Nhánh tiếp theo</h3><ul id="next"></ul></div>
+    <div class="side-section"><h3>Mã nguồn</h3><ul id="sources"></ul></div>
+  </aside>
+</div>
+<p class="note">Chọn một nút để đọc mô tả và mốc mã nguồn. Kéo hoặc cuộn để di chuyển trong sơ đồ.</p>
+<noscript><p class="note">Bật JavaScript để xem chi tiết tương tác.</p></noscript></main>
+<footer><div class="wrap">Sơ đồ dựa trên mã nguồn hiện tại. Mốc dòng phản ánh phiên bản được đối chiếu.</div></footer>
+<script id="model" type="application/json">{"nodes":[{"id":"start","type":"start","label":"Gọi chức năng danh mục gói","detail":"Controller có route /api/packages và alias /api/admin/packages cho danh mục.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",34]]},{"id":"route","type":"decision","label":"Chỉ đọc hay thay đổi danh mục?","detail":"GET công khai; các thao tác tạo, sửa, xóa hoặc chuẩn hóa yêu cầu Admin.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",34],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",38],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",67]]},{"id":"list","type":"success","label":"200 · danh mục gói","detail":"Bổ sung gói mặc định còn thiếu rồi đọc sắp theo giá và PackageId. Trả success và danh sách mã gói, tên, giá, thời hạn, mô tả/tính năng.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",31],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",40],["BE/DoAnTotNghiep/DoAnTotNghiep/Common/ServicePackageDefaults.cs",47]]},{"id":"access","type":"decision","label":"Có vai trò Admin?","detail":"Controller dùng [Authorize(Roles = Admin)] và service kiểm tra isAdmin trước thay đổi.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",38],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",67],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",56]]},{"id":"auth","type":"error","label":"401 / 403 · bị từ chối","detail":"Thiếu phiên hợp lệ hoặc thiếu quyền Admin.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",38],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",119],["BE/DoAnTotNghiep/DoAnTotNghiep/Program.cs",185]]},{"id":"action","type":"decision","label":"Admin chọn thao tác nào?","detail":"Tạo mới, sửa thuộc tính, xóa gói, hoặc chuẩn hóa gói mặc định.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",38],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",48],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",58],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",67]]},{"id":"editTarget","type":"decision","label":"Gói cần sửa tồn tại?","detail":"Update truy vấn gói theo ID trước kiểm tra tên, giá và thời hạn.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",108]]},{"id":"missing","type":"error","label":"404 · gói không tồn tại","detail":"Cập nhật hoặc xóa trả NotFound khi không có ServicePackage theo ID.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",113],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",164],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",119]]},{"id":"values","type":"decision","label":"Dữ liệu hợp lệ và tên chưa trùng?","detail":"Tên sau trim phải có, giá không âm, thời hạn dương (mặc định 30 khi tạo; sửa lấy thời hạn hiện tại trước mặc định). Tên so không phân biệt hoa thường; cập nhật loại trừ chính bản ghi.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",61],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",117]]},{"id":"save","type":"success","label":"200 · đã lưu gói","detail":"Tên được cắt tối đa 30 ký tự. Tạo mặc định Features nếu bỏ trống; sửa chỉ thay Features khi gửi giá trị có nội dung. Trả success, thông báo và dữ liệu gói.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",76],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",132],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",143]]},{"id":"deleteTarget","type":"decision","label":"Gói cần xóa tồn tại?","detail":"Tìm gói theo ID.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",159]]},{"id":"inuse","type":"decision","label":"Gói đã có giao dịch hoặc quyền lợi?","detail":"Chặn xóa nếu bất kỳ Transaction hoặc EmployerPackage nào tham chiếu gói.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",168]]},{"id":"bad","type":"error","label":"400 · không thể ghi thay đổi","detail":"Validation/ModelState, dữ liệu thiếu hoặc không hợp lệ, trùng tên, hoặc gói được tham chiếu khi xóa.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",41],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackagesController.cs",51],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",61],["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",170]]},{"id":"deleted","type":"success","label":"200 · đã xóa gói","detail":"Xóa ServicePackage và trả success cùng thông báo.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",176]]},{"id":"standard","type":"success","label":"200 · danh mục đã chuẩn hóa","detail":"Gọi EnsureStandardPackagesAsync với forceOverwrite=true để bổ sung hoặc ghi đè Standard, Plus, Pro, Ultra; sau đó đọc lại danh mục.","refs":[["BE/DoAnTotNghiep/DoAnTotNghiep/Features/users/Packages/PackageService.cs",181],["BE/DoAnTotNghiep/DoAnTotNghiep/Common/ServicePackageDefaults.cs",47]]}],"edges":[["start","route"],["route","list","Đọc"],["route","access","Thay đổi"],["access","auth","Không"],["access","action","Có"],["action","values","Tạo"],["action","editTarget","Sửa"],["action","deleteTarget","Xóa"],["action","standard","Chuẩn hóa"],["editTarget","missing","Không"],["editTarget","values","Có"],["values","bad","Không"],["values","save","Có"],["deleteTarget","missing","Không"],["deleteTarget","inuse","Có"],["inuse","bad","Có"],["inuse","deleted","Không"]],"width":856}</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const model = JSON.parse($("model").textContent);
+function theme(value){
+  document.documentElement.dataset.theme=value;
+  $("theme").querySelector("span").textContent=value==="dark"?"Giao diện sáng":"Giao diện tối";
+  try{localStorage.setItem("tuyendung-workflow-theme",value);}catch{}
+}
+try{theme(localStorage.getItem("tuyendung-workflow-theme")==="dark"?"dark":"light");}catch{theme("light");}
+$("theme").addEventListener("click",()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+
+const canvas=$("canvas"), graph=$("workflow-graph"), stepList=$("steps");
+const vertices=new Map([...graph.querySelectorAll("[data-id]")].map(v=>[v.dataset.id,v]));
+const nodes=new Map(model.nodes.map(n=>[n.id,n]));
+const kinds={"start":"Bắt đầu","step":"Thao tác","decision":"Điều kiện","success":"Kết quả","error":"Lỗi"};
+const motion=matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth";
+let current=model.nodes.find(n=>n.type==="start").id;
+let scale, listing=false;
+function assign(id,{focus=false,trace=true}={}){
+  const item=nodes.get(id);
+  current=id;
+  const peers = new Set([id]);
+  model.edges.forEach(([from,to],i)=>{
+    const active=trace&&(from===id||to===id);
+    if(active){peers.add(from);peers.add(to);}
+    const p=graph.querySelector('[data-edge="'+i+'"]');
+    p.classList.toggle("active",active);
+    p.classList.toggle("dim",trace&&!active);
+    p.setAttribute("marker-end",active?"url(#arrow-active)":"url(#arrow)");
+    graph.querySelector('[data-caption="'+i+'"]')?.classList.toggle("dim",trace&&!active);
+  });
+  vertices.forEach((v,key)=>{
+    v.setAttribute("aria-pressed",String(trace&&key===id));
+    v.classList.toggle("dim",trace&&!peers.has(key));
+  });
+  stepList.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.id===id)));
+  $("clear").disabled=!trace;
+  $("kind").className="chip "+item.type;
+  $("kind").textContent=kinds[item.type];
+  $("detail").textContent=item.detail;
+  $("node-label").textContent=item.label;
+  function li(child){const element=document.createElement("li");element.append(child);return element;}
+  $("sources").replaceChildren(...item.refs.map(([file,line])=>{
+    const a=document.createElement("a");
+    a.href="../../../"+file.split("/").map(encodeURIComponent).join("/");
+    a.className="source mono";a.target="_blank";a.rel="noopener";
+    a.textContent=file.split("/").at(-1)+":"+line;a.title=file+" · dòng "+line;
+    return li(a);
+  }));
+  const next=model.edges.filter(([from])=>from===id);
+  $("outgoing").hidden=!next.length;
+  $("next").replaceChildren(...next.map(([,to,label])=>{
+    const b=document.createElement("button");
+    b.className="next";b.type="button";b.textContent=(label?label+" → ":"→ ")+nodes.get(to).label;
+    b.addEventListener("click",()=>assign(to,{focus:true}));
+    return li(b);
+  }));
+  if(focus&&listing)stepList.querySelector('[data-id="'+id+'"]').focus();
+  else if(focus)reveal(id,true);
+}
+function reveal(id,focus=false){
+  const v=vertices.get(id), b=v.getBoundingClientRect(), c=canvas.getBoundingClientRect();
+  canvas.scrollBy({left:b.left-c.left-(c.width-b.width)/2,top:b.top-c.top-(c.height-b.height)/2,behavior:focus?motion:"instant"});
+  if(focus)v.focus({preventScroll:true});
+}
+function resize(next){
+  scale=Math.max(.26,Math.min(1.8,next));
+  graph.style.width=Math.round(model.width*scale)+"px";
+  $("zoom-value").textContent=Math.round(scale*100)+"%";
+  $("zoom-in").disabled=scale>=1.8;
+  $("zoom-out").disabled=scale<=.26;
+}
+function zoom(delta){resize(scale+delta);reveal(current);}
+function mode(list){
+  listing=list;
+  canvas.hidden=list;stepList.hidden=!list;
+  $("zoom").hidden=list;$("legend").hidden=list;
+  $("show-diagram").setAttribute("aria-pressed",String(!list));
+  $("show-steps").setAttribute("aria-pressed",String(list));
+}
+$("show-diagram").addEventListener("click",()=>mode(false));
+$("show-steps").addEventListener("click",()=>mode(true));
+$("clear").addEventListener("click",()=>assign(current,{trace:false}));
+$("zoom-in").addEventListener("click",()=>zoom(.15));
+$("zoom-out").addEventListener("click",()=>zoom(-.15));
+$("zoom-value").addEventListener("click",()=>{resize(1);reveal(current);});
+$("fit").addEventListener("click",()=>{resize(Math.min(1,(canvas.clientWidth-4)/model.width));canvas.scrollLeft=0;});
+stepList.addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(b)assign(b.dataset.id);});
+vertices.forEach((v,id)=>{
+  v.addEventListener("click",()=>assign(id));
+  v.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();assign(id);}});
+});
+let drag;
+canvas.addEventListener("pointerdown",e=>{
+  if(e.pointerType!=="mouse"||e.button!==0||e.target.closest(".vertex"))return;
+  drag={x:e.clientX,y:e.clientY,left:canvas.scrollLeft,top:canvas.scrollTop};
+  canvas.setPointerCapture(e.pointerId);canvas.classList.add("drag");
+});
+canvas.addEventListener("pointermove",e=>{
+  if(drag){canvas.scrollLeft=drag.left+drag.x-e.clientX;canvas.scrollTop=drag.top+drag.y-e.clientY;}
+});
+canvas.addEventListener("lostpointercapture",()=>{drag=null;canvas.classList.remove("drag");});
+graph.querySelectorAll(".node-title tspan").forEach(line=>{
+  if(line.getComputedTextLength()>175){line.setAttribute("textLength","175");line.setAttribute("lengthAdjust","spacingAndGlyphs");}
+});
+resize(Math.max(.75,Math.min(1,(canvas.clientWidth-4)/model.width)));
+assign(current,{trace:false});reveal(current);
+
+</script>
+</body>
+</html>

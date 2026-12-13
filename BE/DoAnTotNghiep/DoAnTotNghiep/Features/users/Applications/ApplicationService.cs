@@ -1,4 +1,5 @@
 using DoAnTotNghiep.Common;
+using DoAnTotNghiep.Features.admin.Applications;
 using DoAnTotNghiep.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,6 +18,7 @@ public class ApplicationService : IApplicationService
 
     public async Task<ServiceResult<object>> ApplyAsync(ApplyJobDTO model, int userId)
     {
+        await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var job = await _context.JobPosts.FindAsync(model.JobId);
         if (job == null)
             return ServiceResult<object>.NotFound("Tin tuyển dụng không tồn tại.");
@@ -29,7 +31,8 @@ public class ApplicationService : IApplicationService
             !new[] { ".pdf", ".doc", ".docx" }.Contains(extension))
             return ServiceResult<object>.BadRequest("CV phải là PDF, DOC hoặc DOCX, tối đa 5 MB.");
 
-        await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var answerError = ScreeningAnswers.Prepare(ScreeningRules.Parse(job.ScreeningRulesJson), model.ScreeningAnswers, out var savedAnswers);
+        if (answerError != null) return ServiceResult<object>.BadRequest(answerError);
         var seeker = await _context.JobSeekers.FirstOrDefaultAsync(s => s.UserId == userId);
         if (seeker == null)
         {
@@ -61,6 +64,7 @@ public class ApplicationService : IApplicationService
                 Phone = model.Phone.Trim(),
                 Location = model.Location.Trim(),
                 CoverLetter = model.CoverLetter,
+                ScreeningAnswersJson = savedAnswers,
                 Status = "pending",
                 AppliedAt = DateTime.Now
             };

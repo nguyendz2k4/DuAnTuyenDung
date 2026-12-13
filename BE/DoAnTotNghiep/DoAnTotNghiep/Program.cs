@@ -119,6 +119,12 @@ builder.Services.AddScoped<IEmployerService, EmployerService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJobQueryService, JobQueryService>();
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
+builder.Services.AddScoped<DoAnTotNghiep.Features.admin.Applications.ScreeningProcessor>();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddHostedService<DoAnTotNghiep.Common.PythonAiHostedService>();
+}
+builder.Services.AddHostedService<DoAnTotNghiep.Features.admin.Applications.ScreeningWorker>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 
 if (!string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Facebook:AppId"]) &&

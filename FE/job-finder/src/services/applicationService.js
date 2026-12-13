@@ -1,6 +1,9 @@
 import api, { API_HOST } from './api';
 
 const applicationService = {
+  screeningQuestions: (jobId, signal) =>
+    api.get(`/jobs/${jobId}/screening-questions`, { signal }),
+
   applyJob: (formData) => {
     return api.post('/applications', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },

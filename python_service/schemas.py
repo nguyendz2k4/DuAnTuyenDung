@@ -221,17 +221,29 @@ class RewriteResult(AIResult):
 
 CriterionId = Annotated[ShortText, Field(min_length=1, max_length=60)] | Annotated[int, Field(ge=1)]
 MAX_REVIEW_CRITERIA = 128
+MatchStrength = Literal["exact", "equivalent", "related", "none"]
 
 
 class ReviewCriterion(RequestModel):
     id: CriterionId
     label: Annotated[ShortText, Field(min_length=1)]
     priority: Literal["required", "preferred"]
+    category: Literal["required_skill", "experience", "preferred_skill", "industry", "other"] | None = None
 
 
-class ReviewInput(RequestModel):
-    criteria: list[ReviewCriterion] = Field(min_length=1, max_length=MAX_REVIEW_CRITERIA)
+class ReviewJobContext(RequestModel):
+    title: ShortText = ""
+    description: JobDescription = ""
+    industry: ShortText = ""
+
+
+class ReviewExtractInput(RequestModel):
     redactions: list[ShortText] = Field(default_factory=list, max_length=12)
+
+
+class ReviewInput(ReviewExtractInput):
+    criteria: list[ReviewCriterion] = Field(min_length=1, max_length=MAX_REVIEW_CRITERIA)
+    job_context: ReviewJobContext = Field(default_factory=ReviewJobContext)
 
     @model_validator(mode="after")
     def unique_criteria(self):
@@ -246,10 +258,20 @@ class EvidenceResult(AIResult):
     index: int = Field(ge=1, le=MAX_REVIEW_CRITERIA)
     status: Literal["evidence", "not_found", "verify"]
     quote: Annotated[ShortText, Field(max_length=200)]
+    strength: MatchStrength = "none"
+    rationale: Annotated[ShortText, Field(max_length=300)] = ""
 
 
 class ReviewResult(AIResult):
     criteria: list[EvidenceResult] = Field(min_length=1, max_length=MAX_REVIEW_CRITERIA)
+
+
+class GroupedReviewItem(ReviewResult):
+    applicant_index: int = Field(ge=1, le=5)
+
+
+class GroupedReviewResult(AIResult):
+    applicants: list[GroupedReviewItem] = Field(min_length=1, max_length=5)
 
 
 # Career tools use bounded, structured payloads and never require contact data.
@@ -372,6 +394,30 @@ class CareerChatRequest(RequestModel):
 
 class CareerChatQuestion(AIResult):
     message: NonEmptyText
+
+
+class SupportTurn(RequestModel):
+    role: Literal["user", "ai"]
+    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1500)]
+
+
+class SupportPackage(RequestModel):
+    name: ShortText
+    price: float | None
+    durationDays: int | None
+    description: Text
+
+
+class SupportChatRequest(RequestModel):
+    audience: Literal["Employer", "JobSeeker", "Guest"]
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+    history: list[SupportTurn] = Field(max_length=8)
+    packages: list[SupportPackage] = Field(max_length=32)
+
+
+class SupportReply(AIResult):
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=3000)]
+    cvExample: Annotated[str, StringConstraints(strip_whitespace=True, max_length=600)] = ""
 
 
 class RiasecScores(AIResult):

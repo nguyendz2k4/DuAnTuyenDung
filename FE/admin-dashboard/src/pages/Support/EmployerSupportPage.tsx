@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
+import { isAxiosError } from "axios";
+import packageService from "../../services/packageService";
+import type { PackageItem } from "../../types/api";
 import PageMeta from "../../components/common/PageMeta";
 import { useAuth } from "../../context/AuthContext";
 import supportRealtimeService, {
@@ -10,9 +13,9 @@ import supportRealtimeService, {
 
 const EMPLOYER_QUICK_PROMPTS = [
   {
-    label: "💎 Tư vấn 4 gói Standard/Plus/Pro/Ultra",
+    label: "Chọn gói theo nhu cầu tuyển",
     prompt:
-      "Tư vấn chi tiết cho tôi về bảng giá và quyền lợi của 4 gói dịch vụ Standard, Plus, Pro và Ultra dành cho Nhà tuyển dụng.",
+      "Công ty tôi đang cân nhắc ngân sách đăng tuyển. Nên bắt đầu với gói nào?",
   },
   {
     label: "⚠️ Tại sao bài tuyển dụng bị nhắc nhở/gỡ?",
@@ -53,6 +56,17 @@ const EmployerSupportPage: React.FC = () => {
   );
   const [sessionStatus, setSessionStatus] = useState<SupportSessionStatus>("ai_handling");
   const [messages, setMessages] = useState<SupportMessageItem[]>([]);
+  const [sendError, setSendError] = useState("");
+  const [packages, setPackages] = useState<PackageItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    packageService.getPackages().then(({ data }) => {
+      if (active && Array.isArray(data?.data)) setPackages(data.data);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   const [inputMessage, setInputMessage] = useState<string>("");
   const [sending, setSending] = useState<boolean>(false);
   const [escalating, setEscalating] = useState<boolean>(false);
@@ -103,6 +117,7 @@ const EmployerSupportPage: React.FC = () => {
       setInputMessage("");
     }
     setSending(true);
+    setSendError("");
     setSatisfiedFeedbackMessage(null);
 
     try {
@@ -153,6 +168,9 @@ const EmployerSupportPage: React.FC = () => {
         // Step 2: Prompt employer for satisfaction after AI reply
         setShowSatisfactionBox(true);
       }
+    } catch (error) {
+      setInputMessage(content);
+      setSendError((isAxiosError(error) && error.response?.data?.message) || "Chưa nhận được phản hồi. Bạn có thể gửi lại câu hỏi.");
     } finally {
       setSending(false);
     }
@@ -199,6 +217,7 @@ const EmployerSupportPage: React.FC = () => {
   };
 
   const handleStartNewSession = () => {
+    setSendError("");
     const storageKey = `topjob_employer_support_session_${employerId || "guest"}`;
     const newKey = `emp_${employerId || "guest"}_${Date.now()}_${Math.random()
       .toString(36)
@@ -248,6 +267,7 @@ const EmployerSupportPage: React.FC = () => {
           <button
             type="button"
             onClick={handleStartNewSession}
+            disabled={sending}
             className="shrink-0 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 shadow-sm hover:bg-gray-50"
           >
             🔄 Làm mới phiên / Hỏi lại AI
@@ -389,7 +409,9 @@ const EmployerSupportPage: React.FC = () => {
                         : "border border-emerald-300 bg-emerald-50 text-gray-900 rounded-bl-none"
                     }`}
                   >
-                    {msg.content}
+                    {isAi ? msg.content.split(/(\*\*[^*\n]+\*\*)/g).map((part, index) =>
+                      part.startsWith("**") && part.endsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part
+                    ) : msg.content}
                   </div>
                 </div>
               );
@@ -435,7 +457,7 @@ const EmployerSupportPage: React.FC = () => {
             <div ref={chatEndRef} />
           </div>
 
-          {/* Message Input Bar */}
+          {sendError && <p role="alert" className="px-4 py-2 text-sm text-red-700">{sendError}</p>}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -446,6 +468,8 @@ const EmployerSupportPage: React.FC = () => {
             <input
               type="text"
               value={inputMessage}
+              disabled={sending}
+              maxLength={isHumanMode ? undefined : 4000}
               onChange={(e) => setInputMessage(e.target.value)}
               placeholder={
                 isHumanMode
@@ -499,53 +523,24 @@ const EmployerSupportPage: React.FC = () => {
             </ol>
           </div>
 
-          {/* 4 Packages Reference Card */}
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-sm">
-            <h3 className="text-sm font-bold text-emerald-950">
-              Bảng tóm tắt 4 Gói Dịch vụ Tuyển dụng
-            </h3>
-            <div className="mt-3 space-y-2.5 text-xs">
-              <div className="rounded-xl border border-gray-200 bg-white p-3">
-                <div className="flex items-center justify-between font-bold text-gray-900">
-                  <span>Gói Standard</span>
-                  <span className="text-emerald-700">Miễn phí (0đ)</span>
-                </div>
-                <p className="mt-1 text-gray-600">
-                  Giới hạn tối đa 30 bài đăng • Hiển thị 30 ngày/tin.
-                </p>
+          {packages.length > 0 && (
+            <section className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-sm">
+              <h3 className="text-sm font-bold text-emerald-950">Các gói dịch vụ tuyển dụng</h3>
+              <div className="mt-3 space-y-2.5 text-xs">
+                {packages.map((pkg) => (
+                  <div key={pkg.package_id} className="rounded-xl border border-gray-200 bg-white p-3">
+                    <div className="flex items-center justify-between gap-2 font-bold text-gray-900">
+                      <span>Gói {pkg.name}</span>
+                      <span className="text-emerald-700">
+                        {Number(pkg.price) === 0 ? "Miễn phí" : `${Number(pkg.price).toLocaleString("vi-VN")}đ / ${pkg.duration_days} ngày`}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-gray-600">{pkg.description}</p>
+                  </div>
+                ))}
               </div>
-
-              <div className="rounded-xl border border-amber-200 bg-white p-3">
-                <div className="flex items-center justify-between font-bold text-gray-900">
-                  <span>Gói Plus</span>
-                  <span className="text-amber-700">500.000đ / 14 ngày</span>
-                </div>
-                <p className="mt-1 text-gray-600">
-                  Tặng 60 Credits • Nền vàng nổi bật • Đẩy top 2 lần giờ thường • AI đề xuất CV.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-emerald-300 bg-white p-3">
-                <div className="flex items-center justify-between font-bold text-gray-900">
-                  <span>Gói Pro</span>
-                  <span className="text-emerald-700">1.125.000đ / 14 ngày</span>
-                </div>
-                <p className="mt-1 text-gray-600">
-                  Tặng 200 Credits • Nền xanh ưu tiên • Đẩy top giờ vàng • Bảo hành dưới 15 CV.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-purple-300 bg-white p-3">
-                <div className="flex items-center justify-between font-bold text-gray-900">
-                  <span>Gói Ultra</span>
-                  <span className="text-purple-700">2.250.000đ / 14 ngày</span>
-                </div>
-                <p className="mt-1 text-gray-600">
-                  Box Việc làm tốt nhất • Nền xanh 4 vị trí • 14 lần đẩy top giờ vàng • Bảo hành dưới 30 CV.
-                </p>
-              </div>
-            </div>
-          </div>
+            </section>
+          )}
         </div>
       </div>
     </div>

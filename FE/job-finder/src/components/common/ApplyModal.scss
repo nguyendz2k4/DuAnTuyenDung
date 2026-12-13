@@ -212,6 +212,14 @@ $border-color: #ddd;
         }
     }
 
+    .screening-form {
+        border-top: 1px solid $border-color;
+        padding: 16px 0 8px;
+
+        h3 { font-size: 16px; margin: 0 0 12px; }
+        .form-group { margin-bottom: 12px; }
+    }
+
     .cover-letter-section {
         margin-bottom: 20px;
 

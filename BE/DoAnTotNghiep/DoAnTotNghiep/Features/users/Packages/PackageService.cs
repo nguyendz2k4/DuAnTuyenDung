@@ -28,13 +28,19 @@ public class PackageService : IPackageService
         return null;
     }
 
-    public async Task<object> GetPackagesAsync()
+    internal static async Task<List<ServicePackage>> ReadCatalogAsync(AppDbContext context)
     {
-        await ServicePackageDefaults.EnsureStandardPackagesAsync(_context);
-        var data = await _context.ServicePackages.AsNoTracking()
+        await ServicePackageDefaults.EnsureStandardPackagesAsync(context);
+        return await context.ServicePackages.AsNoTracking()
             .OrderBy(p => p.Price)
             .ThenBy(p => p.PackageId)
-            .Select(p => new
+            .ToListAsync();
+    }
+
+    public async Task<object> GetPackagesAsync()
+    {
+        var packages = await ReadCatalogAsync(_context);
+        var data = packages.Select(p => new
             {
                 package_id = p.PackageId,
                 name = p.Name,
@@ -42,8 +48,7 @@ public class PackageService : IPackageService
                 price = p.Price,
                 duration_days = p.DurationDays,
                 features = p.Features
-            })
-            .ToListAsync();
+            });
 
         return new { success = true, data };
     }

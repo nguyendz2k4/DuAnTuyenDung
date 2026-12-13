@@ -12,11 +12,11 @@ from pydantic import ValidationError
 from werkzeug.exceptions import HTTPException
 
 from ai_service import GeminiService, ServiceError
-from cv_review import MAX_FILE_BYTES, review_document
+from cv_review import MAX_FILE_BYTES, extract_document, review_document
 from paid_usage import MONTHLY_LIMIT, reserve_paid_call
 from schemas import (AdvancedCVData, CareerChatRequest, CVData, CVDraftRequest,
-                     GenerateSkillQuizRequest, ReviewInput, RewriteRequest,
-                     SkillQuizEvaluationRequest)
+                     GenerateSkillQuizRequest, ReviewExtractInput, ReviewInput, RewriteRequest,
+                     SkillQuizEvaluationRequest, SupportChatRequest)
 
 
 HYDROGEN_MODEL = "gemini-4-hydrogen"
@@ -90,6 +90,8 @@ def create_app(config=None):
                              lambda: reserve_paid_call(app.config["GEMINI_PAID_QUOTA_DB"],
                                                        app.config["GEMINI_MONTHLY_REQUEST_LIMIT"]))
 
+    app.extensions["create_application_reviewer"] = lambda: internal_service(app.config["GEMINI_REVIEW_MODEL"])
+
     def career_service():
         if request.path.startswith("/internal/") and app.config["GEMINI_PAID_ENABLED"]:
             return internal_service(app.config["GEMINI_MODEL"])
@@ -138,7 +140,7 @@ def create_app(config=None):
             404: ("not_found", "API không tồn tại."),
             405: ("method_not_allowed", "Phương thức HTTP không được hỗ trợ."),
         }
-        if error.code == 413 and request.endpoint == "internal_application_review":
+        if error.code == 413 and request.endpoint in {"internal_application_extract", "internal_application_review"}:
             messages[413] = ("request_too_large", "CV hoặc dữ liệu tiêu chí vượt quá giới hạn tải lên.")
         code, message = messages.get(error.code, ("http_error", "Không thể xử lý yêu cầu."))
         return jsonify(status="error", code=code, message=message), error.code
@@ -187,9 +189,7 @@ def create_app(config=None):
         result = service.draft(parse_body(CVDraftRequest))
         return jsonify(status="success", data=result.model_dump())
 
-    @app.post("/internal/applications/review")
-    def internal_application_review():
-        service = internal_service(app.config["GEMINI_REVIEW_MODEL"])
+    def application_document(schema, **fields):
         request.max_content_length = MAX_FILE_BYTES + 1024 * 1024
         if request.mimetype != "multipart/form-data":
             raise ServiceError("unsupported_media_type", "Gửi CV dưới dạng multipart/form-data.", 415)
@@ -197,11 +197,20 @@ def create_app(config=None):
         if file is None:
             raise ServiceError("invalid_request", "Thiếu tệp CV cần đối chiếu.", 400)
         try:
-            body = {"criteria": json.loads(request.form.get("criteria", "")),
-                    "redactions": json.loads(request.form.get("redactions", "[]"))}
+            body = {name: json.loads(request.form.get(name, default)) for name, default in fields.items()}
         except (json.JSONDecodeError, RecursionError):
             raise ServiceError("invalid_request", "Tiêu chí hoặc dữ liệu ẩn danh không hợp lệ.", 400) from None
-        payload = validate(ReviewInput, body)
+        return file, validate(schema, body)
+
+    @app.post("/internal/applications/extract")
+    def internal_application_extract():
+        file, payload = application_document(ReviewExtractInput, redactions="[]")
+        return jsonify(status="success", data=extract_document(file, payload))
+
+    @app.post("/internal/applications/review")
+    def internal_application_review():
+        service = app.extensions["create_application_reviewer"]()
+        file, payload = application_document(ReviewInput, criteria="", redactions="[]", job_context="{}")
         return jsonify(status="success", data=review_document(service, file, payload))
 
     @app.post("/api/ai/generate-skill-quiz")
@@ -221,6 +230,24 @@ def create_app(config=None):
     def career_chat():
         result = career_service().career_orientation_chat(parse_body(CareerChatRequest))
         return jsonify(status="success", data=result.model_dump())
+
+    @app.post("/internal/support/chat")
+    @app.post("/internal/support/guest-chat")
+    def support_chat():
+        payload = parse_body(SupportChatRequest)
+        service = career_service() if request.path == "/internal/support/chat" else app.extensions["cv_ai"]
+        if request.path == "/internal/support/guest-chat" and not service.api_key:
+            question = payload.message.casefold()
+            if any(word in question for word in ("lừa đảo", "đặt cọc", "thu phí", "nạp tiền", "an toàn")):
+                advice = "Nếu bên tuyển dụng yêu cầu chuyển tiền để giữ suất phỏng vấn, hãy dừng thanh toán. Lưu lại tin đăng và yêu cầu thu tiền để gửi cho chuyên viên kiểm tra."
+            elif any(word in question for word in ("phản hồi", "đã nộp", "đã ứng tuyển")):
+                advice = "Mở Việc làm đã ứng tuyển để kiểm tra hồ sơ đã gửi và ngày nộp. Nếu đã qua ngày hẹn phản hồi, hãy nhắn một lần, nêu tên vị trí, ngày ứng tuyển và hỏi về bước tiếp theo."
+            elif any(word in question for word in ("cv", "hồ sơ", "kinh nghiệm")):
+                advice = "Chọn một yêu cầu quan trọng trong tin tuyển dụng và đưa ví dụ chứng minh lên gần đầu CV. Bạn có thể viết “Trong [dự án], tôi dùng [công cụ] để [việc đã làm] và bàn giao [sản phẩm thực tế]”. Đồ án hoặc công việc tình nguyện cũng dùng được nếu liên quan."
+            else:
+                advice = "Bạn có thể gửi câu hỏi cho chuyên viên qua nút hỗ trợ trực tiếp."
+            return jsonify(status="success", data={"message": advice + "\n\nĐăng nhập để nhận tư vấn AI theo tình huống và trao đổi tiếp."})
+        return jsonify(status="success", data={"message": service.support_chat(payload).message})
 
     @app.post("/api/generate-pdf")
     def retired_pdf():

@@ -73,14 +73,19 @@ export function getCurrentUserContext() {
  */
 export function getOrCreateSessionKey() {
   try {
-    let key = localStorage.getItem(SESSION_KEY_STORAGE);
+    const { userId } = getCurrentUserContext();
+    const storageKey = `${SESSION_KEY_STORAGE}_${userId ?? "guest"}`;
+    let key = localStorage.getItem(storageKey);
     if (!key || !key.trim()) {
-      key = `topjob_sess_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      localStorage.setItem(SESSION_KEY_STORAGE, key);
+      const legacy = localStorage.getItem(SESSION_KEY_STORAGE);
+      const owner = legacy && readLocalCache(legacy)?.session;
+      const sameAccount = owner && (userId ? String(owner.userId) === String(userId) : owner.userRole === "Guest");
+      key = sameAccount ? legacy : `topjob_sess_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      localStorage.setItem(storageKey, key);
     }
     return key;
   } catch {
-    return `topjob_sess_${Date.now()}`;
+    return `topjob_sess_${Date.now()}_${Math.random().toString(36).slice(2)}`;
   }
 }
 
@@ -90,7 +95,8 @@ export function getOrCreateSessionKey() {
 export function resetSessionKey() {
   const newKey = `topjob_sess_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
   try {
-    localStorage.setItem(SESSION_KEY_STORAGE, newKey);
+    const { userId } = getCurrentUserContext();
+    localStorage.setItem(`${SESSION_KEY_STORAGE}_${userId ?? "guest"}`, newKey);
   } catch {
     // ignore storage errors
   }
@@ -318,73 +324,6 @@ async function fetchFromFirestore(sessionKey) {
 }
 
 /**
- * Kho tri thức AI thông minh dự phòng tại chỗ khi Backend chưa bật hoặc mạng gián đoạn
- */
-export function generateSmartAiFallbackReply(userMessage) {
-  const q = (userMessage || "").toLowerCase();
-
-  if (q.includes("an toàn") || q.includes("lừa đảo") || q.includes("uy tín")) {
-    return (
-      "🛡️ **Hướng dẫn tìm việc an toàn trên TopJob:**\n" +
-      "1. **Ưu tiên Nhà tuyển dụng đã xác thực**: Kiểm tra kỹ thông tin công ty, địa chỉ trụ sở và website chính thức trước khi ứng tuyển.\n" +
-      "2. **Tuyệt đối KHÔNG nộp phí**: TopJob và các doanh nghiệp uy tín không bao giờ yêu cầu ứng viên đóng phí giữ chỗ, phí đồng phục hay nạp tiền làm nhiệm vụ.\n" +
-      "3. **Cảnh giác phỏng vấn qua chat cá nhân**: Luôn trao đổi qua hệ thống TopJob hoặc email doanh nghiệp chính thống.\n" +
-      "4. **Báo cáo vi phạm**: Nếu phát hiện tin tuyển dụng đáng ngờ, hãy bấm nút **Góp ý / Báo cáo** hoặc chuyển sang gặp **Chuyên viên Hỗ trợ** để TopJob khóa tin ngay lập tức!"
-    );
-  }
-
-  if (q.includes("cv") || q.includes("hồ sơ") || q.includes("tối ưu") || q.includes("kỹ năng")) {
-    return (
-      "📄 **Bí kíp Tạo & Tối ưu CV chuẩn ATS trên TopJob:**\n" +
-      "1. **Sử dụng Công cụ Tạo CV TopJob**: Truy cập mục *Hồ sơ & CV -> Tạo CV* để chọn mẫu thiết kế chuyên nghiệp theo từng ngành nghề.\n" +
-      "2. **Tối ưu từ khóa công việc**: Đưa các kỹ năng cốt lõi trong phần *Yêu cầu ứng viên* của JD vào mục Kỹ năng và Kinh nghiệm làm việc.\n" +
-      "3. **Đo lường thành tích bằng con số**: Thay vì viết chung chung, hãy nêu rõ kết quả (VD: *Tăng 35% hiệu suất*, *Tối ưu 20% chi phí*).\n" +
-      "4. **Công cụ AI hỗ trợ**: Đừng quên trải nghiệm **Công cụ Đánh giá Năng lực AI** và **Định hướng Nghề nghiệp AI** ngay trên thanh menu Công cụ của TopJob!"
-    );
-  }
-
-  if (
-    q.includes("gói") ||
-    q.includes("dịch vụ") ||
-    q.includes("bảng giá") ||
-    q.includes("standard") ||
-    q.includes("plus") ||
-    q.includes("pro") ||
-    q.includes("ultra")
-  ) {
-    return (
-      "💎 **Thông tin 4 Gói Dịch vụ Đăng tin Tuyển dụng tại TopJob:**\n" +
-      "• **Gói Standard (0đ - Miễn phí)**: Đăng tin tuyển dụng cơ bản, tiếp cận nguồn ứng viên tiêu chuẩn trên hệ thống.\n" +
-      "• **Gói Plus (500.000đ)**: Đẩy tin ưu tiên lên đầu danh sách ngành nghề, gắn nhãn nổi bật giúp tăng gấp đôi lượt xem.\n" +
-      "• **Gói Pro (1.125.000đ)**: Hiển thị tại khu vực *Việc làm tốt nhất*, ưu tiên đề xuất cho ứng viên có hồ sơ phù hợp.\n" +
-      "• **Gói Ultra (2.250.000đ)**: Vị trí VIP trang chủ, tích hợp AI Matching thông minh và hỗ trợ truyền thông thương hiệu tuyển dụng toàn diện."
-    );
-  }
-
-  if (
-    q.includes("tài khoản") ||
-    q.includes("mật khẩu") ||
-    q.includes("đăng nhập") ||
-    q.includes("cập nhật") ||
-    q.includes("duyệt")
-  ) {
-    return (
-      "👤 **Hướng dẫn Quản lý Tài khoản trên TopJob:**\n" +
-      "• **Ứng viên**: Nhấn vào ảnh đại diện ở góc phải trên cùng để cập nhật Thông tin cá nhân, Quản lý CV, xem Việc làm đã ứng tuyển và Việc làm đã lưu (biểu tượng Trái tim ❤️).\n" +
-      "• **Đổi mật khẩu & Bảo mật**: Vào mục *Cài đặt bảo mật* để đổi mật khẩu định kỳ.\n" +
-      "• **Nhà tuyển dụng**: Sau khi đăng ký hoặc nâng cấp tài khoản Nhà tuyển dụng, Chuyên viên Hỗ trợ TopJob sẽ xét duyệt hồ sơ doanh nghiệp trong vòng **2 - 4 giờ làm việc**."
-    );
-  }
-
-  return (
-    "🤖 **Trợ lý AI TopJob xin phản hồi:**\n" +
-    `Mình đã ghi nhận câu hỏi của bạn về: *"${userMessage}"*.\n\n` +
-    "• Nếu bạn đang tìm kiếm cơ hội nghề nghiệp mới, bạn có thể lọc việc làm theo ngành nghề/tỉnh thành tại **Trang chủ** hoặc tham khảo **Cẩm nang nghề nghiệp**.\n" +
-    "• Nếu bạn cần kiểm tra hồ sơ cụ thể hoặc hỗ trợ chuyên sâu từ nhân sự vận hành, hãy bấm nút **👎 Chưa hài lòng — Gặp Người hỗ trợ trực tiếp** bên dưới để **Ms. Hương Nguyễn** kết nối hỗ trợ bạn ngay lập tức nhé!"
-  );
-}
-
-/**
  * Lấy danh sách tin nhắn và trạng thái phiên hiện tại
  */
 export async function getSessionMessages(sessionKey) {
@@ -453,130 +392,71 @@ export async function sendAiChatMessage({ sessionKey, message }) {
     messages: [],
   };
 
+  const res = await api.post("/support/ai-chat", {
+    sessionKey: activeKey,
+    userId: userCtx.userId,
+    userName: userCtx.userName,
+    userEmail: userCtx.userEmail,
+    userRole: userCtx.userRole,
+    message,
+  }, { timeout: 100000 });
+  const payload = res?.data || res;
+
+  const userMsg = normalizeMessage(
+    payload?.userMessage || {
+      senderRole: userCtx.userRole === "Employer" ? "employer" : "user",
+      senderName: userCtx.userName,
+      content: message,
+      createdAt: new Date().toISOString(),
+    },
+    cached.messages.length
+  );
+
+  const reply = payload?.aiMessage || (payload?.reply && { senderRole: "ai", senderName: "Trợ lý AI TopJob", content: payload.reply });
+  if (!reply?.content?.trim()) throw new Error("Trợ lý chưa trả về câu trả lời.");
+  const aiMsg = normalizeMessage(reply, cached.messages.length + 1);
+
+  const nextSession = normalizeSession(
+    {
+      ...cached.session,
+      sessionId: payload?.sessionId || cached.session?.sessionId,
+      sessionKey: activeKey,
+      status: payload?.status || "ai_handling",
+      updatedAt: new Date().toISOString(),
+    },
+    activeKey
+  );
+
+  // Đồng bộ lại từ server nếu có thể để lấy đầy đủ lịch sử
+  let nextMessages = [...(cached.messages || []), userMsg, aiMsg];
   try {
-    const res = await api.post("/support/ai-chat", {
-      sessionKey: activeKey,
-      userId: userCtx.userId,
-      userName: userCtx.userName,
-      userEmail: userCtx.userEmail,
-      userRole: userCtx.userRole,
-      message,
-    });
-    const payload = res?.data || res;
-
-    const userMsg = normalizeMessage(
-      payload?.userMessage || {
-        senderRole: userCtx.userRole === "Employer" ? "employer" : "user",
-        senderName: userCtx.userName,
-        content: message,
-        createdAt: new Date().toISOString(),
-      },
-      cached.messages.length
-    );
-
-    const aiMsg = normalizeMessage(
-      payload?.aiMessage || {
-        senderRole: "ai",
-        senderName: "Trợ lý AI TopJob",
-        content: payload?.reply || generateSmartAiFallbackReply(message),
-        createdAt: new Date().toISOString(),
-      },
-      cached.messages.length + 1
-    );
-
-    const nextSession = normalizeSession(
-      {
-        ...cached.session,
-        sessionId: payload?.sessionId || cached.session?.sessionId,
-        sessionKey: activeKey,
-        status: payload?.status || "ai_handling",
-        updatedAt: new Date().toISOString(),
-      },
-      activeKey
-    );
-
-    // Đồng bộ lại từ server nếu có thể để lấy đầy đủ lịch sử
-    let nextMessages = [...(cached.messages || []), userMsg, aiMsg];
-    try {
-      const latest = await api.get(`/support/sessions/${encodeURIComponent(activeKey)}/messages`);
-      const latestPayload = latest?.data || latest;
-      if (Array.isArray(latestPayload?.messages) && latestPayload.messages.length > 0) {
-        nextMessages = latestPayload.messages
-          .map((m, idx) => normalizeMessage(m, idx))
-          .filter(Boolean);
-      }
-    } catch {
-      // keep optimistic messages
+    const latest = await api.get(`/support/sessions/${encodeURIComponent(activeKey)}/messages`);
+    const latestPayload = latest?.data || latest;
+    if (Array.isArray(latestPayload?.messages) && latestPayload.messages.length > 0) {
+      nextMessages = latestPayload.messages
+        .map((m, idx) => normalizeMessage(m, idx))
+        .filter(Boolean);
     }
-
-    const updated = {
-      session: nextSession,
-      messages: nextMessages,
-      askSatisfaction: payload?.askSatisfaction !== false,
-    };
-
-    writeLocalCache(activeKey, updated);
-    syncToFirestore(activeKey, nextSession, aiMsg);
-    notifyBroadcast({
-      type: "AI_CHAT_MESSAGE",
-      sessionKey: activeKey,
-      session: nextSession,
-      messages: nextMessages,
-    });
-
-    return updated;
   } catch {
-    // Fallback thông minh tại chỗ khi Backend chưa bật hoặc lỗi mạng
-    const now = Date.now();
-    const userMsg = normalizeMessage(
-      {
-        messageId: `local_u_${now}`,
-        senderRole: userCtx.userRole === "Employer" ? "employer" : "user",
-        senderName: userCtx.userName,
-        content: message,
-        createdAt: new Date(now).toISOString(),
-      },
-      cached.messages.length
-    );
-
-    const aiMsg = normalizeMessage(
-      {
-        messageId: `local_ai_${now + 1}`,
-        senderRole: "ai",
-        senderName: "Trợ lý AI TopJob",
-        content: generateSmartAiFallbackReply(message),
-        createdAt: new Date(now + 10).toISOString(),
-      },
-      cached.messages.length + 1
-    );
-
-    const nextSession = normalizeSession(
-      {
-        ...cached.session,
-        sessionKey: activeKey,
-        status: "ai_handling",
-        updatedAt: new Date().toISOString(),
-      },
-      activeKey
-    );
-    const nextMessages = [...(cached.messages || []), userMsg, aiMsg];
-    const updated = {
-      session: nextSession,
-      messages: nextMessages,
-      askSatisfaction: true,
-    };
-
-    writeLocalCache(activeKey, updated);
-    syncToFirestore(activeKey, nextSession, aiMsg);
-    notifyBroadcast({
-      type: "AI_CHAT_MESSAGE",
-      sessionKey: activeKey,
-      session: nextSession,
-      messages: nextMessages,
-    });
-
-    return updated;
+    // keep optimistic messages
   }
+
+  const updated = {
+    session: nextSession,
+    messages: nextMessages,
+    askSatisfaction: payload?.askSatisfaction !== false,
+  };
+
+  writeLocalCache(activeKey, updated);
+  syncToFirestore(activeKey, nextSession, aiMsg);
+  notifyBroadcast({
+    type: "AI_CHAT_MESSAGE",
+    sessionKey: activeKey,
+    session: nextSession,
+    messages: nextMessages,
+  });
+
+  return updated;
 }
 
 /**
@@ -871,7 +751,6 @@ const supportChatService = {
   escalateToHuman,
   sendSessionMessage,
   subscribeToSession,
-  generateSmartAiFallbackReply,
 };
 
 export default supportChatService;
