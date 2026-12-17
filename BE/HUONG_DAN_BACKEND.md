@@ -1,5 +1,8 @@
 # Backend tuyển dụng
 
+Xem [cách kết nối VietinBank và bật thanh toán VietQR trên localhost](THANH_TOAN_SEPAY.md).
+
+
 Code tiếp tục dùng cấu trúc cũ: `Controllers/users`, `Controllers/admin`, `DTO`, `Models`, `Mappings` và `AppDbContext`. Controller nhận DTO, kiểm tra dữ liệu/quyền, truy vấn Entity Framework rồi trả JSON. Không thêm Repository, Service layer hay thư viện nghiệp vụ mới.
 
 ## Chạy dự án

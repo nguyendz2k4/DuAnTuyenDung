@@ -53,13 +53,13 @@ export const PRICING_PACKAGES = [
     price: 0,
     priceLabelVi: "Miễn phí",
     priceLabelEn: "Free",
-    subPriceVi: "Giới hạn 30 bài đăng",
-    subPriceEn: "Limited to 30 job posts",
+    subPriceVi: "Giới hạn 15 bài đăng",
+    subPriceEn: "Limited to 15 job posts",
     badgeVi: "Khởi đầu",
     badgeEn: "Starter",
     recommended: false,
     tone: "slate",
-    postLimit: 30,
+    postLimit: 15,
     displayDays: "30 ngày",
     displayDaysEn: "30 days",
     validityVi: "--",
@@ -67,13 +67,13 @@ export const PRICING_PACKAGES = [
     creditsVi: "--",
     creditsEn: "--",
     highlightsVi: [
-      "Giới hạn tối đa 30 bài đăng miễn phí",
+      "Giới hạn tối đa 15 bài đăng miễn phí",
       "Thời gian hiển thị tin 30 ngày",
       "Tiếp cận kho hồ sơ ứng viên cơ bản",
       "Quản lý chiến dịch tuyển dụng trực tuyến",
     ],
     highlightsEn: [
-      "Limited to maximum 30 free job postings",
+      "Limited to maximum 15 free job postings",
       "30-day job posting display duration",
       "Access to standard candidate resume pool",
       "Online recruitment campaign management",
@@ -82,9 +82,9 @@ export const PRICING_PACKAGES = [
   {
     code: "plus",
     name: "Plus",
-    price: 500000,
-    priceLabelVi: "500.000đ",
-    priceLabelEn: "500,000 VND",
+    price: 10000,
+    priceLabelVi: "10.000đ",
+    priceLabelEn: "10,000 VND",
     subPriceVi: "/ tin • Hiệu lực 02 tuần",
     subPriceEn: "/ post • 02-week validity",
     badgeVi: "Tiết kiệm",
@@ -114,16 +114,16 @@ export const PRICING_PACKAGES = [
   {
     code: "pro",
     name: "Pro",
-    price: 1125000,
-    priceLabelVi: "1.125.000đ",
-    priceLabelEn: "1,125,000 VND",
+    price: 12000,
+    priceLabelVi: "12.000đ",
+    priceLabelEn: "12,000 VND",
     subPriceVi: "/ tin • Hiệu lực 02 tuần",
     subPriceEn: "/ post • 02-week validity",
     badgeVi: "Phổ biến nhất",
     badgeEn: "Most Popular",
     recommended: true,
     tone: "emerald",
-    postLimit: 300,
+    postLimit: 150,
     displayDays: "30 ngày",
     displayDaysEn: "30 days",
     validityVi: "02 tuần",
@@ -146,9 +146,9 @@ export const PRICING_PACKAGES = [
   {
     code: "ultra",
     name: "Ultra",
-    price: 2250000,
-    priceLabelVi: "2.250.000đ",
-    priceLabelEn: "2,250,000 VND",
+    price: 14000,
+    priceLabelVi: "14.000đ",
+    priceLabelEn: "14,000 VND",
     subPriceVi: "/ tin • Hiệu lực 02 tuần",
     subPriceEn: "/ post • 02-week validity",
     badgeVi: "Cao cấp nhất",
@@ -186,7 +186,7 @@ export const COMPARISON_SECTIONS = [
         labelVi: "Giới hạn số lượng bài đăng",
         labelEn: "Maximum Job Post Limit",
         values: {
-          standard: { textVi: "Tối đa 30 bài đăng", textEn: "Max 30 posts", type: "limit" },
+          standard: { textVi: "Tối đa 15 bài đăng", textEn: "Max 15 posts", type: "limit" },
           plus: { textVi: "Không giới hạn theo gói", textEn: "Unlimited by package", type: "text" },
           pro: { textVi: "Không giới hạn theo gói", textEn: "Unlimited by package", type: "text" },
           ultra: { textVi: "Không giới hạn theo gói", textEn: "Unlimited by package", type: "text" },
@@ -551,7 +551,7 @@ export const PORTAL_CONTENT = {
       tag: "BẢNG BÁO GIÁ DỊCH VỤ TUYỂN DỤNG",
       title: "Lựa chọn gói dịch vụ phù hợp với quy mô tuyển dụng",
       subtitle:
-        "Từ gói Standard miễn phí (tối đa 30 bài đăng) đến các gói nâng cao Plus, Pro và Ultra giúp bứt phá tốc độ tiếp cận ứng viên.",
+        "Từ gói Standard miễn phí (tối đa 15 bài đăng) đến các gói nâng cao Plus, Pro và Ultra giúp bứt phá tốc độ tiếp cận ứng viên.",
       compareTitle: "Bảng so sánh chi tiết quyền lợi các gói dịch vụ",
       compareSubtitle: "Đối chiếu chi tiết thời gian hiển thị, vị trí ưu tiên, đẩy top và chính sách bảo hành CV.",
       contactBtn: "Liên hệ ngay",
@@ -591,11 +591,11 @@ export const PORTAL_CONTENT = {
       tag: "TRUNG TÂM HỖ TRỢ NHÀ TUYỂN DỤNG",
       title: "Chúng tôi có thể giúp gì cho hoạt động tuyển dụng của bạn?",
       subtitle: "Tra cứu nhanh quy định đăng tin, hướng dẫn sử dụng gói dịch vụ và câu hỏi thường gặp dành cho Doanh nghiệp.",
-      searchPlaceholder: "Tìm kiếm câu hỏi (VD: giới hạn 30 bài đăng, kích hoạt gói Pro, xuất hóa đơn...)",
+      searchPlaceholder: "Tìm kiếm câu hỏi (VD: giới hạn 15 bài đăng, kích hoạt gói Pro, xuất hóa đơn...)",
       categories: [
         {
           title: "Bắt đầu với gói Standard (Miễn phí)",
-          desc: "Hướng dẫn tạo tài khoản NTD, xác thực doanh nghiệp và quy định đăng tối đa 30 tin miễn phí.",
+          desc: "Hướng dẫn tạo tài khoản NTD, xác thực doanh nghiệp và quy định đăng tối đa 15 tin miễn phí.",
         },
         {
           title: "Tối ưu Tin đăng & AI Matching",
@@ -613,7 +613,7 @@ export const PORTAL_CONTENT = {
       faqs: [
         {
           q: "Gói Standard miễn phí được đăng tối đa bao nhiêu tin tuyển dụng?",
-          a: "Với gói Standard (Miễn phí - 0đ), mỗi tài khoản Nhà tuyển dụng hợp lệ được hỗ trợ đăng tối đa 30 bài đăng cơ bản với thời gian hiển thị 30 ngày/tin. Khi đạt giới hạn 30 bài đăng, bạn có thể nâng cấp lên gói Plus (500.000đ), Pro (1.125.000đ) hoặc Ultra (2.250.000đ) để tiếp tục đăng tin không giới hạn theo gói và hưởng đặc quyền đẩy top.",
+          a: "Với gói Standard (Miễn phí - 0đ), mỗi tài khoản Nhà tuyển dụng hợp lệ được hỗ trợ đăng tối đa 15 bài đăng cơ bản với thời gian hiển thị 30 ngày/tin. Khi đạt giới hạn 15 bài đăng, bạn có thể nâng cấp lên gói Plus, Pro hoặc Ultra để tiếp tục đăng tin không giới hạn theo gói và hưởng đặc quyền đẩy top.",
         },
         {
           q: "Vì sao hệ thống không cho phép một người dùng tạo nhiều tài khoản Nhà tuyển dụng?",
@@ -621,7 +621,7 @@ export const PORTAL_CONTENT = {
         },
         {
           q: "Sự khác biệt chính giữa gói Plus, Pro và Ultra là gì?",
-          a: "Gói Plus (500.000đ) hiển thị Nền vàng và tặng 60 Credits/3 tin. Gói Pro (1.125.000đ) hiển thị Nền xanh ưu tiên, tặng 200 Credits, có đẩy top giờ vàng và bảo hành dưới 15 CV. Gói Ultra (2.250.000đ) xuất hiện tại Box Việc làm tốt nhất, Nền xanh ở cả 4 vị trí đề xuất, tặng 500 Credits, đẩy top 14 lần giờ vàng và bảo hành dưới 30 CV.",
+          a: "Gói Plus hiển thị Nền vàng và tặng 60 Credits/3 tin. Gói Pro hiển thị Nền xanh ưu tiên, tặng 200 Credits, có đẩy top giờ vàng và bảo hành dưới 15 CV. Gói Ultra xuất hiện tại Box Việc làm tốt nhất, Nền xanh ở cả 4 vị trí đề xuất, tặng 500 Credits, đẩy top 14 lần giờ vàng và bảo hành dưới 30 CV.",
         },
         {
           q: "Làm thế nào để đăng ký Chiến dịch Truyền thông Tòa nhà & Thang máy?",
@@ -672,7 +672,7 @@ export const PORTAL_CONTENT = {
       policyAccuracy:
         "Tôi cam kết mọi thông tin doanh nghiệp cung cấp là chính xác, hợp pháp và hoàn toàn chịu trách nhiệm về nội dung tin tuyển dụng đăng tải (Bắt buộc).",
       policyNoDuplicate:
-        "Tôi đã đọc, hiểu rõ và đồng ý tuân thủ Quy định không tạo nhiều tài khoản trùng lặp cũng như chính sách giới hạn 30 bài đăng của gói Standard miễn phí (Bắt buộc).",
+        "Tôi đã đọc, hiểu rõ và đồng ý tuân thủ Quy định không tạo nhiều tài khoản trùng lặp cũng như chính sách giới hạn 15 bài đăng của gói Standard miễn phí (Bắt buộc).",
       submitBtn: "Hoàn tất đăng ký Nhà tuyển dụng",
       submittingBtn: "Đang khởi tạo tài khoản NTD...",
       haveAccountText: "Bạn đã có tài khoản Nhà tuyển dụng?",
@@ -820,7 +820,7 @@ export const PORTAL_CONTENT = {
       tag: "RECRUITMENT SERVICE PRICING",
       title: "Choose the Right Plan for Your Hiring Goals",
       subtitle:
-        "From the free Standard plan (limited to 30 job posts) to Plus, Pro, and Ultra packages engineered for maximum candidate reach.",
+        "From the free Standard plan (limited to 15 job posts) to Plus, Pro, and Ultra packages engineered for maximum candidate reach.",
       compareTitle: "Detailed Package Benefits Comparison",
       compareSubtitle: "Compare display duration, Top Impression placements, automated Re-Top frequency, and CV warranties.",
       contactBtn: "Contact Now",
@@ -869,11 +869,11 @@ export const PORTAL_CONTENT = {
       tag: "EMPLOYER HELP CENTER",
       title: "How Can We Help Your Recruitment Team Today?",
       subtitle: "Quickly look up posting rules, package guides, and frequently asked questions for Employers.",
-      searchPlaceholder: "Search topics (e.g., 30 posts limit, Pro package, VAT invoice...)",
+      searchPlaceholder: "Search topics (e.g., 15 posts limit, Pro package, VAT invoice...)",
       categories: [
         {
           title: "Getting Started with Standard (Free)",
-          desc: "How to register an employer account, verify your company, and post up to 30 free jobs.",
+          desc: "How to register an employer account, verify your company, and post up to 15 free jobs.",
         },
         {
           title: "Job Optimization & AI Matching",
@@ -891,7 +891,7 @@ export const PORTAL_CONTENT = {
       faqs: [
         {
           q: "How many job posts are included in the free Standard plan?",
-          a: "Under the Standard (Free - 0 VND) plan, each verified Employer account can publish up to 30 basic job postings with a 30-day display duration per post. Once you reach 30 posts, you can upgrade to Plus (500,000 VND), Pro (1,125,000 VND), or Ultra (2,250,000 VND).",
+          a: "Under the Standard (Free - 0 VND) plan, each verified Employer account can publish up to 15 basic job postings with a 30-day display duration per post. Once you reach 15 posts, you can upgrade to Plus, Pro, or Ultra.",
         },
         {
           q: "Why does the platform prohibit creating multiple Employer accounts?",
@@ -899,7 +899,7 @@ export const PORTAL_CONTENT = {
         },
         {
           q: "What are the main differences between Plus, Pro, and Ultra?",
-          a: "Plus (500,000 VND) offers Yellow Highlight and 60 Credits/3 posts. Pro (1,125,000 VND) provides Green Highlight, 200 Credits, Golden-Hour Re-Top, and an Under-15-CV warranty. Ultra (2,250,000 VND) includes the Homepage Best Jobs Box, Green Highlight across all 4 placements, 500 Credits, 14x Golden-Hour Re-Top, and an Under-30-CV warranty.",
+          a: "Plus offers Yellow Highlight and 60 Credits/3 posts. Pro provides Green Highlight, 200 Credits, Golden-Hour Re-Top, and an Under-15-CV warranty. Ultra includes the Homepage Best Jobs Box, Green Highlight across all 4 placements, 500 Credits, 14x Golden-Hour Re-Top, and an Under-30-CV warranty.",
         },
         {
           q: "How do we book an Office Building & Elevator Media Campaign?",
@@ -950,7 +950,7 @@ export const PORTAL_CONTENT = {
       policyAccuracy:
         "I certify that all provided enterprise information is accurate and legally valid, and I take full responsibility for published job postings (Required).",
       policyNoDuplicate:
-        "I have read and agree to comply with the Single-Account Regulation and the 30-post limit under the free Standard tier (Required).",
+        "I have read and agree to comply with the Single-Account Regulation and the 15-post limit under the free Standard tier (Required).",
       submitBtn: "Complete Employer Registration",
       submittingBtn: "Creating Employer Account...",
       haveAccountText: "Already have an Employer account?",

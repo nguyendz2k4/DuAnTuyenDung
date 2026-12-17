@@ -126,6 +126,7 @@ const AppSidebar: React.FC = () => {
         subItems: [
           { name: "Kiểm soát bài tuyển dụng", path: "/admin/job-posts", new: true },
           { name: "Quản lý 4 gói dịch vụ", path: "/admin/packages", pro: true },
+          { name: "Quản lý giao dịch", path: "/admin/transactions" },
         ],
       },
       {

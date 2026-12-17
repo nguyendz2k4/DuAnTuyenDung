@@ -1,4 +1,6 @@
+using DoAnTotNghiep.Features.users.Packages.Payments;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using System.Security.Claims;
 using AutoMapper;
 using DoAnTotNghiep.Common;
@@ -167,7 +169,7 @@ public class JobPostingTests
         var packages = await db.ServicePackages.OrderBy(p => p.Price).ToListAsync();
         Assert.Equal(4, packages.Count);
         Assert.Equal(new[] { "Standard", "Plus", "Pro", "Ultra" }, packages.Select(p => p.Name).ToArray());
-        Assert.Equal(new float?[] { 0f, 500000f, 1125000f, 2250000f }, packages.Select(p => p.Price).ToArray());
+        Assert.Equal(new float?[] { 0f, 10000f, 12000f, 14000f }, packages.Select(p => p.Price).ToArray());
 
         // Admin không được đăng ký mua gói của Nhà tuyển dụng
         var adminBuyAttempt = await pkgController.Register(new RegisterPackageDTO { PackageId = packages[1].PackageId });
@@ -183,13 +185,14 @@ public class JobPostingTests
     }
 
     [Fact]
-    public async Task StandardFreeTierLimitsEmployerTo30JobPostsAndSeedsFourPackages()
+    public async Task StandardAllowsPost15AndRejects16PerEmployer()
     {
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options);
         db.Employers.Add(new Employer { EmployerId = 10, UserId = 99, CompanyName = "Công ty Standard" });
         db.JobCategories.Add(new JobCategory { CategoryId = 1, Name = "IT" });
-        for (int i = 1; i <= 30; i++)
+        db.JobPosts.Add(new JobPost { JobId = 100, EmployerId = 20, Title = "Khác" });
+        for (int i = 1; i <= 14; i++)
         {
             db.JobPosts.Add(new JobPost { JobId = i, EmployerId = 10, Title = $"Job {i}" });
         }
@@ -208,12 +211,61 @@ public class JobPostingTests
 
         var request = Request();
         request.RelatedCategoryIds = new();
+        Assert.IsType<OkObjectResult>((await controller.JobPosts(request)).Result);
         var blockedResult = await controller.JobPosts(request);
         Assert.IsType<BadRequestObjectResult>(blockedResult.Result);
 
-        var pkgController = new PackagesController(db);
-        var pkgResult = Assert.IsType<OkObjectResult>(await pkgController.GetPackages());
+        Assert.Equal(15, await db.JobPosts.CountAsync(j => j.EmployerId == 10));
+        var profile = JsonSerializer.SerializeToElement(await new EmployerService(db).GetProfileAsync(99));
+        Assert.Equal(15, profile.GetProperty("maxJobPosts").GetInt32());
+        Assert.Equal(0, profile.GetProperty("remainingJobPosts").GetInt32());
+        var subscription = await new PackageService(db).GetMySubscriptionAsync(99);
+        var current = JsonSerializer.SerializeToElement(subscription.Data).GetProperty("data").GetProperty("currentPackage");
+        Assert.Equal(15, current.GetProperty("maxJobPosts").GetInt32());
+        Assert.Equal(0, current.GetProperty("remainingJobPosts").GetInt32());
         Assert.Equal(4, await db.ServicePackages.CountAsync());
+    }
+
+    [Fact]
+    public async Task OnlyActivePaidPackageAllowsPostingAbove15()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options);
+        db.Employers.Add(new Employer { EmployerId = 10, UserId = 99 });
+        db.JobCategories.AddRange(new JobCategory { CategoryId = 1, Name = "IT" }, new JobCategory { CategoryId = 2, Name = "Web" });
+        db.JobPosts.AddRange(Enumerable.Range(1, 19).Select(i => new JobPost { EmployerId = 10, Title = $"Job {i}" }));
+        db.ServicePackages.Add(new ServicePackage { PackageId = 1, Name = "Plus", Price = 10000, DurationDays = 14 });
+        var tx = new Transaction { UserId = 99, PackageId = 1, Amount = 10000, CreatedAt = DateTime.Now, Status = "pending" };
+        db.Transactions.Add(tx);
+        await db.SaveChangesAsync();
+        var service = new JobPostService(Mapper(), db);
+        Assert.Equal(JobPostResultStatus.BadRequest, (await service.CreateJobPostAsync(Request(), 99)).Status);
+        tx.Status = "completed";
+        await db.SaveChangesAsync();
+        Assert.True((await service.CreateJobPostAsync(Request(), 99)).Success);
+        tx.CreatedAt = DateTime.Now.AddDays(-15);
+        await db.SaveChangesAsync();
+        Assert.Contains("15 tin", (await service.CreateJobPostAsync(Request(), 99)).Message);
+        Assert.Equal(20, await db.JobPosts.CountAsync());
+    }
+
+    [Fact]
+    public async Task ExistingStandardCatalogKeepsOtherFeaturesAndDisplayDuration()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        db.ServicePackages.Add(new ServicePackage
+        {
+            Name = "Standard", Price = 0, Description = "Tối đa 30 bài đăng, 30 ngày/tin",
+            Features = """{"postLimit":30,"displayDays":30,"custom":true}"""
+        });
+        await db.SaveChangesAsync();
+        await ServicePackageDefaults.EnsureStandardPackagesAsync(db);
+        var standard = await db.ServicePackages.AsNoTracking().SingleAsync(p => p.Name == "Standard");
+        Assert.Equal("Tối đa 15 bài đăng, 30 ngày/tin", standard.Description);
+        var features = JsonSerializer.Deserialize<JsonElement>(standard.Features!);
+        Assert.Equal(15, features.GetProperty("postLimit").GetInt32());
+        Assert.Equal(30, features.GetProperty("displayDays").GetInt32());
+        Assert.True(features.GetProperty("custom").GetBoolean());
     }
 
     [Fact]
@@ -382,7 +434,10 @@ public class JobPostingTests
         var plusPkg = await db.ServicePackages.SingleAsync(p => p.Name == "Plus");
         var proPkg = await db.ServicePackages.SingleAsync(p => p.Name == "Pro");
 
-        var pkgController = new PackagesController(db)
+        var connection = new SePayConnection();
+        var account = new ReceivingAccount(Guid.NewGuid(), "12345", "Test");
+        connection.Verified(account);
+        var pkgController = new PackagesController(db, new PackageService(db, connection))
         {
             ControllerContext = new ControllerContext
             {
@@ -397,25 +452,27 @@ public class JobPostingTests
             }
         };
 
-        // 1. Nhà tuyển dụng đăng ký gói trả phí Plus (giả lập thanh toán) -> kích hoạt ngay lập tức ("completed") không cần chờ Admin duyệt
         Assert.IsType<OkObjectResult>(await pkgController.Register(new RegisterPackageDTO
         {
-            PackageId = plusPkg.PackageId,
-            PaymentMethod = "momo"
+            PackageId = plusPkg.PackageId, PaymentMethod = "sepay"
         }));
-
         var plusTx = await db.Transactions.SingleAsync(t => t.UserId == 1 && t.PackageId == plusPkg.PackageId);
+        Assert.Equal("pending", plusTx.Status);
+        Assert.Empty(db.EmployerPackages);
+        await PackagePayments.RecordAsync(db, account, new IncomingCredit(Guid.NewGuid(), account.Id, account.Number,
+            10000, $"SEVQR {plusTx.OrderCode}", DateTime.Now));
         Assert.Equal("completed", plusTx.Status);
         var activePlusEmpPkg = await db.EmployerPackages.SingleAsync(ep => ep.EmployerId == 1 && ep.PackageId == plusPkg.PackageId);
         Assert.Equal("active", activePlusEmpPkg.Status);
 
-        // 2. Nhà tuyển dụng đổi sang gói Pro -> gói Plus cũ tự động chuyển sang cancelled và gói Pro được kích hoạt ngay ("completed")
         Assert.IsType<OkObjectResult>(await pkgController.Register(new RegisterPackageDTO
         {
-            PackageId = proPkg.PackageId,
-            PaymentMethod = "bank"
+            PackageId = proPkg.PackageId, PaymentMethod = "sepay"
         }));
-
+        Assert.Equal("active", activePlusEmpPkg.Status);
+        var pendingPro = await db.Transactions.SingleAsync(t => t.PackageId == proPkg.PackageId);
+        await PackagePayments.RecordAsync(db, account, new IncomingCredit(Guid.NewGuid(), account.Id, account.Number,
+            12000, $"SEVQR {pendingPro.OrderCode}", DateTime.Now));
         await db.Entry(plusTx).ReloadAsync();
         await db.Entry(activePlusEmpPkg).ReloadAsync();
         Assert.Equal("completed", plusTx.Status);

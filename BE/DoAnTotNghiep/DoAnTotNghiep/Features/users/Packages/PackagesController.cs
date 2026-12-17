@@ -107,7 +107,14 @@ public class PackagesController : ControllerBase
         return MapResult(result);
     }
 
-    [HttpPost("register"), Authorize]
+    [HttpGet("orders/{id:int}"), Authorize(Roles = "Employer")]
+    public async Task<IActionResult> GetOrder(int id)
+    {
+        var userId = await ResolveDomainUserIdAsync();
+        return userId == null ? Unauthorized() : MapResult(await _packageService.GetOrderAsync(id, userId.Value));
+    }
+
+    [HttpPost("register"), Authorize(Roles = "Employer")]
     public async Task<IActionResult> Register(RegisterPackageDTO model)
     {
         bool isAdmin = User.IsInRole("Admin");

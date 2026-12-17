@@ -48,6 +48,8 @@ public partial class AppDbContext : IdentityDbContext<ApplicationUser>
     public virtual DbSet<ServicePackage> ServicePackages { get; set; }
     public virtual DbSet<SupportSession> SupportSessions { get; set; }
     public virtual DbSet<SupportMessage> SupportMessages { get; set; }
+    public DbSet<PaymentReceipt> PaymentReceipts => Set<PaymentReceipt>();
+    public DbSet<PaymentSync> PaymentSyncs => Set<PaymentSync>();
     public virtual DbSet<Transaction> Transactions { get; set; }
     public virtual DbSet<UserProfile> UserProfiles { get; set; }
 
@@ -302,9 +304,17 @@ public partial class AppDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(e => e.Price).HasDefaultValueSql("(NULL)");
         });
 
+        modelBuilder.Entity<PaymentReceipt>(entity =>
+        {
+            entity.HasOne(r => r.Order).WithMany().HasForeignKey(r => r.TransactionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(r => r.TransactionId).IsUnique().HasFilter("[Applied] = 1");
+        });
+
         modelBuilder.Entity<Transaction>(entity =>
         {
             entity.HasKey(e => e.TransactionId).HasName("PK_transactions_transaction_id");
+            entity.HasIndex(e => e.OrderCode).IsUnique().HasFilter("[order_code] IS NOT NULL");
+            entity.HasIndex(e => e.UserId).IsUnique().HasFilter("[order_code] IS NOT NULL AND [status] = N'pending'");
             entity.Property(e => e.Amount).HasDefaultValueSql("(NULL)");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(NULL)");
             entity.Property(e => e.PackageId).HasDefaultValueSql("(NULL)");

@@ -1,4 +1,5 @@
 using DoAnTotNghiep.Common;
+using DoAnTotNghiep.Features.users.Packages.Payments;
 using DoAnTotNghiep.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,8 +9,11 @@ public class PackageService : IPackageService
 {
     private readonly AppDbContext _context;
 
-    public PackageService(AppDbContext context)
+    private readonly SePayConnection _connection;
+
+    public PackageService(AppDbContext context, SePayConnection? connection = null)
     {
+        _connection = connection ?? new SePayConnection();
         _context = context;
     }
 
@@ -66,15 +70,17 @@ public class PackageService : IPackageService
         if (duration <= 0)
             return ServiceResult<object>.BadRequest("Thời hạn hiệu lực của gói phải lớn hơn 0 ngày.");
 
-        if (model.Price < 0)
-            return ServiceResult<object>.BadRequest("Giá gói dịch vụ không được âm.");
+        if (model.Price is < 0 or > 99999999 || model.Price % 1 != 0)
+            return ServiceResult<object>.BadRequest("Giá gói phải là số nguyên từ 0 đến 99.999.999 đồng.");
+        if (string.Equals(name, "Standard", StringComparison.OrdinalIgnoreCase) && model.Price != 0)
+            return ServiceResult<object>.BadRequest("Gói Standard luôn miễn phí.");
 
         var exists = await _context.ServicePackages.AnyAsync(p => p.Name != null && p.Name.ToLower() == name.ToLower());
         if (exists)
             return ServiceResult<object>.BadRequest($"Gói dịch vụ '{name}' đã tồn tại. Vui lòng chọn chỉnh sửa gói hiện có.");
 
         string defaultFeatures = string.IsNullOrWhiteSpace(model.Features)
-            ? $"{{\"code\":\"{name.ToLowerInvariant()}\",\"postLimit\":{(model.Price == 0 ? 30 : 9999)},\"displayDays\":30,\"serviceValidity\":\"{(model.Price == 0 ? "--" : $"{duration} ngày")}\",\"credits\":\"--\",\"featuredBox\":\"--\",\"topBadge\":\"--\",\"topMatchingRecommend\":\"--\",\"topCvRecommend\":\"--\",\"topRelatedJobs\":\"--\",\"topSearchResults\":\"--\",\"reTopGold\":\"--\",\"reTopNormal\":\"--\",\"jobAlert\":false,\"aiCv\":false,\"topAddons\":false,\"advancedTitle\":false,\"addonVisual\":false,\"warranty\":\"--\",\"peaceOfMindPackage\":false,\"priority\":{(model.Price == 0 ? 10 : 100)}}}"
+            ? $"{{\"code\":\"{name.ToLowerInvariant()}\",\"postLimit\":{(model.Price == 0 ? ServicePackageDefaults.StandardFreePostLimit : 9999)},\"displayDays\":30,\"serviceValidity\":\"{(model.Price == 0 ? "--" : $"{duration} ngày")}\",\"credits\":\"--\",\"featuredBox\":\"--\",\"topBadge\":\"--\",\"topMatchingRecommend\":\"--\",\"topCvRecommend\":\"--\",\"topRelatedJobs\":\"--\",\"topSearchResults\":\"--\",\"reTopGold\":\"--\",\"reTopNormal\":\"--\",\"jobAlert\":false,\"aiCv\":false,\"topAddons\":false,\"advancedTitle\":false,\"addonVisual\":false,\"warranty\":\"--\",\"peaceOfMindPackage\":false,\"priority\":{(model.Price == 0 ? 10 : 100)}}}"
             : model.Features.Trim();
 
         var pkg = new ServicePackage
@@ -86,6 +92,7 @@ public class PackageService : IPackageService
             Features = defaultFeatures
         };
 
+        ServicePackageDefaults.ApplyStandardPostLimit(pkg);
         _context.ServicePackages.Add(pkg);
         await _context.SaveChangesAsync();
 
@@ -122,8 +129,10 @@ public class PackageService : IPackageService
         if (duration <= 0)
             return ServiceResult<object>.BadRequest("Thời hạn hiệu lực của gói phải lớn hơn 0 ngày.");
 
-        if (model.Price < 0)
-            return ServiceResult<object>.BadRequest("Giá gói dịch vụ không được âm.");
+        if (model.Price is < 0 or > 99999999 || model.Price % 1 != 0)
+            return ServiceResult<object>.BadRequest("Giá gói phải là số nguyên từ 0 đến 99.999.999 đồng.");
+        if (string.Equals(name, "Standard", StringComparison.OrdinalIgnoreCase) && model.Price != 0)
+            return ServiceResult<object>.BadRequest("Gói Standard luôn miễn phí.");
 
         var duplicate = await _context.ServicePackages.AnyAsync(p => p.PackageId != id && p.Name != null && p.Name.ToLower() == name.ToLower());
         if (duplicate)
@@ -137,6 +146,7 @@ public class PackageService : IPackageService
         {
             pkg.Features = model.Features.Trim();
         }
+        ServicePackageDefaults.ApplyStandardPostLimit(pkg);
 
         await _context.SaveChangesAsync();
 
@@ -201,7 +211,7 @@ public class PackageService : IPackageService
         return ServiceResult<object>.Ok(new
         {
             success = true,
-            message = "Đã chuẩn hóa bảng giá 4 gói (Standard, Plus, Pro, Ultra) và giới hạn 30 bài đăng thành công!",
+            message = $"Đã chuẩn hóa bảng giá 4 gói (Standard, Plus, Pro, Ultra). Gói Standard giới hạn {ServicePackageDefaults.StandardFreePostLimit} bài đăng.",
             data
         });
     }
@@ -226,7 +236,7 @@ public class PackageService : IPackageService
                 t.Amount > 0 &&
                 t.ServicePackage != null &&
                 t.CreatedAt.HasValue &&
-                t.CreatedAt.Value.AddDays(t.ServicePackage.DurationDays ?? 0) >= now)
+                (t.ActivatedAt ?? t.CreatedAt).Value.AddDays(t.ServicePackage.DurationDays ?? 0) >= now)
             .OrderByDescending(t => t.Amount)
             .ThenByDescending(t => t.CreatedAt)
             .FirstOrDefaultAsync();
@@ -249,6 +259,8 @@ public class PackageService : IPackageService
             .Select(t => new
             {
                 transactionId = t.TransactionId,
+                orderCode = t.OrderCode,
+                expiresAt = t.ExpiresAt,
                 packageId = t.PackageId ?? 0,
                 packageName = t.ServicePackage != null ? t.ServicePackage.Name : "Gói dịch vụ",
                 amount = t.Amount,
@@ -261,11 +273,13 @@ public class PackageService : IPackageService
         var recentHistory = await _context.Transactions.AsNoTracking()
             .Include(t => t.ServicePackage)
             .Where(t => t.UserId == userId && t.ServicePackage != null)
-            .OrderByDescending(t => t.CreatedAt)
+            .OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.TransactionId)
             .Take(10)
             .Select(t => new
             {
                 transactionId = t.TransactionId,
+                orderCode = t.OrderCode,
+                expiresAt = t.ExpiresAt,
                 packageId = t.PackageId ?? 0,
                 packageName = t.ServicePackage != null ? t.ServicePackage.Name : "Gói dịch vụ",
                 amount = t.Amount,
@@ -290,9 +304,9 @@ public class PackageService : IPackageService
             ?? activeEmployerPkg?.Package?.DurationDays
             ?? standardPkg?.DurationDays
             ?? 30;
-        DateTime? startDate = activePaidTx?.CreatedAt ?? activeEmployerPkg?.ep.StartDate;
+        DateTime? startDate = activePaidTx?.ActivatedAt ?? activePaidTx?.CreatedAt ?? activeEmployerPkg?.ep.StartDate;
         DateTime? endDate = activePaidTx != null && activePaidTx.CreatedAt.HasValue
-            ? activePaidTx.CreatedAt.Value.AddDays(activePaidTx.ServicePackage?.DurationDays ?? 14)
+            ? (activePaidTx.ActivatedAt ?? activePaidTx.CreatedAt).Value.AddDays(activePaidTx.ServicePackage?.DurationDays ?? 14)
             : activeEmployerPkg?.ep.EndDate;
         int remainingDays = endDate.HasValue
             ? Math.Max(0, (int)Math.Ceiling((endDate.Value - now).TotalDays))
@@ -331,6 +345,7 @@ public class PackageService : IPackageService
 
     public async Task<ServiceResult<object>> CancelPendingSubscriptionAsync(int transactionId, int userId)
     {
+        await using var change = await PackagePayments.BeginAsync(_context);
         var tx = await _context.Transactions
             .Include(t => t.ServicePackage)
             .FirstOrDefaultAsync(t => t.TransactionId == transactionId && t.UserId == userId);
@@ -344,6 +359,7 @@ public class PackageService : IPackageService
         var pkgName = tx.ServicePackage?.Name ?? "dịch vụ";
         tx.Status = "cancelled";
         await _context.SaveChangesAsync();
+        await change.CommitAsync();
 
         return ServiceResult<object>.Ok(new
         {
@@ -354,7 +370,7 @@ public class PackageService : IPackageService
 
     public async Task<ServiceResult<object>> CancelActiveSubscriptionAsync(int userId)
     {
-        await using var change = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var change = await PackagePayments.BeginAsync(_context);
         var now = DateTime.Now;
         var employer = await _context.Employers.FirstOrDefaultAsync(e => e.UserId == userId);
 
@@ -366,7 +382,7 @@ public class PackageService : IPackageService
                 t.Amount > 0 &&
                 t.ServicePackage != null &&
                 t.CreatedAt.HasValue &&
-                t.CreatedAt.Value.AddDays(t.ServicePackage.DurationDays ?? 0) >= now)
+                (t.ActivatedAt ?? t.CreatedAt).Value.AddDays(t.ServicePackage.DurationDays ?? 0) >= now)
             .ToListAsync();
 
         var activeEmployerPkgs = employer != null
@@ -428,113 +444,79 @@ public class PackageService : IPackageService
         return ServiceResult<object>.Ok(new
         {
             success = true,
-            message = $"Đã hủy gói {cancelledPkgName} và chuyển tài khoản về gói Standard (Miễn phí - tối đa 30 bài đăng, hiển thị 30 ngày/tin)."
+            message = $"Đã hủy gói {cancelledPkgName} và chuyển tài khoản về gói Standard (Miễn phí - tối đa {ServicePackageDefaults.StandardFreePostLimit} bài đăng, hiển thị 30 ngày/tin)."
         });
+    }
+
+    public async Task<ServiceResult<object>> GetOrderAsync(int id, int userId)
+    {
+        var order = await _context.Transactions.AsNoTracking().Include(t => t.ServicePackage)
+            .SingleOrDefaultAsync(t => t.TransactionId == id && t.UserId == userId && t.OrderCode != null);
+        return order == null ? ServiceResult<object>.NotFound("Không tìm thấy đơn.")
+            : ServiceResult<object>.Ok(PackagePayments.Describe(order, _connection.Current));
     }
 
     public async Task<ServiceResult<object>> RegisterAsync(RegisterPackageDTO model, int? userId, bool isAdmin)
     {
-        if (isAdmin)
-            return ServiceResult<object>.Forbidden("Tài khoản Admin không đăng ký mua gói dịch vụ tuyển dụng.");
+        if (isAdmin) return ServiceResult<object>.Forbidden("Chỉ nhà tuyển dụng có thể mua gói.");
+        if (!userId.HasValue) return ServiceResult<object>.Unauthorized("Vui lòng đăng nhập.");
+        var uid = userId.Value;
+        await using var change = await PackagePayments.BeginAsync(_context);
+        var employer = await _context.Employers.SingleOrDefaultAsync(e => e.UserId == uid);
+        if (employer == null) return ServiceResult<object>.Forbidden("Chỉ nhà tuyển dụng có thể mua gói.");
 
-        if (!userId.HasValue)
-            return ServiceResult<object>.Unauthorized("Vui lòng đăng nhập.");
-
-        int uid = userId.Value;
-        int packageId = model.LegacyPackageId ?? model.PackageId;
-        string? method = model.LegacyPaymentMethod ?? model.PaymentMethod;
+        var packageId = model.LegacyPackageId ?? model.PackageId;
         var package = await _context.ServicePackages.FindAsync(packageId);
-        if (package == null)
-            return ServiceResult<object>.NotFound("Gói dịch vụ không tồn tại.");
+        if (package == null) return ServiceResult<object>.NotFound("Gói dịch vụ không tồn tại.");
+        if (package.Price is null or < 0 or > 99999999 || package.Price % 1 != 0 || package.DurationDays is not > 0)
+            return ServiceResult<object>.BadRequest("Giá hoặc thời hạn gói không hợp lệ.");
+        var free = package.Price == 0;
+        var method = model.LegacyPaymentMethod ?? model.PaymentMethod;
+        if (!free && method != "sepay")
+            return ServiceResult<object>.BadRequest("Vui lòng thanh toán bằng VietQR qua SePay.");
 
-        if (package.Price == null || package.Price < 0 || package.DurationDays <= 0 || package.DurationDays == null)
-            return ServiceResult<object>.BadRequest("Gói dịch vụ chưa được cấu hình đầy đủ.");
-
-        bool isFree = package.Price == 0;
-        if (!isFree && !new[] { "momo", "bank", "banking", "bank_transfer", "vnpay", "credit_card", "card", "atm" }.Contains(method))
-            return ServiceResult<object>.BadRequest("Phương thức thanh toán không hợp lệ.");
-
-        await using var dbTransaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var now = DateTime.Now;
-
-        var oldTransactions = await _context.Transactions
-            .Where(t => t.UserId == uid && (t.Status == "pending" || (t.Status == "completed" && !t.SubscriptionEnded && t.PackageId != packageId)))
-            .ToListAsync();
-        foreach (var oldTx in oldTransactions)
+        var now = PackagePayments.Now();
+        var pending = await _context.Transactions.Include(t => t.ServicePackage)
+            .Where(t => t.UserId == uid && t.Status == "pending").ToListAsync();
+        var bank = _connection.Current;
+        if (!free)
         {
-            if (oldTx.Status == "completed") oldTx.SubscriptionEnded = true;
-            else oldTx.Status = "cancelled";
-        }
-        if (oldTransactions.Count > 0)
-        {
-            await _context.SaveChangesAsync();
-        }
-
-        string targetStatus = "completed";
-        var transaction = await _context.Transactions.FirstOrDefaultAsync(t =>
-            t.UserId == uid &&
-            t.PackageId == packageId &&
-            t.Status == targetStatus && !t.SubscriptionEnded &&
-            t.CreatedAt.HasValue &&
-            t.CreatedAt.Value.AddDays(package.DurationDays.Value) >= now);
-
-        if (transaction == null)
-        {
-            transaction = new Transaction
+            if (bank == null) return ServiceResult<object>.BadRequest(
+                "Chưa kết nối được SePay với VietinBank. Vui lòng liên hệ quản trị viên.");
+            var open = pending.FirstOrDefault(t => t.OrderCode != null);
+            if (open != null)
             {
-                UserId = uid,
-                PackageId = packageId,
-                Amount = (decimal)package.Price.Value,
-                Status = targetStatus,
-                CreatedAt = now
-            };
-            _context.Transactions.Add(transaction);
-            await _context.SaveChangesAsync();
-        }
-
-        var employer = await _context.Employers.FirstOrDefaultAsync(e => e.UserId == uid);
-        if (employer != null)
-        {
-            var oldActiveEmployerPkgs = await _context.EmployerPackages
-                .Where(ep => ep.EmployerId == employer.EmployerId && ep.Status == "active" && ep.PackageId != packageId)
-                .ToListAsync();
-            foreach (var oldEp in oldActiveEmployerPkgs)
-            {
-                oldEp.Status = "cancelled";
-                oldEp.EndDate = now;
+                if (open.ExpiresAt <= now || open.SePayAccountId != bank.Id)
+                    return ServiceResult<object>.BadRequest("Đơn trước đang được đối soát. Vui lòng chờ và kiểm tra lại.");
+                if (open.PackageId != packageId)
+                    return ServiceResult<object>.BadRequest("Vui lòng hoàn tất hoặc hủy đơn đang chờ trước khi chọn gói khác.");
+                return ServiceResult<object>.Ok(PackagePayments.Describe(open, bank));
             }
-
-            var existingActivePkg = await _context.EmployerPackages.FirstOrDefaultAsync(ep =>
-                ep.EmployerId == employer.EmployerId &&
-                ep.PackageId == packageId &&
-                ep.Status == "active" &&
-                ep.EndDate >= now);
-
-            if (existingActivePkg == null)
-            {
-                _context.EmployerPackages.Add(new EmployerPackage
-                {
-                    EmployerId = employer.EmployerId,
-                    PackageId = packageId,
-                    StartDate = now,
-                    EndDate = now.AddDays(package.DurationDays.Value),
-                    Status = "active",
-                    CreatedAt = now
-                });
-            }
-
-            await _context.SaveChangesAsync();
+            if (await _context.EmployerPackages.AnyAsync(ep => ep.EmployerId == employer.EmployerId &&
+                ep.PackageId == packageId && ep.Status == "active" && ep.EndDate >= now))
+                return ServiceResult<object>.BadRequest("Gói này đang có hiệu lực.");
         }
 
-        await dbTransaction.CommitAsync();
-        return ServiceResult<object>.Ok(new
+        foreach (var previous in pending) previous.Status = "cancelled";
+        await _context.SaveChangesAsync();
+        var order = new Transaction
         {
-            success = true,
-            transaction_id = transaction.TransactionId,
-            status = transaction.Status,
-            message = isFree
-                ? "Đã kích hoạt gói Standard (Miễn phí - tối đa 30 bài đăng, hiển thị 30 ngày/tin) thành công!"
-                : $"Thanh toán thành công! Đã kích hoạt tự động gói {package.Name} (hiệu lực {package.DurationDays} ngày) cho tài khoản của bạn."
-        });
+            UserId = uid, PackageId = packageId, ServicePackage = package, CreatedAt = now,
+            Amount = (decimal)package.Price.Value, Status = "pending",
+            OrderCode = free ? null : "TD" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)),
+            SePayAccountId = free ? null : bank!.Id,
+            ExpiresAt = free ? null : now.AddMinutes(15)
+        };
+        _context.Transactions.Add(order);
+        await _context.SaveChangesAsync();
+        if (free)
+        {
+            if (!await PackagePayments.ActivateAsync(_context, order, now))
+                return ServiceResult<object>.BadRequest("Không thể kích hoạt gói miễn phí.");
+            await _context.SaveChangesAsync();
+        }
+        await change.CommitAsync();
+        if (!free) _connection.NotifyOrder();
+        return ServiceResult<object>.Ok(PackagePayments.Describe(order, bank));
     }
 }

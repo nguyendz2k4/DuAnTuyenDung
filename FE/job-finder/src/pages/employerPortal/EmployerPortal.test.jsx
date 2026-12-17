@@ -1,3 +1,4 @@
+import jobService from "../../services/jobService";
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -7,6 +8,13 @@ import RouterCustom from "../../router";
 import Header from "../users/theme/header";
 import authService from "../../services/authService";
 import { clearOpenAdminDataCache } from "../../services/openAdminDataService";
+
+jest.mock("../../services/jobService", () => ({
+  __esModule: true,
+  default: { getPackages: jest.fn() },
+}));
+
+beforeEach(() => { jobService.getPackages.mockResolvedValue(null); });
 
 jest.mock("../../services/authService", () => ({
   __esModule: true,
@@ -154,14 +162,20 @@ describe("Employer Portal (Cổng Nhà Tuyển Dụng) Redesign", () => {
     ).toBeInTheDocument();
   });
 
-  test("4. Pricing tab (/nha-tuyen-dung/bao-gia) displays Standard (Miễn phí - 30 bài đăng), Plus (500.000đ), Pro (1.125.000đ), Ultra (2.250.000đ) and comparison table", () => {
+  test("Prices reflect subsequent catalog edits", async () => {
+    jobService.getPackages.mockResolvedValueOnce({ data: [{ name: "Plus", price: 11000 }] });
+    renderAtRoute("/nha-tuyen-dung/bao-gia");
+    await waitFor(() => expect(screen.getByTestId("pricing-card-plus")).toHaveTextContent("11.000đ"));
+  });
+
+  test("4. Pricing tab (/nha-tuyen-dung/bao-gia) displays Standard (Miễn phí - 15 bài đăng), Plus (10.000đ), Pro (12.000đ), Ultra (14.000đ) and comparison table", () => {
     renderAtRoute("/nha-tuyen-dung/bao-gia");
 
     expect(screen.getByTestId("pricing-card-standard")).toHaveTextContent("Miễn phí");
-    expect(screen.getByTestId("pricing-card-standard")).toHaveTextContent("Giới hạn 30 bài đăng");
-    expect(screen.getByTestId("pricing-card-plus")).toHaveTextContent("500.000đ");
-    expect(screen.getByTestId("pricing-card-pro")).toHaveTextContent("1.125.000đ");
-    expect(screen.getByTestId("pricing-card-ultra")).toHaveTextContent("2.250.000đ");
+    expect(screen.getByTestId("pricing-card-standard")).toHaveTextContent("Giới hạn 15 bài đăng");
+    expect(screen.getByTestId("pricing-card-plus")).toHaveTextContent("10.000đ");
+    expect(screen.getByTestId("pricing-card-pro")).toHaveTextContent("12.000đ");
+    expect(screen.getByTestId("pricing-card-ultra")).toHaveTextContent("14.000đ");
 
     expect(screen.getByText(/Vị trí hiển thị ưu tiên\/ Top Impression/i)).toBeInTheDocument();
     expect(screen.getByText(/Đẩy top tự động hàng tuần\/ Re-Top/i)).toBeInTheDocument();

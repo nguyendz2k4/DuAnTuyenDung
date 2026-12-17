@@ -86,9 +86,9 @@ public class EmployerService : IEmployerService
                 isProfileCompleted = false,
                 postCount = 0,
                 applicationCount = 0,
-                freePostLimit = 30,
-                maxJobPosts = 30,
-                remainingJobPosts = 30,
+                freePostLimit = ServicePackageDefaults.StandardFreePostLimit,
+                maxJobPosts = ServicePackageDefaults.StandardFreePostLimit,
+                remainingJobPosts = ServicePackageDefaults.StandardFreePostLimit,
                 currentPackageName = "Standard",
                 currentPackage = new
                 {
@@ -101,9 +101,9 @@ public class EmployerService : IEmployerService
                     remainingDays = 30,
                     status = "active",
                     isPaid = false,
-                    maxJobPosts = 30,
+                    maxJobPosts = ServicePackageDefaults.StandardFreePostLimit,
                     usedJobPosts = 0,
-                    remainingJobPosts = 30,
+                    remainingJobPosts = ServicePackageDefaults.StandardFreePostLimit,
                     transactionId = (int?)null
                 },
                 pendingPackage = (object?)null
@@ -118,7 +118,7 @@ public class EmployerService : IEmployerService
         var now = DateTime.Now;
         var activePaidTx = await _context.Transactions.AsNoTracking()
             .Include(t => t.ServicePackage)
-            .Where(t => t.UserId == e.UserId && t.Status == "completed" && !t.SubscriptionEnded && t.Amount > 0 && t.ServicePackage != null && t.CreatedAt.HasValue && t.CreatedAt.Value.AddDays(t.ServicePackage.DurationDays ?? 0) >= now)
+            .Where(t => t.UserId == e.UserId && t.Status == "completed" && !t.SubscriptionEnded && t.Amount > 0 && t.ServicePackage != null && t.CreatedAt.HasValue && (t.ActivatedAt ?? t.CreatedAt).Value.AddDays(t.ServicePackage.DurationDays ?? 0) >= now)
             .OrderByDescending(t => t.Amount)
             .ThenByDescending(t => t.CreatedAt)
             .FirstOrDefaultAsync();
@@ -147,15 +147,15 @@ public class EmployerService : IEmployerService
         int durationDays = activePaidTx?.ServicePackage?.DurationDays
             ?? activeEmployerPkg?.Package?.DurationDays
             ?? 30;
-        DateTime? startDate = activePaidTx?.CreatedAt ?? activeEmployerPkg?.ep.StartDate;
+        DateTime? startDate = activePaidTx?.ActivatedAt ?? activePaidTx?.CreatedAt ?? activeEmployerPkg?.ep.StartDate;
         DateTime? endDate = activePaidTx != null && activePaidTx.CreatedAt.HasValue
-            ? activePaidTx.CreatedAt.Value.AddDays(activePaidTx.ServicePackage?.DurationDays ?? 14)
+            ? (activePaidTx.ActivatedAt ?? activePaidTx.CreatedAt).Value.AddDays(activePaidTx.ServicePackage?.DurationDays ?? 14)
             : activeEmployerPkg?.ep.EndDate;
         int remainingDays = endDate.HasValue
             ? Math.Max(0, (int)Math.Ceiling((endDate.Value - now).TotalDays))
             : 30;
         bool isPaidPackage = activePaidTx != null || (activeEmployerPkg?.Package?.Price ?? 0) > 0;
-        int maxJobPosts = isPaidPackage ? 9999 : 30;
+        int maxJobPosts = isPaidPackage ? 9999 : ServicePackageDefaults.StandardFreePostLimit;
         int remainingJobPosts = Math.Max(0, maxJobPosts - postCount);
 
         return new
@@ -184,7 +184,7 @@ public class EmployerService : IEmployerService
             isProfileCompleted = e.IsProfileCompleted,
             postCount,
             applicationCount,
-            freePostLimit = 30,
+            freePostLimit = ServicePackageDefaults.StandardFreePostLimit,
             maxJobPosts,
             remainingJobPosts,
             currentPackageName,

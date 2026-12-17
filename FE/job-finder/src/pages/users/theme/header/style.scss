@@ -699,3 +699,29 @@
 }
 .header-container .mobile-menu-btn { min-width: 48px; min-height: 48px; align-items: center; justify-content: center; }
 @media (min-width: 993px) { .header-container .header-top { gap: 20px; } }
+
+@media (max-width: 600px) {
+  .header-container {
+    .header-top { padding: 7px 12px; min-height: 56px; }
+    .header-left { flex: none; }
+    .header-icons {
+      gap: 6px;
+      .icon-btn, .divider-vertical { display: none; }
+      .login-link { font-size: 13px; padding: 8px 11px; white-space: nowrap; }
+      .user-account .user-dropdown { right: -54px; max-width: calc(100vw - 24px); }
+    }
+    .mobile-menu-btn { margin-left: 0; min-width: 40px; min-height: 40px; }
+    .header-search {
+      gap: 4px;
+      flex-wrap: nowrap;
+      margin-bottom: 10px;
+      border-radius: 30px;
+      .category-dropdown-wrapper { flex: none; }
+      .category-dropdown-wrapper .category-btn { padding: 8px; }
+      .category-btn span { display: none; }
+      .search-input { padding: 8px 5px; font-size: 13px; }
+      .search-btn { padding: 10px; }
+      .search-btn span { display: none; }
+    }
+  }
+}

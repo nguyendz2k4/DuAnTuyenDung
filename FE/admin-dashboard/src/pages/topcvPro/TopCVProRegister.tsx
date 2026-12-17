@@ -1,7 +1,8 @@
+import SePayCheckout, { PaymentHistory } from "../../../../job-finder/src/payments/SePayCheckout";
 import React, { useState, useEffect, useCallback } from "react";
 import { FaCrown, FaCheck, FaTimes, FaCheckCircle, FaExchangeAlt } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
-import packageService from "../../services/packageService";
+import packageService, { STANDARD_POST_LIMIT } from "../../services/packageService";
 import type {
   CurrentSubscriptionInfo,
   MySubscriptionData,
@@ -44,22 +45,27 @@ const parseFeatures = (raw?: string): ParsedFeatures => {
   return {};
 };
 
-const COMPARISON_ROWS = [
+const comparisonRows = (packages: PackageItem[]) => {
+  const priceFor = (name: string) => {
+    const match = packages.find(pkg => pkg.name.trim().toLowerCase() === name);
+    return match ? Number(match.price).toLocaleString("vi-VN") + "đ" : "—";
+  };
+  return [
   {
     group: "I. QUYỀN LỢI CƠ BẢN & HIỂN THỊ",
     items: [
       {
         label: "Mức giá niêm yết",
         standard: "Miễn phí (0đ)",
-        plus: "500.000đ",
-        pro: "1.125.000đ",
-        ultra: "2.250.000đ",
+        plus: priceFor("plus"),
+        pro: priceFor("pro"),
+        ultra: priceFor("ultra"),
       },
       {
         label: "Giới hạn số bài đăng",
-        standard: "Tối đa 30 bài đăng",
-        plus: "30 bài + Mở rộng theo gói",
-        pro: "30 bài + Mở rộng theo gói",
+        standard: "Tối đa 15 bài đăng",
+        plus: "Theo gói đã đăng ký",
+        pro: "Theo gói đã đăng ký",
         ultra: "Không giới hạn / Ưu tiên tối đa",
       },
       {
@@ -145,7 +151,8 @@ const COMPARISON_ROWS = [
       },
     ],
   },
-];
+  ];
+};
 
 export default function TopCVProRegister() {
   const [packages, setPackages] = useState<PackageItem[]>([]);
@@ -154,7 +161,7 @@ export default function TopCVProRegister() {
   const [loading, setLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState("momo");
+  const [orderId, setOrderId] = useState<number | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [statusBanner, setStatusBanner] = useState<{ type: "success" | "error"; text: string } | null>(
@@ -234,25 +241,17 @@ export default function TopCVProRegister() {
 
     try {
       const { data } = await packageService.registerPackage({
-        user_id: parseInt(userId),
         package_id: selectedPackage.package_id,
-        payment_method: numericPrice === 0 ? "free" : paymentMethod,
-        amount: numericPrice === 0 ? "0" : String(selectedPackage.price),
+        payment_method: numericPrice === 0 ? "free" : "sepay",
       });
-
-      if (data.success) {
-        setShowPaymentModal(false);
-        setSuccessMessage(
-          data.message ||
-            (numericPrice === 0
-              ? "Đã kích hoạt gói Standard (Miễn phí - 0đ) thành công! Giới hạn tối đa 30 bài đăng, hiển thị 30 ngày/tin."
-              : `Thanh toán thành công! Đã kích hoạt tự động gói ${selectedPackage.name} cho tài khoản của bạn mà không cần chờ Admin duyệt.`)
-        );
+      setShowPaymentModal(false);
+      if (data.status === "completed") {
+        setSuccessMessage(`Đã kích hoạt gói ${selectedPackage.name}.`);
         setShowSuccessModal(true);
-        await fetchPackagesAndSubscription();
-      } else {
-        alert(`⚠️ ${data.message}`);
+      } else if (data.status === "pending") {
+        setOrderId(data.transactionId);
       }
+      await fetchPackagesAndSubscription();
     } catch (error: any) {
       console.error("Lỗi thanh toán:", error);
       alert(error?.response?.data?.message || "⚠️ Có lỗi xảy ra. Vui lòng thử lại!");
@@ -293,7 +292,7 @@ export default function TopCVProRegister() {
   const handleCancelActive = async (current: CurrentSubscriptionInfo) => {
     if (
       !window.confirm(
-        `Bạn có chắc chắn muốn hủy gói ${current.packageName || "hiện tại"} và chuyển về gói Standard (Miễn phí - tối đa 30 bài đăng)?`
+        `Bạn có chắc chắn muốn hủy gói ${current.packageName || "hiện tại"} và chuyển về gói Standard (Miễn phí - tối đa 15 bài đăng)?`
       )
     ) {
       return;
@@ -306,7 +305,7 @@ export default function TopCVProRegister() {
         type: "success",
         text:
           data?.message ||
-          "Đã hủy gói trả phí hiện tại và chuyển về gói Standard (Miễn phí - tối đa 30 bài đăng).",
+          "Đã hủy gói trả phí hiện tại và chuyển về gói Standard (Miễn phí - tối đa 15 bài đăng).",
       });
       await fetchPackagesAndSubscription();
     } catch (err: any) {
@@ -338,9 +337,9 @@ export default function TopCVProRegister() {
     remainingDays: 30,
     status: "active",
     isPaid: false,
-    maxJobPosts: 30,
+    maxJobPosts: STANDARD_POST_LIMIT,
     usedJobPosts: 0,
-    remainingJobPosts: 30,
+    remainingJobPosts: STANDARD_POST_LIMIT,
   };
   const pendingPkg = subscription?.pendingPackage ?? null;
   const activePkgName = currentPkg.packageName || "Standard";
@@ -349,7 +348,7 @@ export default function TopCVProRegister() {
     (currentPkg.price ?? 0) > 0 ||
     !["standard", ""].includes(activePkgName.toLowerCase());
   const usedPosts = currentPkg.usedJobPosts ?? 0;
-  const maxPosts = currentPkg.maxJobPosts ?? 30;
+  const maxPosts = currentPkg.maxJobPosts ?? STANDARD_POST_LIMIT;
   const remainingPosts = currentPkg.remainingJobPosts ?? Math.max(0, maxPosts - usedPosts);
 
   const selectedNumericPrice = Number(selectedPackage?.price) || 0;
@@ -487,8 +486,12 @@ export default function TopCVProRegister() {
                     ⏳ Bạn đang có yêu cầu đăng ký gói {pendingPkg.packageName} (
                     {Number(pendingPkg.amount || 0).toLocaleString("vi-VN")}đ) chờ xác nhận thanh toán
                   </span>
-                  Nếu bạn bấm nhầm hoặc đổi ý muốn chọn gói khác, hãy bấm{" "}
-                  <strong>"Hủy yêu cầu đăng ký này"</strong> hoặc chọn trực tiếp một gói khác ở bên dưới (hệ thống sẽ tự động thay thế yêu cầu cũ).
+                  Nếu chưa chuyển tiền, bạn có thể hủy đơn để đổi gói.
+                  {pendingPkg.orderCode && (
+                    <button type="button" className="ml-2 font-bold underline" onClick={() => setOrderId(pendingPkg.transactionId)}>
+                      Mở lại VietQR
+                    </button>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
                   <button
@@ -503,6 +506,18 @@ export default function TopCVProRegister() {
               </div>
             )}
           </div>
+        )}
+
+        <PaymentHistory history={subscription?.history} onOpen={setOrderId} onRefresh={orderId === null ? fetchPackagesAndSubscription : undefined} />
+        {orderId !== null && (
+          <SePayCheckout key={orderId} orderId={orderId} loadOrder={packageService.getOrder}
+            cancelOrder={packageService.cancelPendingSubscription}
+            onRenew={id => {
+              setOrderId(null);
+              const pkg = packages.find(p => p.package_id === id);
+              if (pkg) handleSelectPackage(pkg);
+            }}
+            onChange={fetchPackagesAndSubscription} onClose={() => { setOrderId(null); void fetchPackagesAndSubscription(); }} />
         )}
 
         {/* 4 Packages Grid */}
@@ -535,7 +550,7 @@ export default function TopCVProRegister() {
                 : [
                     `Thời gian hiển thị ${features.displayDays ?? 30} ngày/tin`,
                     `Hiệu lực dịch vụ: ${features.serviceValidity || `${pkg.duration_days} ngày`}`,
-                    `Giới hạn tối đa ${features.postLimit ?? 30} bài đăng`,
+                    `Giới hạn tối đa ${features.postLimit ?? STANDARD_POST_LIMIT} bài đăng`,
                   ];
 
             return (
@@ -619,7 +634,7 @@ export default function TopCVProRegister() {
                       <button
                         type="button"
                         disabled={isProcessing}
-                        onClick={() => handleSelectPackage(pkg)}
+                        onClick={() => pendingPkg.orderCode ? setOrderId(pendingPkg.transactionId) : handleSelectPackage(pkg)}
                         className="w-full font-semibold py-2 px-4 rounded-xl text-xs border border-gray-300 text-gray-700 hover:bg-gray-50 transition"
                       >
                         Xem lại thông tin thanh toán
@@ -628,7 +643,7 @@ export default function TopCVProRegister() {
                   ) : (
                     <button
                       type="button"
-                      disabled={isProcessing}
+                      disabled={isProcessing || isCurrentActive}
                       onClick={() => handleSelectPackage(pkg)}
                       className={`w-full font-bold py-3 px-4 rounded-xl text-sm shadow-sm transition ${
                         isCurrentActive
@@ -643,7 +658,7 @@ export default function TopCVProRegister() {
                       }`}
                     >
                       {isCurrentActive
-                        ? `Đang dùng gói ${pkg.name} (Xem / Gia hạn)`
+                        ? `Đang dùng gói ${pkg.name}`
                         : numericPrice === 0
                         ? "Chọn gói Standard (0đ)"
                         : `Chọn gói ${pkg.name}`}
@@ -662,7 +677,7 @@ export default function TopCVProRegister() {
               Bảng So Sánh Chi Tiết 4 Gói Dịch Vụ (Standard • Plus • Pro • Ultra)
             </h2>
             <p className="text-xs text-gray-500 mt-1">
-              Tất cả các gói đều có thời gian hiển thị 30 ngày/tin. Gói Standard miễn phí hỗ trợ tối đa 30 bài đăng.
+              Tất cả các gói đều có thời gian hiển thị 30 ngày/tin. Gói Standard miễn phí hỗ trợ tối đa 15 bài đăng.
             </p>
           </div>
           <div className="overflow-x-auto">
@@ -671,13 +686,13 @@ export default function TopCVProRegister() {
                 <tr className="border-b border-gray-200 bg-gray-100 text-xs font-bold uppercase text-gray-700">
                   <th className="w-1/4 px-4 py-3.5">Quyền lợi dịch vụ</th>
                   <th className="px-4 py-3.5 text-slate-800">Standard (0đ)</th>
-                  <th className="px-4 py-3.5 text-amber-800">Plus (500.000đ)</th>
-                  <th className="px-4 py-3.5 text-emerald-800">Pro (1.125.000đ)</th>
-                  <th className="px-4 py-3.5 text-purple-800">Ultra (2.250.000đ)</th>
+                  <th className="px-4 py-3.5 text-amber-800">Plus</th>
+                  <th className="px-4 py-3.5 text-emerald-800">Pro</th>
+                  <th className="px-4 py-3.5 text-purple-800">Ultra</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {COMPARISON_ROWS.map((section) => (
+                {comparisonRows(packages).map((section) => (
                   <React.Fragment key={section.group}>
                     <tr className="bg-emerald-50/70">
                       <td colSpan={5} className="px-4 py-2.5 text-xs font-bold text-emerald-900">
@@ -780,7 +795,7 @@ export default function TopCVProRegister() {
                   <span className="text-gray-600">Thời hạn hiệu lực:</span>
                   <span className="font-semibold">
                     {selectedNumericPrice === 0
-                      ? "Miễn phí (30 ngày hiển thị/tin - Tối đa 30 tin)"
+                      ? "Miễn phí (30 ngày hiển thị/tin - Tối đa 15 tin)"
                       : `${selectedPackage.duration_days} ngày`}
                   </span>
                 </div>
@@ -795,57 +810,14 @@ export default function TopCVProRegister() {
               </div>
 
               {selectedNumericPrice > 0 ? (
-                <div className="mb-5">
-                  <div className="mb-2.5 flex items-center justify-between">
-                    <label className="block text-gray-700 text-sm font-semibold">
-                      Chọn phương thức thanh toán (Giả lập):
-                    </label>
-                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                      ⚡ Kích hoạt tự động ngay
-                    </span>
-                  </div>
-                  <div className="space-y-2 text-sm">
-                    {[
-                      {
-                        value: "momo",
-                        title: "Ví MoMo",
-                        desc: "Thanh toán nhanh qua ví điện tử MoMo",
-                      },
-                      {
-                        value: "bank",
-                        title: "Chuyển khoản ngân hàng",
-                        desc: "Chuyển khoản VietQR / Ngân hàng nội địa",
-                      },
-                      { value: "vnpay", title: "VNPay QR", desc: "Thanh toán qua cổng VNPay" },
-                    ].map((opt) => (
-                      <label
-                        key={opt.value}
-                        className={`flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-colors ${
-                          paymentMethod === opt.value
-                            ? "border-emerald-600 bg-emerald-50/40"
-                            : "border-gray-200 hover:border-emerald-400"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="payment"
-                          value={opt.value}
-                          checked={paymentMethod === opt.value}
-                          onChange={(e) => setPaymentMethod(e.target.value)}
-                          className="w-4 h-4 text-emerald-600"
-                        />
-                        <div className="flex-1">
-                          <p className="font-semibold text-gray-800">{opt.title}</p>
-                          <p className="text-xs text-gray-500">{opt.desc}</p>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
+                <div className="mb-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+                  <strong>Chuyển khoản VietQR · VietinBank</strong>
+                  <p className="mt-1">Mã QR có hiệu lực 15 phút. Gói hiện tại được giữ đến khi hệ thống xác nhận đã nhận đủ tiền.</p>
                 </div>
               ) : (
                 <div className="mb-5 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-700">
                   Gói <strong>Standard (0đ)</strong> là gói miễn phí với hạn mức tối đa{" "}
-                  <strong>30 bài đăng</strong> và thời gian hiển thị <strong>30 ngày/tin</strong>. Nếu bạn đang có yêu cầu nâng cấp gói chờ duyệt khác, hệ thống sẽ tự động hủy yêu cầu chờ đó.
+                  <strong>15 bài đăng</strong> và thời gian hiển thị <strong>30 ngày/tin</strong>. Nếu bạn đang có yêu cầu nâng cấp gói chờ duyệt khác, hệ thống sẽ tự động hủy yêu cầu chờ đó.
                 </div>
               )}
 
@@ -866,10 +838,10 @@ export default function TopCVProRegister() {
                   className="w-full sm:w-1/2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white font-semibold py-3 px-4 rounded-xl text-sm shadow-md transition"
                 >
                   {isProcessing
-                    ? "Đang thanh toán & kích hoạt..."
+                    ? "Đang xử lý…"
                     : selectedNumericPrice === 0
                     ? "Kích hoạt gói Standard ngay"
-                    : `Thanh toán & Kích hoạt gói ${selectedPackage.name}`}
+                    : `Tạo VietQR cho gói ${selectedPackage.name}`}
                 </button>
               </div>
             </div>

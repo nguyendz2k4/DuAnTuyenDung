@@ -6,6 +6,7 @@ using DoAnTotNghiep.Features.users.Auth;
 using DoAnTotNghiep.Features.users.Companies;
 using DoAnTotNghiep.Features.users.Jobs;
 using DoAnTotNghiep.Features.users.Packages;
+using DoAnTotNghiep.Features.users.Packages.Payments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -115,6 +116,14 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddAutoMapper(typeof(Program));
 builder.Services.AddScoped<IJobPostService, JobPostService>();
 builder.Services.AddScoped<IPackageService, PackageService>();
+builder.Services.AddSingleton<SePayConnection>();
+builder.Services.AddHttpClient<SePayReader>(client =>
+{
+    client.BaseAddress = new Uri("https://userapi.sepay.vn/v2/");
+    client.Timeout = TimeSpan.FromSeconds(15);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+  .RemoveAllLoggers();
+builder.Services.AddHostedService<PaymentWorker>();
 builder.Services.AddScoped<IEmployerService, EmployerService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJobQueryService, JobQueryService>();

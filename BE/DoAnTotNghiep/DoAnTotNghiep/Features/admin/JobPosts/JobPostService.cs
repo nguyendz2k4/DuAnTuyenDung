@@ -81,7 +81,7 @@ namespace DoAnTotNghiep.Features.admin.JobPosts
                     t.Amount > 0 &&
                     t.ServicePackage != null &&
                     t.CreatedAt.HasValue &&
-                    t.CreatedAt.Value.AddDays(t.ServicePackage.DurationDays ?? 0) >= now
+                    (t.ActivatedAt ?? t.CreatedAt).Value.AddDays(t.ServicePackage.DurationDays ?? 0) >= now
                 )
                 .OrderByDescending(t => t.Amount)
                 .FirstOrDefaultAsync();
@@ -94,13 +94,21 @@ namespace DoAnTotNghiep.Features.admin.JobPosts
 
             bool hasActivePaidPackage = activePaidTransaction != null || activePaidEmployerPkg != null;
 
+            await using var dbTransaction = await _context.Database.BeginTransactionAsync();
             if (!hasActivePaidPackage)
             {
+                // Khóa theo nhà tuyển dụng để hai yêu cầu đồng thời không cùng dùng lượt cuối.
+                if (_context.Database.IsSqlServer())
+                {
+                    await _context.Database.ExecuteSqlInterpolatedAsync(
+                        $"SELECT employer_id FROM [tuyendung].[employers] WITH (UPDLOCK) WHERE employer_id = {employer.EmployerId}");
+                }
+
                 int currentPostCount = await _context.JobPosts.CountAsync(j => j.EmployerId == employer.EmployerId);
                 if (currentPostCount >= ServicePackageDefaults.StandardFreePostLimit)
                 {
                     return JobPostServiceResult.BadRequest(
-                        $"Gói Standard (Miễn phí - 0đ) chỉ giới hạn tối đa {ServicePackageDefaults.StandardFreePostLimit} bài đăng. Vui lòng nâng cấp gói Plus, Pro hoặc Ultra để đăng thêm tin.");
+                        $"Bạn đã đạt giới hạn {ServicePackageDefaults.StandardFreePostLimit} tin tuyển dụng của gói Standard miễn phí. Vui lòng nâng cấp gói Plus, Pro hoặc Ultra để đăng thêm tin.");
                 }
             }
 
@@ -141,7 +149,6 @@ namespace DoAnTotNghiep.Features.admin.JobPosts
             var jobPost = _mapper.Map<JobPost>(model);
             jobPost.Images = imageUrl;
 
-            await using var dbTransaction = await _context.Database.BeginTransactionAsync();
             _context.JobPosts.Add(jobPost);
             await _context.SaveChangesAsync();
             _context.JobPostCategories.AddRange(categoryIds.Select(id => new JobPostCategory { JobId = jobPost.JobId, CategoryId = id }));

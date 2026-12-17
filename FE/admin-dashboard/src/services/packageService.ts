@@ -1,5 +1,7 @@
 import api from "./apiConfig";
 
+export const STANDARD_POST_LIMIT = 15;
+
 export interface UpsertPackagePayload {
   name: string;
   description?: string;
@@ -25,11 +27,11 @@ const packageService = {
     return api.post("/api/packages/my-subscription/cancel-active");
   },
 
+  getOrder: (id: number) => api.get(`/api/packages/orders/${id}`).then(r => r.data),
+
   registerPackage: (data: {
-    user_id: number;
     package_id: number;
     payment_method: string;
-    amount: string;
   }) => {
     return api.post("/api/packages/register", data);
   },

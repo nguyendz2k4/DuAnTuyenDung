@@ -13,5 +13,6 @@ public interface IPackageService
     Task<ServiceResult<object>> GetMySubscriptionAsync(int userId);
     Task<ServiceResult<object>> CancelPendingSubscriptionAsync(int transactionId, int userId);
     Task<ServiceResult<object>> CancelActiveSubscriptionAsync(int userId);
+    Task<ServiceResult<object>> GetOrderAsync(int id, int userId);
     Task<ServiceResult<object>> RegisterAsync(RegisterPackageDTO model, int? userId, bool isAdmin);
 }

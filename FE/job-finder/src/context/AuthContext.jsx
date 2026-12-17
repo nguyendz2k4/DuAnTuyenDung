@@ -185,40 +185,50 @@ export const AuthProvider = ({ children }) => {
     if (newToken && normalized) saveSession(newToken, normalized);
   }, [saveSession]);
 
-  // Tự động kiểm tra trạng thái duyệt Nhà tuyển dụng khi user đang ở trạng thái "pending"
+  // Đăng ký ở tab khác có thể khiến tab này vẫn lưu vai trò ứng viên, chưa có cả trạng thái pending.
   useEffect(() => {
-    if (!token || !user || user.employerApprovalStatus !== "pending") return;
+    if (!token || !user || ["employer", "admin", "support"].includes(String(user.role).toLowerCase())) return;
     let cancelled = false;
-    const syncEmployerStatus = () => {
-      authService
-        .getEmployerStatus?.()
-        ?.then((res) => {
-          if (cancelled) return;
-          const data = res?.data ?? res;
-          if (
-            data?.approvalStatus &&
-            (data.approvalStatus !== user.employerApprovalStatus ||
-              (data.role && data.role !== user.role))
-          ) {
-            if (sessionStorage.getItem("token") !== token) return;
-            saveSession(data.token || token, {
-              ...user,
-              role: data.role || user.role,
-              employerApprovalStatus: data.approvalStatus,
-              isProfileCompleted: data.isProfileCompleted ?? user.isProfileCompleted,
-            }, token);
-          }
-        })
-        .catch(() => {});
+    let inFlight = false;
+    const syncEmployerStatus = async () => {
+      if (inFlight || sessionStorage.getItem("token") !== token) return;
+      inFlight = true;
+      try {
+        const res = await authService.getEmployerStatus?.();
+        const data = res?.data ?? res;
+        if (cancelled || !data || sessionStorage.getItem("token") !== token) return;
+
+        const role = data.role || user.role;
+        const status = data.approvalStatus === undefined ? user.employerApprovalStatus : data.approvalStatus;
+        // API cấp token mới mỗi lần kiểm tra. Chỉ thay phiên khi quyền hoặc trạng thái thay đổi.
+        if (role === user.role && status === user.employerApprovalStatus) return;
+        saveSession(data.token || token, {
+          ...user,
+          role,
+          employerApprovalStatus: status,
+          isProfileCompleted: data.isProfileCompleted ?? user.isProfileCompleted,
+        }, token);
+      } catch {
+        // Giữ phiên hiện tại khi mất kết nối, thử lại lúc quay về tab.
+      } finally {
+        inFlight = false;
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") syncEmployerStatus();
     };
 
     syncEmployerStatus();
-    const intervalId = window.setInterval(syncEmployerStatus, 8000);
+    const intervalId = user.employerApprovalStatus === "pending"
+      ? window.setInterval(syncEmployerStatus, 8000)
+      : null;
     window.addEventListener("focus", syncEmployerStatus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       cancelled = true;
-      window.clearInterval(intervalId);
+      if (intervalId !== null) window.clearInterval(intervalId);
       window.removeEventListener("focus", syncEmployerStatus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [token, user, saveSession]);
 

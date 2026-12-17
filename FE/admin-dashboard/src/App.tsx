@@ -17,6 +17,7 @@ import RegistrationTopcv from "./pages/topcvPro/TopCVProRegister";
 import Notify from "./components/header/AllNotificationsPage";
 import AdminJobPostsModeration from "./pages/Forms/AdminJobPostsModeration";
 import AdminPackageManagement from "./pages/Forms/AdminPackageManagement";
+import AdminTransactions from "./pages/Forms/AdminTransactions";
 import ArticleManagement from "./pages/Support/ArticleManagement";
 import SupportInbox from "./pages/Support/SupportInbox";
 import EmployerSupportPage from "./pages/Support/EmployerSupportPage";
@@ -119,6 +120,14 @@ export default function App() {
             element={
               <PrivateRoute allowedRoles={["Admin", "admin"]}>
                 <AdminPackageManagement />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="admin/transactions"
+            element={
+              <PrivateRoute allowedRoles={["Admin", "admin"]}>
+                <AdminTransactions />
               </PrivateRoute>
             }
           />

@@ -10,7 +10,6 @@ namespace DoAnTotNghiep.Features.admin.Applications;
 
 public sealed class ScreeningProcessor(AppDbContext db, IApplicationService applications, InternalAiClient ai)
 {
-    // One lease covers one bounded HTTP call. Losing a lease prevents a stale worker from committing.
     public async Task<bool> ProcessNext(CancellationToken ct)
     {
         var now = DateTime.UtcNow;

@@ -200,6 +200,8 @@ export interface CurrentSubscriptionInfo {
 }
 
 export interface PendingSubscriptionInfo {
+  orderCode?: string | null;
+  expiresAt?: string | null;
   transactionId: number;
   packageId: number;
   packageName?: string | null;

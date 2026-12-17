@@ -1,9 +1,12 @@
+import SePayCheckout, { PaymentHistory } from '../../../payments/SePayCheckout';
 import { useState, useEffect, useCallback } from 'react';
 import { FaCrown, FaCheck, FaTimes, FaExchangeAlt } from 'react-icons/fa';
 import { useAuth } from '../../../context/AuthContext';
 import jobService from '../../../services/jobService';
 import { formatCurrency } from '../../../utils/formatters';
 import './TopCVProRegister.scss';
+
+const STANDARD_POST_LIMIT = 15;
 
 export default function TopCVProRegister() {
     const { user } = useAuth();
@@ -13,7 +16,7 @@ export default function TopCVProRegister() {
     const [loading, setLoading] = useState(true);
     const [isProcessing, setIsProcessing] = useState(false);
     const [showPaymentModal, setShowPaymentModal] = useState(false);
-    const [paymentMethod, setPaymentMethod] = useState('momo');
+    const [orderId, setOrderId] = useState(null);
     const [showSuccessModal, setShowSuccessModal] = useState(false);
     const [successMessage, setSuccessMessage] = useState('');
 
@@ -76,28 +79,19 @@ export default function TopCVProRegister() {
 
         try {
             const data = await jobService.registerPackage({
-                userId: parseInt(user.id || user.user_id || user.userId),
                 packageId: selectedPackage.package_id || selectedPackage.packageId,
-                paymentMethod: numericPrice === 0 ? 'free' : paymentMethod,
-                amount: numericPrice === 0 ? '0' : String(selectedPackage.price),
+                paymentMethod: numericPrice === 0 ? 'free' : 'sepay',
             });
-
-            if (data?.success) {
-                setShowPaymentModal(false);
-                setSuccessMessage(
-                    data?.message ||
-                        (numericPrice === 0
-                            ? 'Đã kích hoạt gói Standard (Miễn phí - tối đa 30 bài đăng, hiển thị 30 ngày/tin) thành công!'
-                            : `Thanh toán thành công! Đã kích hoạt tự động gói ${selectedPackage.name} cho tài khoản của bạn ngay lập tức.`)
-                );
+            setShowPaymentModal(false);
+            if (data?.status === 'completed') {
+                setSuccessMessage(`Đã kích hoạt gói ${selectedPackage.name}.`);
                 setShowSuccessModal(true);
-                await fetchPackages();
-            } else {
-                alert(`⚠️ ${data?.message || 'Có lỗi xảy ra'}`);
+            } else if (data?.status === 'pending') {
+                setOrderId(data.transactionId);
             }
+            await fetchPackages();
         } catch (error) {
-            console.error('Lỗi thanh toán:', error);
-            alert('⚠️ Có lỗi xảy ra. Vui lòng thử lại!');
+            alert(error?.response?.data?.message || 'Có lỗi xảy ra. Vui lòng thử lại!');
         } finally {
             setIsProcessing(false);
         }
@@ -153,8 +147,8 @@ export default function TopCVProRegister() {
         price: 0,
         remainingDays: 30,
         usedJobPosts: 0,
-        maxJobPosts: 30,
-        remainingJobPosts: 30,
+        maxJobPosts: STANDARD_POST_LIMIT,
+        remainingJobPosts: STANDARD_POST_LIMIT,
         isPaid: false,
     };
     const pendingPkg = subscription?.pendingPackage || null;
@@ -199,10 +193,10 @@ export default function TopCVProRegister() {
                                     Số bài đã đăng:{' '}
                                     <strong>
                                         {currentPkg.usedJobPosts ?? 0} /{' '}
-                                        {(currentPkg.maxJobPosts ?? 30) >= 9999 ? 'Không giới hạn' : `${currentPkg.maxJobPosts ?? 30} bài`}
+                                        {(currentPkg.maxJobPosts ?? STANDARD_POST_LIMIT) >= 9999 ? 'Không giới hạn' : `${currentPkg.maxJobPosts ?? STANDARD_POST_LIMIT} bài`}
                                     </strong>{' '}
-                                    {(currentPkg.maxJobPosts ?? 30) < 9999 && (
-                                        <span>(Còn lại {currentPkg.remainingJobPosts ?? 30} bài đăng)</span>
+                                    {(currentPkg.maxJobPosts ?? STANDARD_POST_LIMIT) < 9999 && (
+                                        <span>(Còn lại {currentPkg.remainingJobPosts ?? STANDARD_POST_LIMIT} bài đăng)</span>
                                     )}
                                 </div>
                             </div>
@@ -245,7 +239,8 @@ export default function TopCVProRegister() {
                                 }}
                             >
                                 <div>
-                                    ⏳ Bạn đang có yêu cầu đăng ký gói <strong>{pendingPkg.packageName}</strong> chờ xác nhận thanh toán. Nếu đổi ý, bạn có thể hủy hoặc chọn gói khác.
+                                    ⏳ Bạn đang có yêu cầu đăng ký gói <strong>{pendingPkg.packageName}</strong> chờ xác nhận thanh toán. Nếu chưa chuyển tiền, bạn có thể hủy đơn để đổi gói.
+                                    {pendingPkg.orderCode && <button type="button" className="sp-link" onClick={() => setOrderId(pendingPkg.transactionId)}>Mở lại VietQR</button>}
                                 </div>
                                 <button
                                     type="button"
@@ -269,6 +264,18 @@ export default function TopCVProRegister() {
                     </div>
                 )}
 
+                <PaymentHistory history={subscription?.history} onOpen={setOrderId} onRefresh={orderId === null ? fetchPackages : undefined} />
+                {orderId !== null && (
+                    <SePayCheckout key={orderId} orderId={orderId} loadOrder={jobService.getOrder}
+                        cancelOrder={jobService.cancelPendingSubscription}
+                        onRenew={id => {
+                            setOrderId(null);
+                            const pkg = packages.find(p => (p.package_id || p.packageId) === id);
+                            if (pkg) handleSelectPackage(pkg);
+                        }}
+                        onChange={fetchPackages} onClose={() => { setOrderId(null); fetchPackages(); }} />
+                )}
+
                 {/* Packages Grid */}
                 <div className="packages-grid">
                     {packages.map((pkg) => {
@@ -282,7 +289,7 @@ export default function TopCVProRegister() {
                             : [
                                 `Thời gian hiển thị ${features.displayDays ?? 30} ngày/tin`,
                                 `Hiệu lực dịch vụ: ${features.serviceValidity || `${pkg.duration_days || pkg.durationDays} ngày`}`,
-                                `Giới hạn tối đa ${features.postLimit ?? 30} bài đăng`,
+                                `Giới hạn tối đa ${features.postLimit ?? STANDARD_POST_LIMIT} bài đăng`,
                             ];
 
                         return (
@@ -389,31 +396,7 @@ export default function TopCVProRegister() {
                                 </div>
                                 
                                 {Number(selectedPackage.price) > 0 && (
-                                    <div className="payment-method-select">
-                                        <p className="section-label">Phương thức thanh toán:</p>
-                                        <div className="methods">
-                                            <label className={`method-card ${paymentMethod === 'momo' ? 'active' : ''}`}>
-                                                <input 
-                                                    type="radio" 
-                                                    name="method" 
-                                                    value="momo" 
-                                                    checked={paymentMethod === 'momo'} 
-                                                    onChange={(e) => setPaymentMethod(e.target.value)} 
-                                                />
-                                                Ví MoMo
-                                            </label>
-                                            <label className={`method-card ${paymentMethod === 'atm' ? 'active' : ''}`}>
-                                                <input 
-                                                    type="radio" 
-                                                    name="method" 
-                                                    value="atm" 
-                                                    checked={paymentMethod === 'atm'} 
-                                                    onChange={(e) => setPaymentMethod(e.target.value)} 
-                                                />
-                                                Thẻ ATM / Banking
-                                            </label>
-                                        </div>
-                                    </div>
+                                    <p>Chuyển khoản VietQR tới VietinBank trong 15 phút. Gói hiện tại được giữ đến khi hệ thống xác nhận đã nhận đủ tiền.</p>
                                 )}
                             </div>
 
@@ -442,7 +425,7 @@ export default function TopCVProRegister() {
                                     className="btn-confirm"
                                     style={{ flex: 1, marginTop: 0 }}
                                 >
-                                    {isProcessing ? 'Đang kích hoạt...' : 'Thanh toán & Kích hoạt ngay'}
+                                    {isProcessing ? 'Đang xử lý…' : Number(selectedPackage.price) === 0 ? 'Kích hoạt miễn phí' : 'Tạo mã VietQR'}
                                 </button>
                             </div>
                         </div>

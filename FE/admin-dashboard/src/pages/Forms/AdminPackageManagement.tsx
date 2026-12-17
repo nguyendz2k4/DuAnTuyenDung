@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
-import packageService, { UpsertPackagePayload } from "../../services/packageService";
+import packageService, { STANDARD_POST_LIMIT, UpsertPackagePayload } from "../../services/packageService";
 import type { PackageItem } from "../../types/api";
 import { formatCurrency } from "../../utils/formatters";
 
@@ -24,22 +24,27 @@ interface ParsedPackageFeatures {
   highlights?: string[];
 }
 
-const COMPARISON_ROWS = [
+const comparisonRows = (packages: PackageItem[]) => {
+  const priceFor = (name: string) => {
+    const match = packages.find(pkg => pkg.name.trim().toLowerCase() === name);
+    return match ? Number(match.price).toLocaleString("vi-VN") + "đ" : "—";
+  };
+  return [
   {
     group: "I. QUYỀN LỢI CƠ BẢN & HIỂN THỊ",
     items: [
       {
         label: "Mức giá niêm yết",
         standard: "Miễn phí (0đ)",
-        plus: "500.000đ",
-        pro: "1.125.000đ",
-        ultra: "2.250.000đ",
+        plus: priceFor("plus"),
+        pro: priceFor("pro"),
+        ultra: priceFor("ultra"),
       },
       {
         label: "Giới hạn số bài đăng",
-        standard: "Tối đa 30 bài đăng",
-        plus: "30 bài + Mở rộng theo gói",
-        pro: "30 bài + Mở rộng theo gói",
+        standard: "Tối đa 15 bài đăng",
+        plus: "Theo gói đã đăng ký",
+        pro: "Theo gói đã đăng ký",
         ultra: "Không giới hạn / Ưu tiên tối đa",
       },
       {
@@ -124,7 +129,8 @@ const COMPARISON_ROWS = [
       },
     ],
   },
-];
+  ];
+};
 
 const parseFeatures = (raw?: string): ParsedPackageFeatures => {
   if (!raw) return {};
@@ -190,7 +196,7 @@ const AdminPackageManagement: React.FC = () => {
         type: "success",
         message:
           res.data?.message ||
-          "Đã chuẩn hóa bảng giá 4 gói dịch vụ (Standard 0đ, Plus 500.000đ, Pro 1.125.000đ, Ultra 2.250.000đ) và giới hạn 30 bài đăng.",
+          "Đã chuẩn hóa bảng giá 4 gói dịch vụ (Standard 0đ, Plus 10.000đ, Pro 12.000đ, Ultra 14.000đ) và giới hạn 15 bài đăng.",
       });
     } catch (err: any) {
       setFeedback({
@@ -206,7 +212,7 @@ const AdminPackageManagement: React.FC = () => {
     setEditingPackage(null);
     setName("");
     setDescription("");
-    setPrice(500000);
+    setPrice(10000);
     setDurationDays(14);
     setHighlightsText(
       "Thời gian hiển thị 30 ngày/tin\nHiệu lực dịch vụ 02 tuần\nTích hợp CV đề xuất bởi AI"
@@ -245,7 +251,7 @@ const AdminPackageManagement: React.FC = () => {
         durationDays: Number(durationDays) || 30,
         features: {
           ...existingParsed,
-          postLimit: existingParsed.postLimit ?? 30,
+          postLimit: Number(price) === 0 ? STANDARD_POST_LIMIT : (existingParsed.postLimit ?? 9999),
           displayDays: existingParsed.displayDays ?? 30,
           highlights,
         },
@@ -308,15 +314,15 @@ const AdminPackageManagement: React.FC = () => {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <span className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-              Chuẩn hóa Bảng giá 4 gói & Giới hạn 30 bài đăng
+              Chuẩn hóa Bảng giá 4 gói & Giới hạn 15 bài đăng
             </span>
             <h2 className="mt-2 text-lg font-bold text-gray-900">
               Hệ thống gói dịch vụ Tuyển dụng (Standard • Plus • Pro • Ultra)
             </h2>
             <p className="mt-1 text-sm text-gray-600">
-              Gói <strong>Standard (0đ)</strong> giới hạn tối đa <strong>30 bài đăng</strong>, hiển thị 30 ngày/tin.
-              Các gói trả phí <strong>Plus (500.000đ)</strong>, <strong>Pro (1.125.000đ)</strong>,{" "}
-              <strong>Ultra (2.250.000đ)</strong> bổ sung đẩy top, nền vàng/nền xanh, AI đề xuất CV và bảo hành CV.
+              Gói <strong>Standard (0đ)</strong> giới hạn tối đa <strong>15 bài đăng</strong>, hiển thị 30 ngày/tin.
+              Các gói trả phí <strong>Plus</strong>, <strong>Pro</strong>,{" "}
+              <strong>Ultra</strong> bổ sung đẩy top, nền vàng/nền xanh, AI đề xuất CV và bảo hành CV.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -461,13 +467,13 @@ const AdminPackageManagement: React.FC = () => {
               <tr className="border-b border-gray-200 bg-gray-100/80 text-xs font-bold uppercase text-gray-700">
                 <th className="w-1/4 px-4 py-3.5">Danh mục quyền lợi</th>
                 <th className="px-4 py-3.5 text-gray-800">Standard (0đ)</th>
-                <th className="px-4 py-3.5 text-amber-800">Plus (500.000đ)</th>
-                <th className="px-4 py-3.5 text-emerald-800">Pro (1.125.000đ)</th>
-                <th className="px-4 py-3.5 text-purple-800">Ultra (2.250.000đ)</th>
+                <th className="px-4 py-3.5 text-amber-800">Plus</th>
+                <th className="px-4 py-3.5 text-emerald-800">Pro</th>
+                <th className="px-4 py-3.5 text-purple-800">Ultra</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {COMPARISON_ROWS.map((section) => (
+              {comparisonRows(packages).map((section) => (
                 <React.Fragment key={section.group}>
                   <tr className="bg-emerald-50/60">
                     <td colSpan={5} className="px-4 py-2.5 text-xs font-bold text-emerald-900">

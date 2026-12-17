@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import PageMeta from "../../components/common/PageMeta";
 import dashboardService from "../../services/dashboardService";
-import packageService from "../../services/packageService";
+import packageService, { STANDARD_POST_LIMIT } from "../../services/packageService";
 import api from "../../services/apiConfig";
 import { useAuth } from "../../context/AuthContext";
 import CompanyOnboardingModal from "../../components/UserProfile/CompanyOnboardingModal";
@@ -29,8 +29,6 @@ type Post = {
   companyName?: string;
   createdAt?: string;
 };
-type Payment = { transactionId: number; userId: number; amount: number };
-
 export default function Home() {
   const { user } = useAuth();
   return <Dashboard key={`${user?.role}:${user?.userId}`} />;
@@ -46,7 +44,6 @@ function Dashboard() {
   const [sales, setSales] = useState<{ month: number; amount: number }[] | null>(null);
   const [recent, setRecent] = useState<Recent[] | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
-  const [payments, setPayments] = useState<Payment[] | null>(null);
   const [pendingEmployers, setPendingEmployers] = useState<PendingEmployerItem[] | null>(null);
   const [failedSections, setFailedSections] = useState<string[]>([]);
   const loadVersion = useRef(0);
@@ -94,10 +91,8 @@ function Dashboard() {
         .then(r => r.data.data.slice(0, 8)), setPosts),
       loadSection("nhà tuyển dụng chờ duyệt", api.get<{ data: PendingEmployerItem[] }>("/api/admin/employers/pending")
         .then(r => r.data.data), setPendingEmployers),
-      isAdmin && loadSection("giao dịch chờ xác nhận", api.get<Payment[]>("/api/admin/transactions")
-        .then(r => r.data), setPayments),
     ]);
-  }, [isAdmin, isEmployer]);
+  }, [isEmployer]);
 
   useEffect(() => { void loadDashboard(); }, [loadDashboard]);
 
@@ -143,7 +138,7 @@ function Dashboard() {
   const handleCancelActivePackage = async (pkgName?: string | null) => {
     if (
       !window.confirm(
-        `Bạn có chắc chắn muốn hủy gói ${pkgName || "trả phí"} đang sử dụng và chuyển về gói Standard (Miễn phí - tối đa 30 bài đăng)?`
+        `Bạn có chắc chắn muốn hủy gói ${pkgName || "trả phí"} đang sử dụng và chuyển về gói Standard (Miễn phí - tối đa 15 bài đăng)?`
       )
     ) {
       return;
@@ -155,7 +150,7 @@ function Dashboard() {
       const { data } = await packageService.cancelActiveSubscription();
       setNotice(
         data?.message ||
-          "Đã hủy gói dịch vụ trả phí hiện tại và chuyển về gói Standard (Miễn phí - tối đa 30 bài đăng)."
+          "Đã hủy gói dịch vụ trả phí hiện tại và chuyển về gói Standard (Miễn phí - tối đa 15 bài đăng)."
       );
       await loadDashboard();
     } catch (err: any) {
@@ -196,9 +191,9 @@ function Dashboard() {
             remainingDays: 30,
             status: "active",
             isPaid: false,
-            maxJobPosts: employerProfile?.maxJobPosts ?? 30,
+            maxJobPosts: employerProfile?.maxJobPosts ?? STANDARD_POST_LIMIT,
             usedJobPosts: (employerJobs?.length ?? 0),
-            remainingJobPosts: Math.max(0, (employerProfile?.maxJobPosts ?? 30) - (employerJobs?.length ?? 0)),
+            remainingJobPosts: Math.max(0, (employerProfile?.maxJobPosts ?? STANDARD_POST_LIMIT) - (employerJobs?.length ?? 0)),
           };
 
     const activePkgName = currentPkgObj.packageName || "Standard";
@@ -206,7 +201,7 @@ function Dashboard() {
       Boolean(currentPkgObj.isPaid) ||
       (currentPkgObj.price ?? 0) > 0 ||
       !["standard", ""].includes(activePkgName.toLowerCase());
-    const maxPosts = currentPkgObj.maxJobPosts ?? employerProfile?.maxJobPosts ?? 30;
+    const maxPosts = currentPkgObj.maxJobPosts ?? employerProfile?.maxJobPosts ?? STANDARD_POST_LIMIT;
     const usedPosts = (employerJobs?.length ?? 0);
     const remainingPosts = Math.max(0, maxPosts - usedPosts);
     const pendingPkg = employerProfile?.pendingPackage ?? null;
@@ -362,14 +357,14 @@ function Dashboard() {
               <div>
                 <strong>⏳ Yêu cầu đăng ký đang chờ xác nhận:</strong> Bạn đã chọn gói{" "}
                 <strong>{pendingPkg.packageName}</strong> (
-                {Number(pendingPkg.amount || 0).toLocaleString("vi-VN")}đ). Nếu bạn đổi ý, bạn có thể hủy yêu cầu này hoặc chọn gói khác ngay.
+                {Number(pendingPkg.amount || 0).toLocaleString("vi-VN")}đ). Nếu chưa chuyển khoản, bạn có thể hủy đơn để đổi gói.
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   to="/topcvpro-registration"
                   className="rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
                 >
-                  Chọn gói khác
+                  Xem đơn thanh toán
                 </Link>
                 <button
                   type="button"
@@ -655,29 +650,6 @@ function Dashboard() {
         ))}
         {posts?.length === 0 && <p className="text-sm text-gray-500">Chưa có bài tuyển dụng nào.</p>}
       </section>
-
-      {isAdmin && <section className="mt-6 rounded-xl border bg-white p-5 dark:bg-gray-900">
-        <h2 className="font-semibold">Đăng ký gói chờ xác nhận</h2>
-        <p>Chỉ xác nhận sau khi đã đối soát khoản tiền thực nhận.</p>
-        {payments?.map((p) => (
-          <div key={p.transactionId} className="flex justify-between border-b py-3">
-            <span>
-              Giao dịch #{p.transactionId} · Tài khoản {p.userId} ·{" "}
-              {p.amount.toLocaleString("vi-VN")} đ
-            </span>
-            <button
-              disabled={busy}
-              onClick={() => {
-                if (window.confirm("Bạn đã kiểm tra và nhận đủ tiền cho giao dịch này?"))
-                  approve(`/api/admin/transactions/${p.transactionId}/confirm`);
-              }}
-            >
-              Xác nhận đã nhận tiền
-            </button>
-          </div>
-        ))}
-        {payments?.length === 0 && <p>Không có giao dịch chờ xác nhận.</p>}
-      </section>}
     </>
   );
 }

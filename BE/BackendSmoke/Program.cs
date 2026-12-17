@@ -1,3 +1,7 @@
+using DoAnTotNghiep.Features.users.Packages;
+using DoAnTotNghiep.Features.users.Packages.Payments;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using System.Diagnostics;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
@@ -14,10 +18,14 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Identity;
 
 var project = Path.GetFullPath("BE/DoAnTotNghiep/DoAnTotNghiep");
-var config = new ConfigurationBuilder().SetBasePath(project).AddJsonFile("appsettings.json").AddJsonFile("appsettings.Development.json", optional: true).Build();
 string databaseName = "TuyenDung_BackendSmoke_" + Guid.NewGuid().ToString("N");
-var connection = new SqlConnectionStringBuilder(config.GetConnectionString("DefaultConnection")) { InitialCatalog = databaseName, TrustServerCertificate = true };
-await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(connection.ConnectionString).Options);
+var source = Environment.GetEnvironmentVariable("TUYENDUNG_SMOKE_LOCALDB") == "1"
+    ? @"Server=(localdb)\MSSQLLocalDB;Integrated Security=True"
+    : new ConfigurationBuilder().SetBasePath(project).AddJsonFile("appsettings.json")
+        .AddJsonFile("appsettings.Development.json", optional: true).Build().GetConnectionString("DefaultConnection");
+var connection = new SqlConnectionStringBuilder(source) { InitialCatalog = databaseName, TrustServerCertificate = true };
+var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(connection.ConnectionString).Options;
+await using var db = new AppDbContext(options);
 var root = Path.GetFullPath(Path.Combine("BE", "BackendSmoke", "artifacts", databaseName));
 Directory.CreateDirectory(root);
 Process? process = null;
@@ -41,7 +49,19 @@ async Task<JsonElement> Call(string label, string method, string path, string? t
 void Check(bool condition, string label) { if (!condition) throw new Exception(label); Console.WriteLine("PASS " + label); passed++; }
 try
 {
+    await db.GetService<IMigrator>().MigrateAsync("20261202133248_AddCvScreening");
+    var previousPlus = new ServicePackage { Name = "Plus", Price = 500000, DurationDays = 14, Features = "[]" };
+    db.ServicePackages.Add(previousPlus);
+    await db.SaveChangesAsync();
+    await db.Database.ExecuteSqlInterpolatedAsync($"""
+        INSERT INTO tuyendung.transactions (package_id, amount, status, created_at, subscription_ended)
+        VALUES ({previousPlus.PackageId}, 500000, 'completed', '20220101', 1)
+        """);
     await db.Database.MigrateAsync();
+    db.ChangeTracker.Clear();
+    Check(await db.ServicePackages.AnyAsync(p => p.Name == "Plus" && p.Price == 10000)
+        && await db.Transactions.AnyAsync(t => t.Amount == 500000 && t.Status == "completed"),
+        "migrate old prices while retaining historical receipts");
     foreach (string name in new[] { "Admin", "Employer", "JobSeeker" })
         if (!await db.Roles.AnyAsync(r => r.NormalizedName == name.ToUpperInvariant()))
             db.Roles.Add(new IdentityRole { Name = name, NormalizedName = name.ToUpperInvariant() });
@@ -55,9 +75,13 @@ try
     var job = new JobPost { EmployerId = employer.EmployerId, CategoryId = category.CategoryId, Title = "Smoke Job", SalaryRange = "10 - 15 triệu", Status = "active", IsApproved = 1, Deadline = DateTime.Now.AddDays(10) };
     db.JobPosts.Add(job); await db.SaveChangesAsync();
     var start = new ProcessStartInfo("dotnet") { WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-    start.ArgumentList.Add(Path.Combine(project, "bin/Debug/net8.0/DoAnTotNghiep.dll"));
+    start.ArgumentList.Add(typeof(AppDbContext).Assembly.Location);
     start.Environment["ASPNETCORE_URLS"] = http.BaseAddress.ToString();
     start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
+    start.Environment["SePay__Enabled"] = "false";
+    start.Environment["AI_SERVICE_URL"] = "http://[::1]:1";
+    start.Environment["AdminAccount__Email"] = "admin@example.test";
+    start.Environment["AdminAccount__Password"] = "SmokeOnly!" + Guid.NewGuid().ToString("N");
     start.Environment["ConnectionStrings__DefaultConnection"] = connection.ConnectionString;
     start.Environment["Jwt__Key"] = key; start.Environment["Jwt__Issuer"] = "Smoke"; start.Environment["Jwt__Audience"] = "Smoke";
     start.Environment["Authentication__Google__ClientId"] = "smoke"; start.Environment["Authentication__Google__ClientSecret"] = "smoke";
@@ -132,16 +156,74 @@ try
     var favorites = await Call("favorite list", "GET", "/api/favorites", seeker, HttpStatusCode.OK);
     Check(favorites.GetProperty("data").GetArrayLength() == 1, "favorite stored once");
     await Call("remove favorite", "DELETE", $"/api/favorites/{job.JobId}", seeker, HttpStatusCode.OK);
-    var registration = await Call("register package", "POST", "/api/packages/register", owner, HttpStatusCode.OK, new { packageId = package.PackageId, paymentMethod = "momo", amount = 1, userId = 9999 });
-    int transactionId = registration.GetProperty("transaction_id").GetInt32();
-    var payment = await db.Transactions.AsNoTracking().SingleAsync();
-    Check(payment.Amount == 120000 && payment.UserId == users[1].UserId && payment.Status == "completed", "price and buyer from server; simulated payment activates immediately");
-    await Call("legacy package payload", "POST", "/api/packages/register", owner, HttpStatusCode.OK, new { package_id = package.PackageId, payment_method = "bank", amount = "1" });
-    Check(await db.Transactions.CountAsync() == 1, "active package registration not duplicated");
-    await Call("employer cannot confirm payment", "PUT", $"/api/admin/transactions/{transactionId}/confirm", owner, HttpStatusCode.Forbidden);
-    await Call("admin confirms payment", "PUT", $"/api/admin/transactions/{transactionId}/confirm", admin, HttpStatusCode.OK);
-    await Call("confirm is idempotent", "PUT", $"/api/admin/transactions/{transactionId}/confirm", admin, HttpStatusCode.OK);
+    var forged = new { packageId = package.PackageId, paymentMethod = "momo", amount = 1, userId = 9999 };
+    await Call("disabled simulation", "POST", "/api/packages/register", owner, HttpStatusCode.BadRequest, forged);
+    await Call("non-employer rejected", "POST", "/api/packages/register", seeker, HttpStatusCode.Forbidden, forged);
+    await Call("refuse offline checkout", "POST", "/api/packages/register", owner, HttpStatusCode.BadRequest,
+        new { package_id = package.PackageId, payment_method = "sepay", amount = 1 });
+    var bank = new ReceivingAccount(Guid.NewGuid(), "0123456789", "SMOKE TEST");
+    var gateway = new SePayConnection();
+    gateway.Verified(bank);
+    var service = new PackageService(db, gateway);
+    var register = new RegisterPackageDTO { PackageId = package.PackageId, PaymentMethod = "sepay" };
+    await service.RegisterAsync(register, users[1].UserId, false);
+    await service.RegisterAsync(register, users[1].UserId, false);
+    var payment = await db.Transactions.SingleAsync(t => t.UserId == users[1].UserId);
+    int transactionId = payment.TransactionId;
+    Check(payment.Amount == 120000 && payment.Status == "pending" && !await db.EmployerPackages.AnyAsync(),
+        "one pending QR, price from database, no entitlement yet");
+    var statusUrl = $"/api/packages/orders/{transactionId}";
+    await Call("order is private", "GET", statusUrl, other, HttpStatusCode.NotFound);
+    var pendingStatus = await Call("owner sees order", "GET", statusUrl, owner, HttpStatusCode.OK);
+    Check(pendingStatus.GetProperty("status").GetString() == "pending", "pending until verified");
+    var confirmUrl = $"/api/admin/transactions/{transactionId}/confirm";
+    await Call("employer cannot confirm payment", "PUT", confirmUrl, owner, HttpStatusCode.Forbidden);
+    await Call("admin cannot approve without a receipt", "PUT", confirmUrl, admin, HttpStatusCode.BadRequest);
+    payment.CreatedAt = PackagePayments.Now().AddMinutes(-16);
+    payment.ExpiresAt = payment.CreatedAt.Value.AddMinutes(15);
+    await db.SaveChangesAsync();
+    db.Entry(payment).State = EntityState.Detached;
+    var late = new IncomingCredit(Guid.NewGuid(), bank.Id, bank.Number, 120000, "SEVQR " + payment.OrderCode, PackagePayments.Now());
+    async Task ReplayAsync(IncomingCredit credit)
+    {
+        await using var isolated = new AppDbContext(options);
+        await PackagePayments.RecordAsync(isolated, bank, credit);
+    }
+    await Task.WhenAll(ReplayAsync(late), ReplayAsync(late));
+    var reviews = await Call("review queue", "GET", "/api/admin/transactions", admin, HttpStatusCode.OK);
+    Check(reviews.GetArrayLength() == 1 && reviews[0].GetProperty("reviewReason").GetString() == "late"
+        && !await db.EmployerPackages.AnyAsync(), "one late receipt after concurrent replay");
+    await Call("wrong receipt rejected", "PUT", confirmUrl + "?receiptId=" + Guid.NewGuid(), admin, HttpStatusCode.BadRequest);
+    confirmUrl += "?receiptId=" + late.Id;
+    await Task.WhenAll(ReplayAsync(late),
+        Call("admin confirms late payment during worker replay", "PUT", confirmUrl, admin, HttpStatusCode.OK));
+    await Call("confirm is idempotent", "PUT", confirmUrl, admin, HttpStatusCode.OK);
     Check(await db.EmployerPackages.CountAsync() == 1, "package activated once");
+    var extra = late with { Id = Guid.NewGuid() };
+    await ReplayAsync(extra);
+    await Call("close extra credit", "PUT", $"/api/admin/transactions/{transactionId}/receipts/{extra.Id}/close", admin, HttpStatusCode.OK);
+    Check(await db.PaymentReceipts.CountAsync(r => r.Applied) == 1, "duplicate creates no new entitlement");
+    const string historyUrl = "/api/admin/transactions/history";
+    await Call("employer cannot view payment history of others", "GET", historyUrl, owner, HttpStatusCode.Forbidden);
+    await Call("support cannot review payments", "GET", "/api/admin/transactions", support, HttpStatusCode.Forbidden);
+    var queue = await Call("processed receipts leave review queue", "GET", "/api/admin/transactions", admin, HttpStatusCode.OK);
+    Check(queue.GetArrayLength() == 0 && reviews[0].GetProperty("companyName").GetString() == "Smoke Company",
+        "review queue identifies the company and clears resolved items");
+    var allHistory = await Call("open payment history without filters", "GET",
+        historyUrl + "?search=&status=&page=1", admin, HttpStatusCode.OK);
+    var rows = allHistory.GetProperty("items").EnumerateArray().ToArray();
+    Check(allHistory.GetProperty("total").GetInt32() == await db.Transactions.CountAsync(t => t.Amount > 0)
+        && rows[0].GetProperty("transactionId").GetInt32() == transactionId
+        && rows.Any(row => row.GetProperty("amount").GetDecimal() == 500000
+            && row.GetProperty("packageName").GetString() == "Plus" && row.GetProperty("receipts").GetArrayLength() == 0),
+        "history includes old transactions without a receipt at their original price");
+    var history = await Call("search order history by receipt", "GET", historyUrl + "?status=completed&search=" + extra.Id, admin, HttpStatusCode.OK);
+    var entry = history.GetProperty("items")[0];
+    Check(history.GetProperty("total").GetInt32() == 1 && entry.GetProperty("transactionId").GetInt32() == transactionId
+        && entry.GetProperty("receipts").GetArrayLength() == 2 && entry.GetProperty("companyName").GetString() == "Smoke Company",
+        "one order contains both its approved and closed credits");
+    var filteredHistory = await Call("history filters by order status", "GET", historyUrl + "?status=review", admin, HttpStatusCode.OK);
+    Check(filteredHistory.GetProperty("total").GetInt32() == 0, "confirmed order leaves review status");
     await Call("dashboard SQL aggregates", "GET", "/api/admin/dashboard/monthly-sales", admin, HttpStatusCode.OK);
     await Call("chart SQL aggregates", "GET", "/api/admin/dashboard/revenue?filter=quarterly", admin, HttpStatusCode.OK);
     var catalog = await Call("admin reads catalog", "GET", "/api/admin/packages", admin, HttpStatusCode.OK);
@@ -197,6 +279,30 @@ try
     await Call("violated job hidden from public", "GET", $"/api/jobs/{newJobId}", null, HttpStatusCode.NotFound);
     await Call("admin restores job", "PUT", $"/api/admin/job-posts/{newJobId}/restore", admin, HttpStatusCode.OK);
     await Call("restored job visible again", "GET", $"/api/jobs/{newJobId}", null, HttpStatusCode.OK);
+    var existingPosts = await db.JobPosts.CountAsync(j => j.EmployerId == employer.EmployerId);
+    db.JobPosts.AddRange(Enumerable.Range(1, 14 - existingPosts).Select(i => new JobPost
+    {
+        EmployerId = employer.EmployerId, CategoryId = category.CategoryId, Title = $"Existing post {i}",
+        Deadline = DateTime.Today.AddDays(-1), Status = "closed"
+    }));
+    await db.SaveChangesAsync();
+    async Task<HttpStatusCode> TryLastFreePost(string path)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = BuildPostForm() };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", owner);
+        using var response = await http.SendAsync(request);
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Check(error.GetProperty("message").GetString()!.Contains("15 tin"), "limit message identifies the free quota");
+        }
+        return response.StatusCode;
+    }
+    var attempts = await Task.WhenAll(TryLastFreePost("/api/admin/job-posts"), TryLastFreePost("/api/employer/jobs"));
+    Check(attempts.Contains(HttpStatusCode.OK) && attempts.Contains(HttpStatusCode.BadRequest)
+        && await db.JobPosts.CountAsync(j => j.EmployerId == employer.EmployerId) == 15,
+        "concurrent requests across both routes can only create the 15th free post");
+
     var eventBody = new { title = "Interview", start = "2026-10-01", end = "2026-10-02", level = "Primary" };
     var calendar = await Call("calendar create", "POST", "/api/admin/calendar", admin, HttpStatusCode.OK, eventBody);
     int eventId = calendar.GetProperty("id").GetInt32();
@@ -253,6 +359,13 @@ try
     var batchItems = progress.GetProperty("items").EnumerateArray().Where(i => i.GetProperty("runId").GetInt32() == batchId).ToArray();
     Check(progress.GetProperty("remaining").GetInt32() == 1 && batchItems.Length == 50 &&
         batchItems.All(i => i.GetProperty("state").GetString() == "verify"), "50 require HR verification and the 51st remains available");
+    gateway.Verified(bank);
+    await service.RegisterAsync(register, users[1].UserId, false);
+    var next = await db.Transactions.AsNoTracking().SingleAsync(t => t.Status == "pending");
+    var credit = late with { Id = Guid.NewGuid(), Content = "SEVQR " + next.OrderCode, ReceivedAt = PackagePayments.Now() };
+    await Task.WhenAll(ReplayAsync(credit), ReplayAsync(credit));
+    Check(await db.EmployerPackages.CountAsync(p => p.Status == "active") == 1 && await db.PaymentReceipts.CountAsync(r => r.Id == credit.Id && r.Applied) == 1,
+        "automatic activation once after concurrent notifications");
     Console.WriteLine($"{passed} checks passed.");
 }
 finally

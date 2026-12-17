@@ -1,5 +1,5 @@
 import { memo, useState, useRef, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { FiBell, FiMessageCircle, FiUser, FiLogOut, FiBarChart2, FiCompass, FiBookOpen, FiTrendingUp, FiRefreshCw, FiUserPlus } from "react-icons/fi";
 import { BsChevronDown, BsChevronUp } from "react-icons/bs";
 import { IoIosSearch, IoIosList } from "react-icons/io";
@@ -18,17 +18,23 @@ const Header = () => {
     const [avatarError, setAvatarError] = useState(false);
     const toolsRef = useRef(null);
 
-    let auth = {};
-    try {
-        auth = useAuth() || {};
-    } catch {
-        auth = {};
-    }
-    const currentUser = auth.user || null;
-    const isAuthenticated = Boolean(auth.isAuthenticated);
-    const logout = auth.logout || (() => {});
-    const savedAccounts = Array.isArray(auth.savedAccounts) ? auth.savedAccounts : [];
-    const switchAccount = auth.switchAccount || (() => {});
+    const { user: currentUser, isAuthenticated, logout, savedAccounts = [], switchAccount } = useAuth();
+    const navigate = useNavigate();
+    const [params] = useSearchParams();
+    const query = params.get("search") || "";
+    const [keyword, setKeyword] = useState(query);
+    useEffect(() => { setKeyword(query); }, [query]);
+
+    const submitSearch = (event) => {
+        event.preventDefault();
+        const search = keyword.trim();
+        setKeyword(search);
+        setShowCategory(false);
+        navigate({ pathname: ROUTES.USER.HOME, search: search ? new URLSearchParams({ search }).toString() : "" });
+    };
+    const isEmployer = isAuthenticated &&
+        String(currentUser?.role || currentUser?.account_type || "").toLowerCase() === "employer";
+    const dashboardUrl = isEmployer ? getEmployerDashboardUrl("/") : null;
     const avatarSrc = currentUser?.avatar || currentUser?.Avatar || null;
 
     const otherAccounts = savedAccounts.filter((acc) => {
@@ -49,13 +55,6 @@ const Header = () => {
 
     const dropdownRef = useRef(null);
     const userMenuRef = useRef(null);
-
-    let navigate = () => {};
-    try {
-        navigate = useNavigate();
-    } catch {
-        navigate = () => {};
-    }
 
     const handleLogout = (e) => {
         if (e?.stopPropagation) e.stopPropagation();
@@ -207,9 +206,7 @@ const Header = () => {
                                             <div style={{ fontSize: '12px', color: '#666' }}>{currentUser.email}</div>
                                             <div className="tab-session-badge">
                                                 Phiên độc lập trên Tab này •{" "}
-                                                {String(currentUser.role || currentUser.account_type || "").toLowerCase() === "employer"
-                                                    ? "Nhà tuyển dụng"
-                                                    : "Ứng viên"}
+                                                {isEmployer ? "Nhà tuyển dụng" : "Ứng viên"}
                                             </div>
                                         </div>
 
@@ -268,15 +265,15 @@ const Header = () => {
                             {/* 3. Phần Nhà Tuyển Dụng */}
                             <div className="employer-section">
                                 <span className="emp-text">
-                                    {String(currentUser.role || currentUser.account_type || "").toLowerCase() === "employer"
+                                    {isEmployer
                                         ? "Khu vực tuyển dụng"
                                         : currentUser.employerApprovalStatus === "pending"
                                         ? "Hồ sơ Nhà tuyển dụng"
                                         : "Bạn là nhà tuyển dụng?"}
                                 </span>
-                                {String(currentUser.role || currentUser.account_type || "").toLowerCase() === "employer" ? (
-                                    <a href={getEmployerDashboardUrl("/")} className="emp-link">
-                                        Vào dashboard »
+                                {isEmployer ? (
+                                    <a href={dashboardUrl} className="emp-link">
+                                        Vào Dashboard »
                                     </a>
                                 ) : currentUser.employerApprovalStatus === "pending" ? (
                                     <span className="emp-link" title="Yêu cầu Nhà tuyển dụng đang chờ Admin phê duyệt">
@@ -324,6 +321,7 @@ const Header = () => {
             </div>
 
             {openMenu && <nav className="mobile-nav" id="mobile-navigation" aria-label="Điều hướng trên điện thoại">
+                {isEmployer && <a href={dashboardUrl}>Vào Dashboard nhà tuyển dụng</a>}
                 <Link to={ROUTES.USER.HOME} onClick={() => setOpenMenu(false)}>Việc làm mới nhất</Link>
                 <Link to={ROUTES.CV.TEMPLATES} onClick={() => setOpenMenu(false)}>Mẫu CV xin việc</Link>
                 <Link to={ROUTES.CV.BUILDER} onClick={() => setOpenMenu(false)}>Tạo CV online</Link>
@@ -338,24 +336,26 @@ const Header = () => {
             </nav>}
 
             {/* Search bar */}
-            <div className="header-search" ref={dropdownRef}>
+            <form className="header-search" role="search" ref={dropdownRef} onSubmit={submitSearch}
+                onKeyDown={event => { if (event.key === "Escape") setShowCategory(false); }}>
                 <div className="category-dropdown-wrapper">
-                    <button className="category-btn" onClick={() => setShowCategory(!showCategory)}>
-                        <IoIosList size={20} /> <span>Danh mục Nghề</span>
+                    <button type="button" className="category-btn" aria-label="Danh mục nghề" aria-expanded={showCategory} onClick={() => setShowCategory(!showCategory)}>
+                        <IoIosList size={20} /> <span>Danh mục nghề</span>
                     </button>
                     {showCategory && (
                         <div className="category-dropdown-panel">
-                            <JoblistDropdown onClose={() => setShowCategory(false)} />
+                            <JoblistDropdown onClose={() => { setKeyword(""); setShowCategory(false); }} />
                         </div>
                     )}
                 </div>
-                <input type="text" placeholder="Vị trí tuyển dụng, tên công ty" className="search-input" />
+                <input type="text" placeholder="Vị trí tuyển dụng, tên công ty" className="search-input"
+                    value={keyword} onChange={event => setKeyword(event.target.value)} aria-label="Vị trí tuyển dụng, tên công ty" />
 
-                <button className="search-btn">
+                <button type="submit" className="search-btn" aria-label="Tìm kiếm">
                     <IoIosSearch size={18} />
                     <span>Tìm kiếm</span>
                 </button>
-            </div>
+            </form>
         </header>
     );
 };

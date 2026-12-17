@@ -1,3 +1,4 @@
+import jobService from "../../services/jobService";
 import React, { useState, useEffect, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -53,6 +54,24 @@ const resolveActiveTab = (pathname) => {
 
 export default function EmployerPortalPage() {
   const location = useLocation();
+  const [pricingPackages, setPricingPackages] = useState(PRICING_PACKAGES);
+  useEffect(() => {
+    let mounted = true;
+    jobService.getPackages().then(result => {
+      if (!mounted || !Array.isArray(result?.data)) return;
+      setPricingPackages(PRICING_PACKAGES.map(pkg => {
+        const live = result.data.find(item => item.name?.trim().toLowerCase() === pkg.code);
+        if (live?.price == null) return pkg;
+        const price = Number(live.price);
+        return {
+          ...pkg, price,
+          priceLabelVi: price ? price.toLocaleString("vi-VN") + "đ" : "Miễn phí",
+          priceLabelEn: price ? price.toLocaleString("en-US") + " VND" : "Free",
+        };
+      }));
+    }).catch(() => { /* Use the default catalog while the API is offline. */ });
+    return () => { mounted = false; };
+  }, []);
   const navigate = useNavigate();
   let auth = {};
   try {
@@ -800,7 +819,7 @@ export default function EmployerPortalPage() {
                   </div>
 
                   <div className="ep-pro-showcase__cards">
-                    {PRICING_PACKAGES.map((pkg) => (
+                    {pricingPackages.map((pkg) => (
                       <div
                         key={pkg.code}
                         className={`ep-mini-pkg ${pkg.recommended ? "ep-mini-pkg--highlight" : ""}`}
@@ -901,7 +920,7 @@ export default function EmployerPortalPage() {
 
                 {/* 4 Pricing Cards: Standard, Plus, Pro, Ultra */}
                 <div className="ep-pricing-grid">
-                  {PRICING_PACKAGES.map((pkg) => {
+                  {pricingPackages.map((pkg) => {
                     const highlights = lang === "vi" ? pkg.highlightsVi : pkg.highlightsEn;
                     return (
                       <article
@@ -965,7 +984,7 @@ export default function EmployerPortalPage() {
                           <th className="ep-compare-table__criteria-head">
                             {lang === "vi" ? "Danh mục quyền lợi & tính năng" : "Features & Benefits"}
                           </th>
-                          {PRICING_PACKAGES.map((pkg) => (
+                          {pricingPackages.map((pkg) => (
                             <th key={pkg.code} className="ep-compare-table__pkg-head">
                               <div className="ep-compare-table__pkg-title">{pkg.name}</div>
                               <div className="ep-compare-table__pkg-price">
@@ -1005,7 +1024,7 @@ export default function EmployerPortalPage() {
                                 <td className="ep-compare-table__label">
                                   {lang === "vi" ? row.labelVi : row.labelEn}
                                 </td>
-                                {PRICING_PACKAGES.map((pkg) => (
+                                {pricingPackages.map((pkg) => (
                                   <td key={pkg.code} className="ep-compare-table__value">
                                     {renderComparisonCell(row.values[pkg.code])}
                                   </td>

@@ -328,6 +328,19 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnName("author_id")
                         .HasDefaultValueSql("(NULL)");
 
+                    b.Property<string>("AuthorName")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("author_name")
+                        .HasDefaultValueSql("(NULL)");
+
+                    b.Property<int?>("CategoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("category_id")
+                        .HasDefaultValueSql("(NULL)");
+
                     b.Property<string>("Content")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("nvarchar(max)")
@@ -341,11 +354,38 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("(NULL)");
 
+                    b.Property<bool>("IsFeatured")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_featured");
+
                     b.Property<string>("Slug")
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)")
                         .HasColumnName("slug")
+                        .HasDefaultValueSql("(NULL)");
+
+                    b.Property<string>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("published")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("summary")
+                        .HasDefaultValueSql("(NULL)");
+
+                    b.Property<string>("ThumbnailUrl")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("thumbnail_url")
                         .HasDefaultValueSql("(NULL)");
 
                     b.Property<string>("Title")
@@ -361,6 +401,12 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("(NULL)");
+
+                    b.Property<int>("ViewCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("view_count");
 
                     b.HasKey("ArticleId")
                         .HasName("PK_career_articles_article_id");
@@ -1203,6 +1249,57 @@ namespace DoAnTotNghiep.Migrations
                     b.ToTable("notifications", "tuyendung");
                 });
 
+            modelBuilder.Entity("DoAnTotNghiep.Models.PaymentReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("Applied")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasPrecision(0)
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("ReviewReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TransactionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransactionId")
+                        .IsUnique()
+                        .HasFilter("[Applied] = 1");
+
+                    b.ToTable("payment_receipts", "tuyendung");
+                });
+
+            modelBuilder.Entity("DoAnTotNghiep.Models.PaymentSync", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CheckedThrough")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("AccountId");
+
+                    b.ToTable("payment_sync", "tuyendung");
+                });
+
             modelBuilder.Entity("DoAnTotNghiep.Models.Resume", b =>
                 {
                     b.Property<int>("ResumeId")
@@ -1514,6 +1611,119 @@ namespace DoAnTotNghiep.Migrations
                     b.ToTable("service_packages", "tuyendung");
                 });
 
+            modelBuilder.Entity("DoAnTotNghiep.Models.SupportMessage", b =>
+                {
+                    b.Property<int>("MessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("message_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MessageId"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(0)
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<string>("SenderName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("sender_name");
+
+                    b.Property<string>("SenderRole")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("user")
+                        .HasColumnName("sender_role");
+
+                    b.Property<int>("SessionId")
+                        .HasColumnType("int")
+                        .HasColumnName("session_id");
+
+                    b.HasKey("MessageId")
+                        .HasName("PK_support_messages_message_id");
+
+                    b.HasIndex(new[] { "SessionId" }, "support_messages$session_id");
+
+                    b.ToTable("support_messages", "tuyendung");
+                });
+
+            modelBuilder.Entity("DoAnTotNghiep.Models.SupportSession", b =>
+                {
+                    b.Property<int>("SessionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("session_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SessionId"));
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(0)
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<string>("SessionKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("session_key");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("ai_handling")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(0)
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<string>("UserEmail")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("user_email");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("user_name");
+
+                    b.Property<string>("UserRole")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Guest")
+                        .HasColumnName("user_role");
+
+                    b.HasKey("SessionId")
+                        .HasName("PK_support_sessions_session_id");
+
+                    b.HasIndex(new[] { "SessionKey" }, "support_sessions$session_key")
+                        .IsUnique();
+
+                    b.ToTable("support_sessions", "tuyendung");
+                });
+
             modelBuilder.Entity("DoAnTotNghiep.Models.Transaction", b =>
                 {
                     b.Property<int>("TransactionId")
@@ -1522,6 +1732,11 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnName("transaction_id");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TransactionId"));
+
+                    b.Property<DateTime?>("ActivatedAt")
+                        .HasPrecision(0)
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("activated_at");
 
                     b.Property<decimal?>("Amount")
                         .ValueGeneratedOnAdd()
@@ -1536,18 +1751,42 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("(NULL)");
 
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasPrecision(0)
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("OrderCode")
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)")
+                        .HasColumnName("order_code");
+
                     b.Property<int?>("PackageId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasColumnName("package_id")
                         .HasDefaultValueSql("(NULL)");
 
+                    b.Property<DateTime?>("PaidAt")
+                        .HasPrecision(0)
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("paid_at");
+
+                    b.Property<Guid?>("SePayAccountId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("sepay_account_id");
+
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)")
                         .HasColumnName("status")
                         .HasDefaultValueSql("(NULL)");
+
+                    b.Property<bool>("SubscriptionEnded")
+                        .HasColumnType("bit")
+                        .HasColumnName("subscription_ended");
 
                     b.Property<int?>("UserId")
                         .ValueGeneratedOnAdd()
@@ -1555,14 +1794,18 @@ namespace DoAnTotNghiep.Migrations
                         .HasColumnName("user_id")
                         .HasDefaultValueSql("(NULL)");
 
-                    b.Property<bool>("SubscriptionEnded")
-                        .HasColumnType("bit")
-                        .HasColumnName("subscription_ended");
-
                     b.HasKey("TransactionId")
                         .HasName("PK_transactions_transaction_id");
 
+                    b.HasIndex("OrderCode")
+                        .IsUnique()
+                        .HasFilter("[order_code] IS NOT NULL");
+
                     b.HasIndex("PackageId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasFilter("[order_code] IS NOT NULL AND [status] = N'pending'");
 
                     b.HasIndex(new[] { "TransactionId" }, "transactions$transaction_id")
                         .IsUnique();
@@ -1858,6 +2101,17 @@ namespace DoAnTotNghiep.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Employer");
+                });
+
+            modelBuilder.Entity("DoAnTotNghiep.Models.PaymentReceipt", b =>
+                {
+                    b.HasOne("DoAnTotNghiep.Models.Transaction", "Order")
+                        .WithMany()
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("DoAnTotNghiep.Models.ScreeningItem", b =>

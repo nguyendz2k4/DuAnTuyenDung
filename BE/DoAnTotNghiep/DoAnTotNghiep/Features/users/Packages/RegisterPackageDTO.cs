@@ -21,7 +21,7 @@ public class SaveServicePackageDTO
 
     public string? Description { get; set; }
 
-    [Range(0, 1000000000, ErrorMessage = "Giá gói phải từ 0đ trở lên.")]
+    [Range(0, 99999999, ErrorMessage = "Giá gói phải từ 0 đến 99.999.999 đồng.")]
     public float Price { get; set; }
 
     [JsonPropertyName("duration_days")]

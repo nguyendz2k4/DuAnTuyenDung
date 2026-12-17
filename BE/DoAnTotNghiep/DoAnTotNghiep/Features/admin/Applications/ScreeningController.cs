@@ -18,14 +18,14 @@ public class ScreeningController(AppDbContext db) : ControllerBase
     private int UserId => int.TryParse(User.FindFirst("UserId")?.Value, out var id) ? id : 0;
     private IQueryable<JobPost> Jobs => db.JobPosts.Where(j => j.Employer!.UserId == UserId);
     private IQueryable<ScreeningRun> Runs(int jobId) => db.ScreeningRuns
-        .Where(r => r.JobId == jobId && r.Job.Employer!.UserId == UserId);
+        .Where(r => r.JobId == jobId && r.Job.Employer!.UserId == UserId); 
     private IQueryable<Application> Available(int jobId, string version) => db.Applications.Where(a =>
-        a.JobId == jobId && !db.ScreeningItems.Any(i => i.ApplicationId == a.ApplicationId && i.Version == version));
+        a.JobId == jobId && !db.ScreeningItems.Any(i => i.ApplicationId == a.ApplicationId && i.Version == version)); //chưa sl
 
     [HttpGet]
     public async Task<IActionResult> Get(int jobId, CancellationToken ct)
-    {
-        var job = await Jobs.AsNoTracking().Include(j => j.Category).SingleOrDefaultAsync(j => j.JobId == jobId, ct);
+    {  
+        var job = await Jobs.AsNoTracking().Include(j => j.Category).SingleOrDefaultAsync(j => j.JobId == jobId, ct); // danh mục
         if (job == null) return NotFound();
         var version = ScreeningSnapshot.ForJob(job).Fingerprint();
         var runs = await Runs(jobId).AsNoTracking().OrderByDescending(r => r.Id)
@@ -51,7 +51,6 @@ public class ScreeningController(AppDbContext db) : ControllerBase
     public async Task<IActionResult> Start(int jobId, StartScreening request, CancellationToken ct)
     {
         if (request.RequestId == Guid.Empty) return BadRequest(new { message = "Thiếu mã yêu cầu sàng lọc." });
-        // Serialize admissions per job so distinct requests cannot claim the same application.
         await using var tx = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(ct) : null;
         var jobs = db.Database.IsSqlServer()
             ? db.JobPosts.FromSqlInterpolated($"SELECT * FROM [tuyendung].[job_posts] WITH (UPDLOCK,HOLDLOCK) WHERE [job_id] = {jobId}")

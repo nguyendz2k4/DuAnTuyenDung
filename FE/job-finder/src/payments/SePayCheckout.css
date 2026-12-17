@@ -1,0 +1,74 @@
+.sp-dialog, .sp-history {
+    color: #15324a;
+    font: 14px/1.5 system-ui, sans-serif;
+    background: white;
+    border: 1px solid #dae4eb;
+    border-radius: 18px;
+    box-sizing: border-box;
+    padding: 20px;
+}
+.sp-dialog {
+    position: fixed;
+    margin: auto;
+    inset: 0;
+    width: min(430px, 94vw);
+    max-height: 94dvh;
+    overflow: auto;
+    box-shadow: 0 22px 80px #0d273343;
+}
+.sp-dialog::backdrop { background: rgb(6 25 45 / 64%); }
+.sp-dialog .sp-heading, .sp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.sp-dialog h2, .sp-history h3 { font-size: 18px; font-weight: 700; margin: 0; }
+.sp-dialog p { margin: 12px 0; font-size: 13px; line-height: 1.55; }
+.sp-dialog small, .sp-history small { display: block; color: #536981; font-size: 12px; }
+.sp-dialog .sp-heading small { color: #047857; letter-spacing: .1em; font-weight: 700; }
+.sp-dialog .sp-cross { border: none; font-size: 26px; color: #334155; background: transparent; cursor: pointer; }
+.sp-dialog .sp-scan, .sp-dialog .sp-notice {
+    text-align: center;
+    padding: 12px;
+    background: #f1f7fa;
+    margin: 14px 0;
+    border-radius: 12px;
+}
+.sp-dialog .sp-scan strong { color: #036557; font-variant-numeric: tabular-nums; }
+.sp-dialog img { width: min(212px, 100%); height: auto; margin: 0 auto 6px; display: block; }
+.sp-history { margin: 18px 0; }
+.sp-row { padding: 8px 0; border-bottom: 1px solid #e6edf1; overflow-wrap: anywhere; }
+.sp-row strong { user-select: text; }
+.sp-row .sp-link {
+    padding: 5px;
+    background: transparent;
+    border: 0;
+    color: #075ba0;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    flex: 0 0 auto;
+    max-width: 45%;
+}
+.sp-row .sp-link:hover { text-decoration: underline; }
+.sp-row .sp-review, .sp-dialog .sp-review { color: #944200; }
+.sp-row .sp-completed, .sp-dialog .sp-completed { color: #037657; }
+.sp-dialog .sp-done {
+    padding: 11px;
+    width: 100%;
+    background: #036557;
+    color: white;
+    border-radius: 10px;
+    border: 0;
+    font-weight: 600;
+    cursor: pointer;
+}
+.sp-dialog .sp-renew {
+    margin-top: 12px;
+    color: #075ba0;
+    background: none;
+    cursor: pointer;
+    text-decoration: underline;
+    border: none;
+}

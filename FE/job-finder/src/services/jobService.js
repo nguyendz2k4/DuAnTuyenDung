@@ -33,6 +33,8 @@ const jobService = {
     return api.post('/packages/my-subscription/cancel-active');
   },
 
+  getOrder: (id) => api.get(`/packages/orders/${id}`),
+
   registerPackage: (data) => {
     return api.post('/packages/register', data);
   },

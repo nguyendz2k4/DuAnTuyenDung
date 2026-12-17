@@ -1,10 +1,13 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider, useAuth, getTabAuthToken, getTabAuthUserRaw } from "./AuthContext";
 import { getEmployerDashboardUrl } from "../utils/router";
 import Header from "../pages/users/theme/header";
 import { SAVED_ACCOUNTS_KEY } from "./tabSession";
+import authService from "../services/authService";
+
+jest.mock("../services/authService", () => ({ getEmployerStatus: jest.fn() }));
 
 const TestAuthHarness = () => {
   const {
@@ -70,6 +73,94 @@ const TestAuthHarness = () => {
     </div>
   );
 };
+
+describe("Employer status in the user header", () => {
+  const candidate = { id: 101, full_name: "Test", email: "test@example.com", role: "JobSeeker" };
+  const approved = {
+    role: "Employer", approvalStatus: "approved", isProfileCompleted: true, token: "employer-token",
+  };
+
+  const renderHeader = () => render(
+    <MemoryRouter>
+      <AuthProvider>
+        <TestAuthHarness />
+        <Header />
+      </AuthProvider>
+    </MemoryRouter>
+  );
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem("token", "candidate-token");
+    localStorage.setItem("user", JSON.stringify(candidate));
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  test("a cached candidate without pending status gets the employer badge and a refreshed Dashboard session", async () => {
+    authService.getEmployerStatus.mockResolvedValueOnce(approved);
+    renderHeader();
+    fireEvent.click(screen.getByText(candidate.full_name.charAt(0)));
+
+    const link = await screen.findByRole("link", { name: /Vào Dashboard/i });
+    expect(screen.getByText(/Phiên độc lập trên Tab này/)).toHaveTextContent("Nhà tuyển dụng");
+    expect(screen.queryByText(/Đăng ký ngay/)).not.toBeInTheDocument();
+    const handoff = new URLSearchParams(new URL(link.href).hash.slice(1));
+    expect(handoff.get("sso_token")).toBe(approved.token);
+    expect(JSON.parse(handoff.get("sso_user"))).toMatchObject({
+      id: candidate.id, role: "Employer", employerApprovalStatus: "approved", isProfileCompleted: true,
+    });
+    expect(localStorage.getItem("token")).toBe(approved.token);
+    expect(JSON.parse(localStorage.getItem(SAVED_ACCOUNTS_KEY))).toMatchObject([
+      { id: candidate.id, role: "Employer", token: approved.token },
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Mở menu điều hướng" }));
+    expect(screen.getByRole("link", { name: "Vào Dashboard nhà tuyển dụng" })).toHaveAttribute("href", link.href);
+  });
+
+  test("returning to an old tab refreshes its role without taking over another tab's account", async () => {
+    authService.getEmployerStatus
+      .mockResolvedValueOnce({ role: "JobSeeker", approvalStatus: null, token: "unused-token" })
+      .mockResolvedValueOnce({ role: "Employer", approvalStatus: null, token: "new-token" });
+    renderHeader();
+    expect(await screen.findByText(/Đăng ký ngay/)).toBeInTheDocument();
+    expect(getTabAuthToken()).toBe("candidate-token");
+    localStorage.setItem("token", "other-token");
+    localStorage.setItem("user", JSON.stringify({ id: 202 }));
+
+    fireEvent.focus(window);
+    expect(await screen.findByRole("link", { name: /Vào Dashboard/i })).toHaveAttribute(
+      "href", expect.stringContaining("sso_token=new-token")
+    );
+    expect(localStorage.getItem("token")).toBe("other-token");
+    expect(JSON.parse(localStorage.getItem("user")).id).toBe(202);
+  });
+
+  test("polls only while approval is pending and stops once approved", async () => {
+    jest.useFakeTimers();
+    localStorage.setItem("user", JSON.stringify({ ...candidate, employerApprovalStatus: "pending" }));
+    authService.getEmployerStatus
+      .mockResolvedValueOnce({ role: "JobSeeker", approvalStatus: "pending" })
+      .mockResolvedValueOnce(approved);
+    renderHeader();
+    expect(await screen.findByText(/Chờ Admin duyệt/)).toBeInTheDocument();
+    await act(async () => { jest.advanceTimersByTime(8000); });
+    expect(screen.getByRole("link", { name: /Vào Dashboard/i })).toBeInTheDocument();
+    await act(async () => { jest.advanceTimersByTime(16000); });
+    expect(authService.getEmployerStatus).toHaveBeenCalledTimes(2);
+  });
+
+  test("a delayed response cannot replace the account selected in the meantime", async () => {
+    let finish;
+    authService.getEmployerStatus.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    renderHeader();
+    fireEvent.click(screen.getByTestId("login-employer-b"));
+    await act(async () => { finish(approved); });
+    expect(getTabAuthToken()).toBe("token-employer-b");
+    expect(JSON.parse(getTabAuthUserRaw()).id).toBe(202);
+  });
+});
 
 describe("Per-Tab Independent Auth Session & Quick Account Switcher", () => {
   beforeEach(() => {
@@ -236,8 +327,7 @@ describe("Per-Tab Independent Auth Session & Quick Account Switcher", () => {
     fireEvent.click(screen.getByTestId("login-employer-b"));
 
     // Open Header user menu
-    const avatarCircle = document.querySelector(".user-account");
-    fireEvent.click(avatarCircle);
+    fireEvent.click(screen.getByText("N"));
 
     expect(screen.getByTestId("quick-switch-accounts")).toBeInTheDocument();
     expect(screen.getByTestId("login-another-account-btn")).toBeInTheDocument();
